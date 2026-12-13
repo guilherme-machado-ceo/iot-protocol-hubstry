@@ -75,25 +75,43 @@ def coletar_minuto(servico, minuto):
     return registros, {'paginas': paginas, 'latenciasS': latencias, 'http': status, 'provedores': provedores}
 
 
+def interpretar(r):
+    """Campos tipados do registro, ou None se o esquema não bate."""
+    try:
+        return {'vid': str(r['id_veiculo']), 'dt': ler(r['datetime']),
+                'srv': ler(r['datetime_servidor']) if r.get('datetime_servidor') else None,
+                'lat': float(r['latitude']), 'lon': float(r['longitude']), 'vel': r.get('velocidade'),
+                'servico': r.get('servico'), 'fornecedor': str(r.get('fornecedor') or '')}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def futuro(x, coletado_em):
+    tol = timedelta(seconds=FUTURO_TOLERANCIA_S)
+    return (x['srv'] is not None and x['dt'] > x['srv'] + tol) or x['dt'] > coletado_em + tol
+
+
+def fora_do_municipio(x):
+    return not (BBOX_RIO[0] <= x['lat'] <= BBOX_RIO[1] and BBOX_RIO[2] <= x['lon'] <= BBOX_RIO[3])
+
+
+def velocidade_invalida(x):
+    return x['vel'] is None or not math.isfinite(float(x['vel'])) or float(x['vel']) < 0
+
+
 def checar(r, servico, coletado_em):
     """Devolve (motivo, None) se o registro é rejeitado, ou (None, leitura). Mesma ordem do adaptador TypeScript."""
-    try:
-        vid, dt = str(r['id_veiculo']), ler(r['datetime'])
-        srv = ler(r['datetime_servidor']) if r.get('datetime_servidor') else None
-        lat, lon, vel = float(r['latitude']), float(r['longitude']), r.get('velocidade')
-    except (KeyError, TypeError, ValueError):
+    x = interpretar(r)
+    if x is None:
         return 'esquema', None
-    tol = timedelta(seconds=FUTURO_TOLERANCIA_S)
     regras = (
-        ('outra_linha', r.get('servico') != servico),
-        ('futuro', (srv is not None and dt > srv + tol) or dt > coletado_em + tol),
-        ('fora_do_municipio', not (BBOX_RIO[0] <= lat <= BBOX_RIO[1] and BBOX_RIO[2] <= lon <= BBOX_RIO[3])),
-        ('velocidade_invalida', vel is None or not math.isfinite(float(vel)) or float(vel) < 0),
+        ('outra_linha', lambda: x['servico'] != servico),
+        ('futuro', lambda: futuro(x, coletado_em)),
+        ('fora_do_municipio', lambda: fora_do_municipio(x)),
+        ('velocidade_invalida', lambda: velocidade_invalida(x)),
     )
-    for motivo, falhou in regras:
-        if falhou:
-            return motivo, None
-    return None, {'vid': vid, 'dt': dt, 'srv': srv, 'fornecedor': str(r.get('fornecedor') or '')}
+    motivo = next((m for m, falhou in regras if falhou()), None)
+    return (motivo, None) if motivo else (None, x)
 
 
 def preferivel(nova, atual):
