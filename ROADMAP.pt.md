@@ -61,8 +61,9 @@ comunicação não foi validada em um meio físico de transmissão.
 ### Verticais em qualificação
 
 - **Smart Climate:** a qualificação de fonte está em andamento. Nenhuma fonte
-  candidata obteve resultado PASS. Portanto, não há adaptador climático nem
-  integração com o Nautam Live.
+  candidata obteve resultado PASS. Um reteste no GitHub Codespaces alcançou o
+  CEMADEN e o INMET, mas ambos permanecem em HOLD técnico e jurídico; não há
+  adaptador climático nem integração com o Nautam Live.
 
 ### Backlog
 

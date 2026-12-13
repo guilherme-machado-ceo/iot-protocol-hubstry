@@ -27,8 +27,10 @@ itself prove that a corresponding interface was deployed.
   its data license was not confirmed, and the public H3 product cannot reliably
   distinguish an observed zero from missing input.
 - Evaluated CEMADEN, INMET, NOAA MADIS, and NOAA ISD in sequence.
-- Classified CEMADEN and INMET as `NOT TESTED` because the sandbox proxy blocked
-  the origin before a response could be observed.
+- Initially classified CEMADEN and INMET as `NOT TESTED` because the sandbox
+  proxy blocked the origin. A later GitHub Codespaces retest reached both
+  origins and moved them to technical and legal `HOLD`: observations require a
+  token and no applicable data license was located.
 - Classified NOAA MADIS as `HOLD` because distribution rights vary by provider
   and suitable Rio de Janeiro precipitation stations were not confirmed.
 - Classified NOAA ISD as operational `FAIL` and `HISTÓRICA` because the product

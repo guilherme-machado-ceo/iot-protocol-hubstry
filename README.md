@@ -95,7 +95,10 @@ uses a separate HPM-D48 logical frame over the emulated channel.
 The Rio de Janeiro Municipal Department of Transportation (SMTR) adapter,
 read-only qualifier, and workflow are implemented. Operational qualification,
 homologation, and mobility-map approval remain pending. Smart Climate cannot be
-integrated until a source receives a documented PASS result.
+integrated until a source receives a documented PASS result. A GitHub
+Codespaces retest reached CEMADEN and INMET, but both remain under technical and
+legal HOLD because observations require a token and no applicable data license
+was located.
 
 ## Interfaces and scope
 

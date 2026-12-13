@@ -60,8 +60,9 @@ a physical transmission path.
 ### Tracks under qualification
 
 - **Smart Climate:** source qualification is in progress. No candidate source
-  has obtained a PASS result, so there is no climate adapter or Nautam Live
-  integration.
+  has obtained a PASS result. A GitHub Codespaces retest reached CEMADEN and
+  INMET, but both remain under technical and legal HOLD; there is no climate
+  adapter or Nautam Live integration.
 
 ### Backlog
 

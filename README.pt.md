@@ -98,7 +98,9 @@ O adaptador, o qualificador somente leitura e o workflow da Secretaria Municipal
 de Transportes do Rio de Janeiro (SMTR) estão implementados. A qualificação
 operacional, a homologação e a aprovação do mapa de mobilidade continuam
 pendentes. Smart Climate não pode ser integrada até uma fonte obter resultado
-PASS documentado.
+PASS documentado. Um reteste no GitHub Codespaces alcançou CEMADEN e INMET, mas
+ambos permanecem em HOLD técnico e jurídico porque as observações exigem token e
+nenhuma licença de dados aplicável foi localizada.
 
 ## Interfaces e escopo
 

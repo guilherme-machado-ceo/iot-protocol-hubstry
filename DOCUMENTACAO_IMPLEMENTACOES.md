@@ -86,7 +86,9 @@ homologado.
 O reconhecimento do Alerta Rio e de fontes alternativas foi concluído, mas
 nenhuma fonte recebeu `PASS`:
 
-- CEMADEN e INMET: `NOT TESTED` por bloqueio de rede do sandbox;
+- CEMADEN e INMET: `HOLD` técnico e jurídico após reteste em GitHub
+  Codespaces; as observações exigem token e nenhuma licença de dados aplicável
+  foi localizada;
 - NOAA MADIS: `HOLD` por restrições de distribuição e cobertura não confirmada;
 - NOAA ISD: `FAIL` operacional e `HISTÓRICA`.
 
