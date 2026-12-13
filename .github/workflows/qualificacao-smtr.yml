@@ -1,0 +1,61 @@
+name: Qualificação SMTR (só leitura)
+
+# NAUTAM-DT-02 — qualificação longitudinal da fonte de mobilidade.
+# Só lê a API pública da SMTR (sem chave). Sem deploy, sem AWS, sem GCP, sem segredos.
+# Cada execução grava um resumo agregado e minimizado (sem coordenadas) como artefato.
+#
+# O CRON ESTÁ DESLIGADO. A ativação exige GO humano específico: descomente o bloco
+# "schedule" abaixo num PR próprio. Limitações conhecidas do GitHub Actions:
+#   - execuções agendadas podem atrasar e, em horários de pico, ser descartadas;
+#   - em repositório público, workflows agendados são desativados após 60 dias sem atividade;
+#   - a frequência nominal não é a efetiva: o subcomando "validar" mede previstas,
+#     realizadas, atrasadas e ausentes a partir dos próprios artefatos.
+on:
+  workflow_dispatch:
+    inputs:
+      servico:
+        description: 'Linha (serviço) consultada'
+        type: string
+        default: '483'
+  # schedule:
+  #   - cron: '7,22,37,52 * * * *'   # a cada 15 min, fora dos minutos cheios (menos fila)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualificacao-smtr
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy/live
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Coletar um minuto fechado da linha (resumo sem coordenadas)
+        env:
+          SERVICO: ${{ inputs.servico || '483' }}
+        run: |
+          mkdir -p evidencias
+          python3 -I deploy/live/qualificar_smtr.py coletar --servico "$SERVICO" --saida evidencias --minutos 1
+          # Registro da execução, para medir atraso e ausência contra o cron nominal.
+          jq -n --arg evento "${{ github.event_name }}" --arg cron "${{ github.event.schedule }}" \
+                --arg run "${{ github.run_id }}" --arg tentativa "${{ github.run_attempt }}" \
+                --arg inicio "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                '{evento: $evento, cron: $cron, runId: $run, tentativa: $tentativa, inicio: $inicio}' > evidencias/execucao.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qualificacao-smtr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidencias/
+          retention-days: 30
+          if-no-files-found: error

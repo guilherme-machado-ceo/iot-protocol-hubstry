@@ -76,6 +76,14 @@ jobs:
           git diff --exit-code server/tests/fixtures/h16-python.json \
             || { echo "::error::O núcleo Python mudou: regenere server/tests/fixtures/h16-python.json e revise o porte TypeScript."; exit 1; }
 
+      - name: Invariantes do núcleo Python (H16 = 159, Omnigrid = 318, HPM = 12 canais)
+        working-directory: .
+        run: python3 server/tests/fixtures/verificar_invariantes.py
+
+      - name: Script de qualificação SMTR compila (sem rede)
+        working-directory: .
+        run: python3 -m py_compile deploy/live/qualificar_smtr.py server/tests/fixtures/smtr/capturar_fixture.py
+
       - name: Testes do script de snapshot por risco (aws simulado)
         working-directory: .
         run: bash deploy/aws/testes/testar-snapshot.sh
@@ -88,6 +96,11 @@ jobs:
 
       - name: Aplicar migrações num PostgreSQL limpo
         run: npx prisma migrate deploy
+
+      - name: Retenção da mobilidade num PostgreSQL isolado (CI)
+        env:
+          NAUTAM_DB_TEST: '1'
+        run: npx vitest run tests/integracao/
 
       - name: Verificar que as migrações batem com o schema (sem drift)
         run: |
