@@ -57,6 +57,8 @@ TOTAL = timedelta(hours=168)
 ATRASO_LIMIAR_S = 300       # acima disso o slot conta como coberto, mas atrasado
 SEM_DADO_MAXIMO = 0.10      # ausentes + indisponíveis abaixo de 10% dos slots nominais
 CANAIS_MINIMOS = 8          # mediana mínima de canais atuais (de 12) no horário de operação
+FROTA = 12                  # identidades distintas exigidas para a frota ser homologável
+IDADE_P95_MAXIMA_S = IDADE_MAXIMA_S  # provisório: 240 s, o limiar do adaptador (meta preliminar de 120 s revista)
 BRT = timezone(timedelta(hours=-3))  # Brasília, sem horário de verão desde 2019
 OPERACAO_BRT = (6, 22)      # das 6h às 22h, horário de Brasília
 
@@ -80,6 +82,18 @@ def pedir(params):
         return json.loads(corpo), r.status, time.monotonic() - t0
 
 
+class RespostaInvalida(ValueError):
+    """Envelope fora do formato esperado (integridade da resposta)."""
+
+
+def validar_envelope(d):
+    if not isinstance(d, dict) or not isinstance(d.get('data'), list):
+        raise RespostaInvalida('envelope sem lista "data"')
+    if d.get('next_cursor') is not None and not isinstance(d['next_cursor'], str):
+        raise RespostaInvalida('next_cursor inválido')
+    return d
+
+
 def coletar_minuto(servico, minuto):
     registros, paginas, cursor, status, latencias, provedores = [], 0, None, None, [], {}
     while True:
@@ -87,15 +101,17 @@ def coletar_minuto(servico, minuto):
         if cursor:
             p['cursor'] = cursor
         d, status, dt = pedir(p)
+        validar_envelope(d)
         paginas += 1
         latencias.append(round(dt, 3))
-        registros += d.get('data') or []
+        registros += d['data']
         provedores = d.get('providers_status') or provedores
         cursor = d.get('next_cursor')
         if not cursor or paginas >= 3:
             break
         time.sleep(0.25)  # bem abaixo de 5 req/s
-    return registros, {'paginas': paginas, 'latenciasS': latencias, 'http': status, 'provedores': provedores}
+    return registros, {'paginas': paginas, 'latenciasS': latencias, 'http': status, 'provedores': provedores,
+                       'paginacaoIncompleta': bool(cursor)}
 
 
 def interpretar(r):
@@ -171,6 +187,11 @@ def resumir(registros, servico, minuto, coletado_em):
             'registros': len(registros), 'rejeitados': dict(motivos), 'veiculos': veiculos}
 
 
+def tipo_de_falha(e):
+    """Rede, timeout e HTTP de erro = API indisponível; o resto = resposta inválida."""
+    return 'indisponivel' if isinstance(e, OSError) else 'resposta_invalida'
+
+
 def cmd_coletar(a):
     os.makedirs(a.saida, exist_ok=True)
     agora = datetime.now(timezone.utc).replace(microsecond=0)
@@ -183,7 +204,7 @@ def cmd_coletar(a):
             res.update(meta)
         except Exception as e:  # registra a falha como evidência; não aborta as outras
             res = {'minutoConsultado': iso(minuto), 'coletadoEm': iso(datetime.now(timezone.utc)), 'servico': a.servico,
-                   'erro': f'{type(e).__name__}: {e}'[:300]}
+                   'erro': f'{type(e).__name__}: {e}'[:300], 'falha': tipo_de_falha(e)}
         with open(os.path.join(a.saida, f"coleta-{iso(minuto).replace(':', '')}.json"), 'w') as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
         print(json.dumps({k: res.get(k) for k in ('minutoConsultado', 'registros', 'rejeitados', 'erro')}, ensure_ascii=False))
@@ -248,10 +269,11 @@ def cmd_registrar(a):
     coletas = [ler_coleta(c) for c in glob.glob(os.path.join(a.saida, 'coleta-*.json'))]
     inicio = ler(a.inicio)
     reg = {'versao': 2, 'evento': a.evento, 'cron': a.cron, 'runId': a.run_id, 'tentativa': int(a.tentativa),
-           't0': a.t0 or None, 'janela': a.janela, 'slotNominal': a.slot or None, 'inicio': a.inicio,
+           't0': a.t0 or None, 'janela': a.janela, 'slotNominal': a.slot or None,
+           'slotNominalOrigem': 'estimativa_pelo_inicio' if a.slot else None, 'inicio': a.inicio,
            'instantesColeta': sorted(c['coletadoEm'] for c in coletas),
            'termino': iso(datetime.now(timezone.utc)),
-           'atrasoS': (inicio - ler(a.slot)).total_seconds() if a.slot else None}
+           'atrasoEstimadoS': (inicio - ler(a.slot)).total_seconds() if a.slot else None}
     with open(os.path.join(a.saida, 'execucao.json'), 'w') as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)
     print(json.dumps(reg, ensure_ascii=False))
@@ -309,24 +331,52 @@ def por_slot(execs, t0, ini, fim):
     return escolhidas, excluidas
 
 
-def coletas_validas(x):
-    return [c for c in x['coletas'] if 'erro' not in c]
+QUALIDADES = ('indisponivel', 'resposta_invalida', 'paginacao_incompleta', 'sem_veiculos', 'sem_telemetria_atual')
+ROTULOS = dict(zip(QUALIDADES, ('indisponiveis', 'respostasInvalidas', 'paginacaoIncompleta',
+                                'semVeiculos', 'semTelemetriaAtual')))
+
+
+def qualidade(c):
+    """Disponibilidade da API > integridade da resposta > telemetria válida e atual."""
+    if 'erro' in c:
+        return c.get('falha', 'indisponivel')
+    if c.get('paginacaoIncompleta'):
+        return 'paginacao_incompleta'
+    if not c.get('veiculos'):
+        return 'sem_veiculos'
+    if not any(atual(c, v) for v in c['veiculos']):
+        return 'sem_telemetria_atual'
+    return 'utilizavel'
+
+
+def coletas_utilizaveis(x):
+    return [c for c in x['coletas'] if qualidade(c) == 'utilizavel']
+
+
+def qualidade_do_slot(x):
+    qs = [qualidade(c) for c in x['coletas']] or ['indisponivel']
+    return 'utilizavel' if 'utilizavel' in qs else qs[-1]
+
+
+def resumo_atrasos(atrasos):
+    return {'p50': quantil(atrasos, 0.5), 'p95': quantil(atrasos, 0.95), 'max': max(atrasos, default=None)}
 
 
 def cobertura(execs, t0, ini, fim):
-    """Cobertura efetiva da janela contra os slots nominais do cron."""
+    """Cobertura efetiva da janela contra os slots nominais (estimados) do cron."""
     nominais = len(slots(ini, fim))
     escolhidas, excluidas = por_slot(execs, t0, ini, fim)
-    atrasos = [x['execucao']['atrasoS'] for x in escolhidas.values()]
-    indisponiveis = sum(1 for x in escolhidas.values() if not coletas_validas(x))
-    sem_dado = nominais - len(escolhidas) + indisponiveis
+    atrasos = [x['execucao']['atrasoEstimadoS'] for x in escolhidas.values()]
+    quals = collections.Counter(qualidade_do_slot(x) for x in escolhidas.values())
+    com_dado = quals['utilizavel']
     cob = {'janela': [iso(ini), iso(fim)], 'slotsNominais': nominais, 'slotsCobertos': len(escolhidas),
-           'ausentes': nominais - len(escolhidas), 'indisponiveis': indisponiveis,
-           'slotsComDado': nominais - sem_dado, 'coberturaEfetiva': round((nominais - sem_dado) / nominais, 4) if nominais else None,
-           'atrasadas': sum(1 for s in atrasos if s > ATRASO_LIMIAR_S), 'limiarAtrasoS': ATRASO_LIMIAR_S,
-           'atrasoS': {'p50': quantil(atrasos, 0.5), 'p95': quantil(atrasos, 0.95), 'max': max(atrasos, default=None)},
+           'ausentes': nominais - len(escolhidas), **{ROTULOS[q]: quals[q] for q in QUALIDADES},
+           'slotsComDado': com_dado, 'coberturaEfetiva': round(com_dado / nominais, 4) if nominais else None,
+           'atribuicaoSlot': 'estimada pelo início efetivo; atraso > 15 min não é identificável',
+           'atrasadasEstimadas': sum(1 for s in atrasos if s > ATRASO_LIMIAR_S), 'limiarAtrasoS': ATRASO_LIMIAR_S,
+           'atrasoEstimadoS': resumo_atrasos(atrasos),
            'naoContam': {k: excluidas.get(k, 0) for k in ('manuais', 'novasTentativas', 'duplicadas', 'outroT0')}}
-    cols = [c for x in escolhidas.values() for c in coletas_validas(x)]
+    cols = [c for x in escolhidas.values() for c in coletas_utilizaveis(x)]
     return cob, sorted(cols, key=lambda c: c['minutoConsultado'])
 
 
@@ -355,7 +405,8 @@ def cmd_selecionar(a):
     sel = {'protocolo': 'NAUTAM-DT-03', 't0': iso(t0), 'janelaSelecao': [iso(t0), iso(t0 + SELECAO)],
            'congeladaEm': iso(agora_de(a)), 'cobertura': cob, 'coletas': len(cols), 'veiculosVistos': len(pres),
            'regra': 'top-N por minutos com observação atual; empate por id; canais em ordem de id',
-           'mapa': escolhidos, 'mapaSha256': sha_mapa(escolhidos), 'presenca': {v: pres[v] for v in escolhidos}}
+           'mapa': escolhidos, 'mapaSha256': sha_mapa(escolhidos), 'presenca': {v: pres[v] for v in escolhidos},
+           'frotaHomologavel': frota_ok(escolhidos)}
     with open(a.saida, 'x') as f:  # 'x': a seleção congelada nunca é sobrescrita
         json.dump(sel, f, ensure_ascii=False, indent=1)
     print(json.dumps(sel, ensure_ascii=False, indent=1))
@@ -390,16 +441,39 @@ def ler_selecao(caminho):
     return sel, t0
 
 
-def criterios(cob, oper, sel):
-    sem_dado = 1 - (cob['coberturaEfetiva'] or 0)
-    sem_dado_sel = 1 - (sel['cobertura']['coberturaEfetiva'] or 0)
+def frota_ok(mapa):
+    return len(mapa) == FROTA and len(set(mapa)) == FROTA
+
+
+def limite(valor, regra, aprovado):
+    """Critério obrigatório: métrica ausente nunca é aprovada."""
+    if valor is None:
+        return {'valor': None, 'regra': regra, 'ok': False, 'motivo': 'metrica_ausente'}
+    return {'valor': valor, 'regra': regra, 'ok': bool(aprovado(valor))}
+
+
+def sem_dado(cob):
+    return None if cob.get('coberturaEfetiva') is None else round(1 - cob['coberturaEfetiva'], 4)
+
+
+def criterios(cob, oper, idade_p95, sel):
     return {
-        'coberturaValidacao': {'semDado': round(sem_dado, 4), 'maximo': SEM_DADO_MAXIMO, 'ok': sem_dado < SEM_DADO_MAXIMO},
-        'coberturaSelecao': {'semDado': round(sem_dado_sel, 4), 'maximo': SEM_DADO_MAXIMO, 'ok': sem_dado_sel < SEM_DADO_MAXIMO},
-        'canaisEmOperacao': {'mediana': oper['mediana'], 'minimo': CANAIS_MINIMOS,
-                             'ok': oper['mediana'] is not None and oper['mediana'] >= CANAIS_MINIMOS},
+        'frota12Distintos': {'valor': len(set(sel['mapa'])), 'exigido': FROTA, 'ok': frota_ok(sel['mapa'])},
+        'semDadoValidacao': limite(sem_dado(cob), '< 0.10', lambda v: v < SEM_DADO_MAXIMO),
+        'semDadoSelecao': limite(sem_dado(sel['cobertura']), '< 0.10', lambda v: v < SEM_DADO_MAXIMO),
+        'canaisEmOperacao': limite(oper['mediana'], '>= 8', lambda v: v >= CANAIS_MINIMOS),
+        'idadeP95S': limite(idade_p95, '<= 240', lambda v: v <= IDADE_P95_MAXIMA_S),
         'somenteLinha483': {'ok': None, 'nota': 'não verificável: a consulta já filtra servico=483'},
     }
+
+
+def resultado(crit, parcial):
+    obrigatorios = [c for c in crit.values() if c['ok'] is not None]
+    if parcial:
+        return 'PARCIAL'
+    if any(c.get('motivo') == 'metrica_ausente' for c in obrigatorios):
+        return 'INCONCLUSIVO'
+    return 'PASS' if all(c['ok'] for c in obrigatorios) else 'FAIL'
 
 
 def cmd_validar(a):
@@ -408,10 +482,8 @@ def cmd_validar(a):
     ini, fim = t0 + SELECAO, t0 + TOTAL
     cob, cols = cobertura(carregar_execucoes(a.entrada), t0, ini, fim)
     oper = canais_presentes([c for c in cols if em_operacao(c)], mapa)
-    crit = criterios(cob, oper, sel)
-    parcial = agora_de(a) < fim
-    ok = all(c['ok'] for c in crit.values() if c['ok'] is not None)
     idades, lat = idades_do_mapa(cols, mapa), latencias(cols)
+    crit = criterios(cob, oper, quantil(idades, 0.95), sel)
     print(json.dumps({
         'protocolo': 'NAUTAM-DT-03', 't0': iso(t0), 'janelaValidacao': [iso(ini), iso(fim)],
         'mapa': mapa, 'mapaSha256': sel['mapaSha256'], 'cobertura': cob,
@@ -419,7 +491,7 @@ def cmd_validar(a):
         'presencaPorVeiculo': {v: sum(1 for c in cols if atual(c, v)) for v in mapa},
         'idadeIngestaoS': {'p50': quantil(idades, 0.5), 'p95': quantil(idades, 0.95)},
         'latenciaFonteS': {'p50': quantil(lat, 0.5), 'p95': quantil(lat, 0.95)},
-        'criterios': crit, 'resultado': 'PARCIAL' if parcial else ('PASS' if ok else 'FAIL'),
+        'criterios': crit, 'resultado': resultado(crit, agora_de(a) < fim),
     }, ensure_ascii=False, indent=1))
 
 

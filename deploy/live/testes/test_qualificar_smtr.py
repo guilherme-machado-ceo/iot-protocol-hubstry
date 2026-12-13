@@ -22,7 +22,25 @@ T0 = '2026-12-14T00:00:00Z'
 t0 = q.ler(T0)
 
 
-PADRAO = {'slot': None, 'evento': 'schedule', 'atraso_s': 120, 'tentativa': 1, 'veiculos': (), 'erro': False, 't0_txt': T0}
+PADRAO = {'slot': None, 'evento': 'schedule', 'atraso_s': 120, 'tentativa': 1, 'veiculos': (), 'falha': None,
+          'antigos': (), 'idade': 30.0, 'extra': None, 't0_txt': T0}
+
+
+def veiculo(o, v):
+    antigo = v in o['antigos']
+    return {'antigo': antigo, 'idadeIngestaoS': 600.0 if antigo else o['idade'], 'latenciaFonteS': 5.0, 'fornecedor': 'x'}
+
+
+def coleta_sintetica(o, inicio):
+    c = {'minutoConsultado': q.iso(inicio - timedelta(minutes=2)), 'coletadoEm': q.iso(inicio), 'servico': '483'}
+    if o['falha']:
+        return {**c, 'erro': 'sintético', 'falha': o['falha']}
+    return {**c, 'veiculos': {v: veiculo(o, v) for v in o['veiculos']}, **(o['extra'] or {})}
+
+
+def gravar(pasta, nome, dado):
+    with open(os.path.join(pasta, nome), 'w') as f:
+        json.dump(dado, f)
 
 
 def artefato(raiz, nome, **opcoes):
@@ -32,18 +50,28 @@ def artefato(raiz, nome, **opcoes):
     pasta = os.path.join(raiz, nome)
     os.makedirs(pasta)
     inicio = (slot or t0) + timedelta(seconds=atraso_s)
-    coleta = {'minutoConsultado': q.iso(inicio - timedelta(minutes=2)), 'coletadoEm': q.iso(inicio), 'servico': '483'}
-    if o['erro']:
-        coleta['erro'] = 'URLError: fora do ar'
-    else:
-        coleta['veiculos'] = {v: {'antigo': False, 'idadeIngestaoS': 30.0, 'latenciaFonteS': 5.0, 'fornecedor': 'x'}
-                              for v in o['veiculos']}
-    with open(os.path.join(pasta, 'coleta-x.json'), 'w') as f:
-        json.dump(coleta, f)
-    exe = {'versao': 2, 'evento': o['evento'], 'tentativa': o['tentativa'], 't0': o['t0_txt'], 'inicio': q.iso(inicio),
-           'slotNominal': q.iso(slot) if slot else None, 'atrasoS': atraso_s if slot else None}
-    with open(os.path.join(pasta, 'execucao.json'), 'w') as f:
-        json.dump(exe, f)
+    gravar(pasta, 'coleta-x.json', coleta_sintetica(o, inicio))
+    gravar(pasta, 'execucao.json', {
+        'versao': 2, 'evento': o['evento'], 'tentativa': o['tentativa'], 't0': o['t0_txt'], 'inicio': q.iso(inicio),
+        'slotNominal': q.iso(slot) if slot else None, 'atrasoEstimadoS': atraso_s if slot else None})
+
+
+FROTA_SEL = [f'A{i:02d}' for i in range(12)]
+FROTA_VAL = [f'B{i:02d}' for i in range(12)]  # só na validação: não pode mudar a seleção
+ANOMALIAS = {300: {'falha': 'indisponivel'}, 301: {'falha': 'resposta_invalida'},
+             302: {'extra': {'paginacaoIncompleta': True}}, 303: {'veiculos': []},
+             304: {'antigos': FROTA_SEL + FROTA_VAL}}
+
+
+def montar(raiz, frota=FROTA_SEL, ate=q.TOTAL, opcoes_val=None):
+    """7 dias sintéticos: 1 slot ausente a cada 50, um atrasado a cada 40 e as anomalias de qualidade."""
+    for k, s in enumerate(q.slots(t0, t0 + ate)):
+        if k % 50 == 7:
+            continue
+        sel = s < t0 + q.SELECAO
+        o = {'veiculos': frota + ([] if sel else FROTA_VAL), 'atraso_s': 840 if k % 40 == 0 else 120,
+             **ANOMALIAS.get(k, {}), **({} if sel else (opcoes_val or (lambda k: {}))(k))}
+        artefato(raiz, f'r{k}', slot=s, **o)
 
 
 class Slots(unittest.TestCase):
@@ -88,19 +116,28 @@ class Decisao(unittest.TestCase):
         self.assertEqual((d['coletar'], d['janela'], d['slot']), ('true', 'manual', ''))
 
 
+class Integridade(unittest.TestCase):
+    def test_envelope_invalido(self):
+        for d in ([], {'data': None}, {'data': {}}, {'data': [], 'next_cursor': 5}):
+            with self.assertRaises(q.RespostaInvalida):
+                q.validar_envelope(d)
+        q.validar_envelope({'data': [], 'next_cursor': None})
+
+    def test_tipo_de_falha(self):
+        self.assertEqual(q.tipo_de_falha(TimeoutError()), 'indisponivel')
+        self.assertEqual(q.tipo_de_falha(q.RespostaInvalida('x')), 'resposta_invalida')
+        self.assertEqual(q.tipo_de_falha(json.JSONDecodeError('x', '', 0)), 'resposta_invalida')
+
+    def test_registro_legado_com_erro_conta_como_indisponivel(self):
+        self.assertEqual(q.qualidade({'erro': 'URLError'}), 'indisponivel')
+
+
 class Protocolo(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.raiz = os.path.join(self.tmp.name, 'artefatos')
         os.makedirs(self.raiz)
-        frota_sel = [f'A{i:02d}' for i in range(12)]
-        frota_val = [f'B{i:02d}' for i in range(12)]  # só na validação: não pode mudar a seleção
-        for k, s in enumerate(q.slots(t0, t0 + q.TOTAL)):
-            if k % 50 == 7:
-                continue  # ausente
-            sel = s < t0 + q.SELECAO
-            artefato(self.raiz, f'r{k}', slot=s, atraso_s=900 - 60 if k % 40 == 0 else 120,
-                     veiculos=frota_sel + ([] if sel else frota_val * 3), erro=(k == 300))
+        montar(self.raiz)
         artefato(self.raiz, 'manual', evento='workflow_dispatch', veiculos=['Z99'])
         artefato(self.raiz, 'duplicada', slot=t0 + timedelta(minutes=7), atraso_s=200, veiculos=['Z98'])
         artefato(self.raiz, 'retentativa', slot=t0 + timedelta(minutes=22), tentativa=2, veiculos=['Z97'])
@@ -112,6 +149,23 @@ class Protocolo(unittest.TestCase):
 
     def rodar(self, *args):
         return subprocess.run([sys.executable, '-I', SCRIPT, *args], capture_output=True, text=True)
+
+    def selecionar(self, raiz=None):
+        r = self.rodar('selecionar', '--entrada', raiz or self.raiz, '--t0', T0, '--saida', self.selecao,
+                       '--agora', '2026-12-17T01:00:00Z')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def validar(self, raiz=None, agora='2026-12-21T01:00:00Z'):
+        r = self.rodar('validar', '--entrada', raiz or self.raiz, '--selecao', self.selecao, '--agora', agora)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def outra_raiz(self, **cfg):
+        raiz = os.path.join(self.tmp.name, 'outra')
+        os.makedirs(raiz)
+        montar(raiz, **cfg)
+        return raiz
 
     def test_selecao_recusa_janela_incompleta(self):
         r = self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-16T23:59:00Z')
@@ -134,12 +188,44 @@ class Protocolo(unittest.TestCase):
         v = json.loads(self.rodar('validar', '--entrada', self.raiz, '--selecao', self.selecao, '--agora', '2026-12-21T01:00:00Z').stdout)
         self.assertEqual(v['mapa'], sel['mapa'])
         self.assertEqual(v['cobertura']['slotsNominais'], 384)
-        self.assertEqual(v['cobertura']['indisponiveis'], 1)
-        self.assertGreater(v['cobertura']['atrasadas'], 0)
+        self.assertGreater(v['cobertura']['atrasadasEstimadas'], 0)
         self.assertEqual(v['canaisPresentesEmOperacao']['mediana'], 12)
-        self.assertEqual(v['resultado'], 'PASS')
+        self.assertEqual(v['resultado'], 'PASS', v['criterios'])
         parcial = json.loads(self.rodar('validar', '--entrada', self.raiz, '--selecao', self.selecao, '--agora', '2026-12-19T00:00:00Z').stdout)
         self.assertEqual(parcial['resultado'], 'PARCIAL')
+
+    def test_qualidade_da_coleta_em_contagens_distintas(self):
+        self.selecionar()
+        cob = self.validar()['cobertura']
+        esperado = {'ausentes': 8, 'indisponiveis': 1, 'respostasInvalidas': 1, 'paginacaoIncompleta': 1,
+                    'semVeiculos': 1, 'semTelemetriaAtual': 1}
+        self.assertEqual({k: cob[k] for k in esperado}, esperado)
+        self.assertEqual(cob['slotsComDado'], 384 - 13)
+        self.assertIn('estimada', cob['atribuicaoSlot'])
+
+    def test_metrica_ausente_nao_aprova(self):
+        raiz = self.outra_raiz(ate=q.SELECAO)  # nada na validação
+        self.selecionar(raiz)
+        v = self.validar(raiz)
+        self.assertEqual(v['criterios']['idadeP95S']['motivo'], 'metrica_ausente')
+        self.assertEqual(v['resultado'], 'INCONCLUSIVO')
+
+    def test_frota_com_menos_de_12_identidades_reprova(self):
+        raiz = self.outra_raiz(frota=FROTA_SEL[:11])
+        sel = self.selecionar(raiz)
+        self.assertFalse(sel['frotaHomologavel'])
+        v = self.validar(raiz)
+        self.assertFalse(v['criterios']['frota12Distintos']['ok'])
+        self.assertEqual(v['resultado'], 'FAIL')
+
+    def test_idade_p95_acima_de_240_reprova(self):
+        velhos = lambda k: {'antigos': FROTA_SEL[:6]} if k % 10 == 0 else {}
+        raiz = self.outra_raiz(opcoes_val=velhos)
+        self.selecionar(raiz)
+        crit = self.validar(raiz)['criterios']
+        self.assertGreater(crit['idadeP95S']['valor'], 240)
+        self.assertFalse(crit['idadeP95S']['ok'])
+        self.assertTrue(crit['canaisEmOperacao']['ok'])
 
     def test_selecao_adulterada_e_recusada(self):
         self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T01:00:00Z')
