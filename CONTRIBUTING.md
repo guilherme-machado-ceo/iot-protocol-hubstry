@@ -1,10 +1,13 @@
 # Contributing to Harmonic IoT Protocol
 
-[![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](CONTRIBUTING.pt.md) | **EN**
+[![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](CONTRIBUTING.pt.md)
+| **EN**
 
-Thank you for your interest in contributing to the Harmonic IoT Protocol! This document provides guidelines for contributing to this innovative communication protocol project.
+Thank you for your interest in contributing to the Harmonic IoT Protocol! This
+document provides guidelines for contributing to this innovative communication
+protocol project.
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Code of Conduct](#code-of-conduct)
 - [Getting Started](#getting-started)
@@ -15,11 +18,14 @@ Thank you for your interest in contributing to the Harmonic IoT Protocol! This d
 - [Documentation](#documentation)
 - [Community](#community)
 
-## 📜 Code of Conduct
+## Code of Conduct
 
-This project adheres to the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to guilherme.ceo@hubstry.com.
+This project adheres to the
+[Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating,
+you are expected to uphold this code. Please report unacceptable behavior to
+<guilherme.ceo@hubstry.com>.
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -31,12 +37,14 @@ This project adheres to the [Contributor Covenant Code of Conduct](CODE_OF_CONDU
 ### Setting Up Development Environment
 
 1. **Fork the repository**
+
    ```bash
    git clone https://github.com/your-username/harmonic-iot-protocol.git
    cd harmonic-iot-protocol
    ```
 
 2. **Build the project**
+
    ```bash
    cd src
    mkdir build && cd build
@@ -45,11 +53,12 @@ This project adheres to the [Contributor Covenant Code of Conduct](CODE_OF_CONDU
    ```
 
 3. **Run tests**
+
    ```bash
    ./harmonic_protocol
    ```
 
-## 🤝 How to Contribute
+## How to Contribute
 
 ### Reporting Issues
 
@@ -76,6 +85,7 @@ Enhancement suggestions are welcome! Please:
 ### Contributing Code
 
 1. **Create a feature branch**
+
    ```bash
    git checkout -b feature/your-feature-name
    ```
@@ -86,11 +96,13 @@ Enhancement suggestions are welcome! Please:
    - Update documentation as needed
 
 3. **Commit your changes**
+
    ```bash
    git commit -m "feat: add harmonic channel validation"
    ```
 
 4. **Push to your fork**
+
    ```bash
    git push origin feature/your-feature-name
    ```
@@ -100,7 +112,7 @@ Enhancement suggestions are welcome! Please:
    - Link related issues
    - Provide clear description of changes
 
-## 🔄 Development Process
+## Development Process
 
 ### Branch Strategy
 
@@ -111,9 +123,10 @@ Enhancement suggestions are welcome! Please:
 
 ### Commit Message Convention
 
-We follow the [Conventional Commits](https://conventionalcommits.org/) specification:
+We follow the [Conventional Commits](https://conventionalcommits.org/)
+specification:
 
-```
+```text
 <type>[optional scope]: <description>
 
 [optional body]
@@ -122,6 +135,7 @@ We follow the [Conventional Commits](https://conventionalcommits.org/) specifica
 ```
 
 **Types:**
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -131,13 +145,14 @@ We follow the [Conventional Commits](https://conventionalcommits.org/) specifica
 - `chore`: Maintenance tasks
 
 **Examples:**
-```
+
+```text
 feat(harmonic): add frequency validation for f₀
 fix(gateway): resolve FFT memory leak
 docs(readme): update installation instructions
 ```
 
-## 💻 Coding Standards
+## Coding Standards
 
 ### C++ Guidelines
 
@@ -156,7 +171,7 @@ class HarmonicChannel {
 private:
     double fundamental_frequency_;  // f₀ in Hz
     int harmonic_number_;          // n in Hn = n * f₀
-    
+
 public:
     /**
      * @brief Calculate the harmonic frequency
@@ -175,7 +190,7 @@ public:
 - **Provide usage examples**
 - **Explain harmonic protocol concepts**
 
-## 🧪 Testing Guidelines
+## Testing Guidelines
 
 ### Test Requirements
 
@@ -203,7 +218,7 @@ TEST_F(HarmonicChannelTest, CalculatesCorrectFrequency) {
 }
 ```
 
-## 📚 Documentation
+## Documentation
 
 ### Documentation Types
 
@@ -219,13 +234,13 @@ TEST_F(HarmonicChannelTest, CalculatesCorrectFrequency) {
 - **Maintain consistency** between language versions
 - **Update both versions** when making changes
 
-## 🌍 Community
+## Community
 
 ### Communication Channels
 
 - **GitHub Issues**: Bug reports and feature requests
 - **GitHub Discussions**: General questions and ideas
-- **Email**: guilherme.ceo@hubstry.com for partnership inquiries
+- **Email**: <guilherme.ceo@hubstry.com> for partnership inquiries
 
 ### Getting Help
 
@@ -237,17 +252,20 @@ TEST_F(HarmonicChannelTest, CalculatesCorrectFrequency) {
 ### Recognition
 
 Contributors will be recognized in:
+
 - **CONTRIBUTORS.md** file
 - **Release notes** for significant contributions
 - **Project documentation** for major features
 
 ## 📄 License
 
-By contributing to this project, you agree that your contributions will be licensed under the [CC BY-NC-SA 4.0](LICENSE) license.
+By contributing to this project, you agree that your contributions will be
+licensed under the [CC BY-NC-SA 4.0](LICENSE) license.
 
 ## 🙏 Acknowledgments
 
 We appreciate all contributions, whether they're:
+
 - Code improvements
 - Bug reports
 - Documentation enhancements
@@ -258,4 +276,5 @@ Thank you for helping make the Harmonic IoT Protocol better!
 
 ---
 
-**Questions?** Feel free to reach out via GitHub issues or email: guilherme.ceo@hubstry.com
+**Questions?** Feel free to reach out via GitHub issues or email:
+<guilherme.ceo@hubstry.com>
