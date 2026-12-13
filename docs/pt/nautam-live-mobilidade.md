@@ -318,56 +318,193 @@ mediana da linha é baixa (amplitudes perto de 0,1 a 0,3), o que reduz a potênc
 do quadro e, com ela, o ruído absoluto. Isso é coerente com a seção 6 e **não**
 permite generalizar para linhas mais rápidas.
 
-## 8. Qualificação longitudinal (M07)
+## 8. Qualificação longitudinal (M07; protocolo NAUTAM-DT-03)
 
 **Opção prioritária:** o workflow `.github/workflows/qualificacao-smtr.yml`.
 
 - Faz só leitura, não usa segredos, não faz deploy e não toca na AWS (Amazon Web
-  Services) nem no GCP (Google Cloud Platform).
-- Cada execução grava um resumo agregado e sem coordenadas como artefato, com
-  retenção de 30 dias.
-- **O cron está desligado.** Ativá-lo exige GO humano específico, num PR que
-  descomente o bloco `schedule`.
+  Services) nem no GCP (Google Cloud Platform). A permissão é só
+  `contents: read`.
+- Cada execução que coleta grava um resumo agregado e sem coordenadas como
+  artefato, com retenção de 30 dias.
+- **O cron está ativo** (`7,22,37,52 * * * *`, nominal de 15 minutos), mas só
+  coleta dentro da janela de 7 dias descrita abaixo.
 
-Procedimento proposto:
+### 8.1 Protocolo temporal
 
-1. **Janela de seleção:** dias 1 a 3 (a partir da ativação).
+- **T0:** hora cheia UTC (Tempo Universal Coordenado), definida pelo fundador
+  **depois** da primeira execução agendada, na variável de repositório
+  `QUALIFICACAO_SMTR_T0` (não é segredo). Exemplo: a primeira execução agendada
+  roda às 15:2x UTC; T0 = `2026-12-13T16:00:00Z` ou a meia-noite UTC seguinte.
+- **T0 é imutável.** Cada artefato grava o T0 vigente; execuções com outro T0
+  são descartadas da análise (`outroT0`). Mudar T0 reinicia o protocolo.
+- **Janelas sem sobreposição:** seleção = [T0, T0+72h); validação =
+  [T0+72h, T0+168h).
+- **Limite temporal:** sem T0, antes de T0 ou a partir de T0+168h, a execução
+  agendada termina **sem coletar e sem artefato**. O motivo aparece no resumo
+  do job: `t0_nao_definido`, `t0_invalido`, `antes_de_t0` ou
+  `qualificacao_encerrada`. Não há coleta indefinida.
+- **Expectativa nominal (não garantida):** 96 execuções por dia; 288 slots na
+  seleção; 384 na validação; 672 em 7 dias.
+
+### 8.2 Rastreabilidade de cada execução (`execucao.json`)
+
+- `inicio`: instante UTC capturado no primeiro passo do job, **antes** da
+  coleta.
+- `slotNominal`: **estimativa** do horário do cron a que a execução pertence.
+  É o slot mais recente (minuto 7, 22, 37 ou 52) não posterior ao `inicio`. O
+  campo `slotNominalOrigem` vale `estimativa_pelo_inicio`.
+- `atrasoEstimadoS`: `inicio − slotNominal`. É o atraso do início do job em
+  relação ao slot estimado, **não** a medição exata do atraso do scheduler.
+- `instantesColeta`: `coletadoEm` de cada minuto consultado.
+- `termino`: instante UTC depois da coleta, antes do envio do artefato.
+- `evento`, `tentativa`, `runId`, `cron`, `t0` e `janela`: origem da execução
+  (agendada ou manual), nova tentativa, T0 vigente e janela.
+
+**Limitação da atribuição temporal:** o GitHub não informa o horário nominal de
+cada execução, e o método não usa permissões nem infraestrutura adicionais.
+Atrasos acima de 15 minutos **não são identificáveis inequivocamente**: a
+execução cai no slot seguinte, que passa a parecer pontual, e o slot original
+aparece como ausente (ou o seguinte como duplicata). As métricas de atraso são
+estimativas e devem ser lidas assim.
+
+### 8.3 Qualidade da coleta e cobertura
+
+Cada coleta recebe uma única classificação, nesta ordem:
+
+1. **API indisponível** (`indisponiveis`): erro de rede, timeout ou HTTP de
+   erro.
+2. **Resposta inválida** (`respostasInvalidas`): envelope sem lista `data`,
+   `next_cursor` inválido ou JSON ilegível.
+3. **Paginação incompleta** (`paginacaoIncompleta`): ainda havia
+   `next_cursor` depois do limite de 3 páginas.
+4. **Ausência de veículos** (`semVeiculos`): resposta vazia ou nenhum registro
+   válido depois das regras do adaptador.
+5. **Ausência de telemetria atual** (`semTelemetriaAtual`): há veículos, mas
+   todos com idade acima de 240 s.
+6. **Utilizável**: nenhum dos casos acima. Só essas coletas entram na seleção e
+   na validação.
+
+Na análise, por janela:
+
+- **Slot coberto:** a primeira execução agendada, tentativa 1, com o T0
+  vigente.
+- **Ausente:** slot nominal sem execução coberta.
+- **Slot com dado:** slot coberto com coleta utilizável. Ausentes e as cinco
+  classes acima são contados separadamente e somados como "sem dado".
+- **Atrasada (estimada):** slot coberto com `atrasoEstimadoS` acima de 300 s.
+- **Não contam como slot:** execuções manuais (`workflow_dispatch`, como o
+  smoke test), novas tentativas (`run_attempt > 1`), duplicatas no mesmo slot e
+  execuções com outro T0. Elas são só contadas.
+
+### 8.4 Seleção, congelamento e validação
+
+1. **Baixar os artefatos** no Codespaces, depois de T0+72h para a seleção e de
+   T0+168h para a validação:
 
    ```bash
-   python3 deploy/live/qualificar_smtr.py selecionar \
-     --entrada artefatos --inicio … --fim …
+   R=guilherme-machado-ceo/iot-protocol-hubstry
+   mkdir -p artefatos
+   gh run list -R "$R" -w qualificacao-smtr.yml -L 1000 \
+     --json databaseId,conclusion \
+     -q '.[] | select(.conclusion=="success") | .databaseId' |
+     while read -r id; do
+       gh run download "$id" -R "$R" -D "artefatos/$id" 2>/dev/null || true
+     done
    ```
 
-2. **Janela de validação, independente:** dias 4 a 7.
+   Execuções sem artefato (as que não coletaram) são ignoradas.
+
+2. **Seleção (só a primeira janela):**
 
    ```bash
-   python3 deploy/live/qualificar_smtr.py validar \
-     --entrada artefatos --inicio … --fim … --mapa <ids>
+   python3 -I deploy/live/qualificar_smtr.py selecionar \
+     --entrada artefatos --t0 <T0> --saida selecao.json
    ```
 
-   Esse passo mede:
-   - execuções previstas, realizadas, com erro, atrasadas e ausentes;
-   - canais presentes por coleta;
-   - presença por veículo;
-   - idade e latência.
+   Recusa rodar antes de T0+72h, lê só slots da seleção e **nunca sobrescreve**
+   `selecao.json`. O arquivo traz o mapa, o `mapaSha256`, a cobertura da janela
+   e `frotaHomologavel`. Registre o `mapaSha256` (por exemplo, num comentário
+   de PR) antes de validar.
 
-3. **Critérios:**
-   - mediana de pelo menos 8 dos 12 canais com observação atual nas coletas das
-     6h às 22h (horário de Brasília) da janela de validação;
-   - cada veículo do mapa visto só na linha 483;
-   - execuções ausentes abaixo de 10% das previstas.
-4. Se os critérios forem atendidos, o mapa `mob-483-v1` é criado por PR. Se não,
-   o resultado é FAIL, com evidência.
+3. **Validação (só a segunda janela):**
+
+   ```bash
+   python3 -I deploy/live/qualificar_smtr.py validar \
+     --entrada artefatos --selecao selecao.json
+   ```
+
+   Lê o mapa congelado, confere o hash e não altera a seleção. Antes de
+   T0+168h, o resultado é `PARCIAL`.
+
+4. **Critérios de aceite** (todos obrigatórios para `PASS`):
+   - **frota:** exatamente 12 identidades distintas no mapa congelado;
+   - **cobertura da validação:** slots sem dado (ausentes, indisponíveis,
+     respostas inválidas, paginação incompleta, sem veículos e sem telemetria
+     atual) abaixo de 10% dos 384 nominais;
+   - **cobertura da seleção:** a mesma regra sobre os 288 nominais;
+   - **canais:** mediana de pelo menos 8 dos 12 canais com observação atual nas
+     coletas das 6h às 22h (horário de Brasília) da validação;
+   - **frescor:** p95 da idade na ingestão das observações dos 12 veículos do
+     mapa, na validação, de no máximo 240 s.
+   - **Linha 483 exclusiva:** não é verificável por esta coleta (a consulta já
+     filtra `servico=483`); o relatório marca `ok: null` e o critério não
+     entra no resultado.
+
+5. **Resultado:** `PASS` só se todos os critérios obrigatórios forem atendidos.
+   Se alguma métrica obrigatória estiver ausente, o resultado é `INCONCLUSIVO`,
+   nunca `PASS`. Se algum critério falhar, `FAIL`, com evidência. Com `PASS`, o
+   mapa `mob-483-v1` é criado por PR próprio.
+
+**Limite de frescor (provisório).** A meta preliminar de 120 s para o p95 da
+idade foi revista. Ela é incompatível com a defasagem deliberada da coleta
+(seção 4): o minuto consultado já tem 60 a 120 s de idade quando é lido, e a
+latência da fonte soma um p95 medido de 51 s. O limite adotado é 240 s, o mesmo
+limiar de obsolescência do adaptador SMTR. Ele deve ser revisto com os dados da
+validação.
+
+### 8.5 Verificação da primeira execução agendada
+
+1. Em Actions → "Qualificação SMTR (só leitura)", a primeira execução com
+   evento `schedule` aparece em até cerca de 15 a 30 minutos depois do merge.
+2. Sem `QUALIFICACAO_SMTR_T0`, ela termina com sucesso, sem artefato, e o
+   resumo mostra `coletar=false` e `motivo=t0_nao_definido`. Isso prova que o
+   cron está ativo.
+3. Defina T0 (hora cheia UTC posterior a essa execução):
+
+   ```bash
+   gh variable set QUALIFICACAO_SMTR_T0 \
+     -R guilherme-machado-ceo/iot-protocol-hubstry --body 2026-12-14T00:00:00Z
+   ```
+
+4. A primeira execução a partir de T0 deve mostrar `janela=selecao` e gerar o
+   artefato `qualificacao-smtr-<run>-1`, com `execucao.json` (`slotNominal`,
+   `inicio`, `instantesColeta` e `termino`) e um `coleta-*.json` sem
+   coordenadas.
+
+### 8.6 Desativação definitiva
+
+Depois de T0+168h, as execuções agendadas já não coletam, mas continuam
+disparando a cada 15 minutos. Para encerrar:
+
+1. **Imediato:**
+   `gh workflow disable qualificacao-smtr.yml -R guilherme-machado-ceo/iot-protocol-hubstry`.
+2. **Definitivo:** PR que remove (ou comenta) o bloco `schedule` do workflow.
+3. **Opcional:** apagar a variável `QUALIFICACAO_SMTR_T0`
+   (`gh variable delete`). Sem T0, nenhuma execução agendada coleta.
+
+O workflow não tem permissão de escrita nem automação para alterar a si
+próprio; a desativação é sempre humana.
 
 **Limitações do GitHub Actions:**
 
 - Agendamentos podem atrasar ou ser descartados em horário de pico.
 - Workflows agendados em repositórios públicos são desativados após 60 dias sem
   atividade.
-- A frequência nominal (15 min) não é a efetiva; o subcomando `validar` mede a
-  efetiva.
-- Os runners padrão são gratuitos em repositório público, nas condições vigentes
-  do GitHub.
+- A frequência nominal (15 min) não é a efetiva; `selecionar` e `validar`
+  medem a efetiva.
+- Os runners padrão são gratuitos em repositório público, nas condições
+  vigentes do GitHub.
 
 **Comparação com o Scheduler da AWS:**
 
