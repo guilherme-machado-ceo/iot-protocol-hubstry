@@ -2,14 +2,16 @@
 
 **EN** | [![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](ROADMAP.pt.md)
 
-This roadmap records the verified baseline and the next evidence gates for Nautam.
-It does not describe a production-ready physical protocol.
+This roadmap records the verified baseline and the next evidence gates for
+Nautam. It organizes the evolution from digital proof of concept to
+physical-channel validation and qualified vertical applications.
 
 ## Vision and scope
 
 Nautam investigates harmonic organization for digital Internet of Things (IoT)
-communication. Development is lean, software-first, and limited to one
-measurable increment at a time.
+communication. Development is lean and software-first, with at most one vertical
+in active implementation at a time. Independent source qualifications may
+proceed in parallel within available agent capacity and isolation boundaries.
 
 The current result is a digital experimental proof of concept at Technology
 Readiness Level (TRL) 3. The communication technology has not been validated on
@@ -60,14 +62,29 @@ a physical transmission path.
 ### Tracks under qualification
 
 - **Smart Climate:** source qualification is in progress. No candidate source
-  has obtained a PASS result. A GitHub Codespaces retest reached CEMADEN and
-  INMET, but both remain under technical and legal HOLD; there is no climate
-  adapter or Nautam Live integration.
+  has obtained a PASS result. In the GitHub Codespaces retest, CEMADEN reported
+  an empty token parameter, while INMET exposed the station inventory but
+  returned no observations without a token. These are operational observations,
+  not confirmation of official authentication contracts. Both remain under
+  technical and legal HOLD, and there is no climate adapter or Nautam Live
+  integration.
 
-### Backlog
+### Candidate verticals
 
-- **Smart Water:** backlog; no implementation is claimed.
-- **Smart Coast:** backlog; no implementation is claimed.
+- **Smart Water:** candidate for a future bounded qualification. No date or
+  implementation commitment is assigned.
+- **Smart Coast:** NOAA CO-OPS is a candidate source for qualification in
+  NAUTAM-DT-06. Qualification does not pre-approve an implementation or delivery
+  date.
+
+### Controlled parallelism
+
+- At most one vertical may be in active implementation at a time.
+- Source qualifications may run in parallel when agent capacity, dependencies,
+  file isolation, and scientific gates permit.
+- A vertical in HOLD because of an external dependency does not occupy the
+  active-implementation slot.
+- Smart Climate therefore does not block Smart Coast qualification.
 
 ## Validation roadmap
 
@@ -82,8 +99,9 @@ a physical transmission path.
 4. Finish SMTR qualification before approving a mobility map.
 5. Integrate Smart Climate only after a documented source passes technical,
    licensing, provenance, and missing-data checks.
-6. Consider Smart Water and Smart Coast only after the active track reaches its
-   evidence gate.
+6. Advance independent Smart Water and Smart Coast qualifications under the
+   controlled-parallelism policy, without assigning delivery dates or approving
+   implementation in advance.
 
 ### Physical validation
 
@@ -96,9 +114,9 @@ emulated and will not infer radio, energy, or field-interference performance.
 
 ### Raspberry Pi SDK
 
-The Raspberry Pi SDK is an incomplete software prototype. Repository files do
-not establish hardware execution, complete GPIO/I2C/SPI integration, or a
-supported release. It is not evidence of a validated hardware implementation.
+The Raspberry Pi SDK is an early software prototype. Its next gates are package
+completion, automated tests, HPM-D48 integration, and validation on
+partner-supplied hardware.
 
 ### Other code paths
 
@@ -106,21 +124,23 @@ The C++, Python, TypeScript, dashboard, and web demonstration paths are research
 or application components at different levels of completeness. Their existence
 does not raise the communication technology above TRL 3.
 
-## Constraints and non-claims
+## Development discipline
 
-### Operating constraints
+### Operating model
 
 - The project is bootstrap and operated by one founder.
-- Work remains digital and lean. The roadmap does not commit to buying hardware,
-  hiring staff, or running parallel long-duration programs.
+- Work remains digital and lean, with one vertical in active implementation and
+  bounded qualifications allowed in parallel.
+- Parallel work must respect agent capacity, dependencies, file isolation, and
+  scientific gates.
 - Physical work is conditional on externally supplied equipment and capacity.
 
-### Claims not made
+### Evidence policy
 
-This roadmap does not promise production uptime, 10,000 channels, spectral
-savings, hardware delivery, certification, regulatory approval, or a fixed
-long-term schedule. Such claims require direct evidence and, where applicable,
-independent or regulatory validation.
+Targets for uptime, channel scale, spectral use, hardware, certification, or
+regulatory approval become public claims only after direct measurement and,
+where applicable, independent or regulatory validation. The roadmap assigns no
+fixed delivery dates to candidate verticals.
 
 ## Updates and contributions
 

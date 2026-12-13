@@ -3,13 +3,16 @@
 **PT** | [![Idioma: EN](https://img.shields.io/badge/lang-EN-blue.svg)](ROADMAP.md)
 
 Este roadmap registra a base verificada e os próximos critérios de evidência do
-Nautam. Ele não descreve um protocolo físico pronto para produção.
+Nautam. Ele organiza a evolução da prova de conceito digital até a validação em
+canal físico e aplicações verticais qualificadas.
 
 ## Visão e escopo
 
 O Nautam investiga a organização harmônica da comunicação digital para Internet
-das Coisas (IoT). O desenvolvimento é lean, orientado a software e limitado a um
-incremento mensurável por vez.
+das Coisas (IoT). O desenvolvimento é lean e orientado a software, com no
+máximo uma vertical em implementação ativa por vez. Qualificações independentes
+de fontes podem avançar em paralelo dentro da capacidade disponível dos agentes
+e dos limites de isolamento.
 
 O resultado atual é uma prova de conceito digital experimental no Technology
 Readiness Level (TRL, nível de maturidade tecnológica) 3. A tecnologia de
@@ -61,14 +64,29 @@ comunicação não foi validada em um meio físico de transmissão.
 ### Verticais em qualificação
 
 - **Smart Climate:** a qualificação de fonte está em andamento. Nenhuma fonte
-  candidata obteve resultado PASS. Um reteste no GitHub Codespaces alcançou o
-  CEMADEN e o INMET, mas ambos permanecem em HOLD técnico e jurídico; não há
-  adaptador climático nem integração com o Nautam Live.
+  candidata obteve resultado PASS. No reteste em GitHub Codespaces, o CEMADEN
+  informou parâmetro de token vazio; o INMET expôs o inventário de estações, mas
+  não retornou observações sem token. Essas são observações operacionais, não a
+  confirmação de contratos oficiais de autenticação. Ambos permanecem em HOLD
+  técnico e jurídico, e não há adaptador climático nem integração com o Nautam
+  Live.
 
-### Backlog
+### Verticais candidatas
 
-- **Smart Water:** backlog; nenhuma implementação é alegada.
-- **Smart Coast:** backlog; nenhuma implementação é alegada.
+- **Smart Water:** candidata a uma futura qualificação delimitada. Não há data ou
+  compromisso de implementação.
+- **Smart Coast:** NOAA CO-OPS é uma fonte candidata à qualificação na
+  NAUTAM-DT-06. A qualificação não pré-aprova implementação nem data de entrega.
+
+### Paralelismo controlado
+
+- No máximo uma vertical pode permanecer em implementação ativa por vez.
+- Qualificações de fonte podem avançar em paralelo quando a capacidade dos
+  agentes, as dependências, o isolamento de arquivos e os gates científicos
+  permitirem.
+- Uma vertical em HOLD por dependência externa não ocupa a vaga de implementação
+  ativa.
+- Smart Climate, portanto, não bloqueia a qualificação de Smart Coast.
 
 ## Roadmap de validação
 
@@ -84,8 +102,9 @@ comunicação não foi validada em um meio físico de transmissão.
 4. Concluir a qualificação SMTR antes de homologar um mapa de mobilidade.
 5. Integrar Smart Climate somente depois que uma fonte documentada passar nas
    verificações técnicas, de licença, proveniência e dados ausentes.
-6. Considerar Smart Water e Smart Coast somente depois que a vertical ativa
-   atingir seu critério de evidência.
+6. Avançar qualificações independentes de Smart Water e Smart Coast segundo a
+   política de paralelismo controlado, sem atribuir datas nem aprovar
+   implementação antecipadamente.
 
 ### Validação física
 
@@ -98,10 +117,9 @@ emulado e não inferirá desempenho de rádio, energia ou interferência em camp
 
 ### SDK Raspberry Pi
 
-O SDK Raspberry Pi é um protótipo de software incompleto. Os arquivos do
-repositório não comprovam execução em hardware, integração completa com
-GPIO/I2C/SPI ou uma versão suportada. Ele não constitui evidência de uma
-implementação de hardware validada.
+O SDK Raspberry Pi é um protótipo inicial de software. Seus próximos gates são
+conclusão do pacote, testes automatizados, integração HPM-D48 e validação em
+hardware fornecido por parceiro.
 
 ### Outros caminhos de código
 
@@ -109,21 +127,23 @@ Os caminhos em C++, Python, TypeScript, painel e demonstração web são compone
 de pesquisa ou aplicação em diferentes níveis de completude. Sua existência não
 eleva a tecnologia de comunicação acima de TRL 3.
 
-## Restrições e não alegações
+## Disciplina de desenvolvimento
 
-### Restrições operacionais
+### Modelo operacional
 
 - O projeto é bootstrap e operado por um fundador.
-- O trabalho permanece digital e lean. O roadmap não assume compra de hardware,
-  contratação de equipe ou programas paralelos de longa duração.
+- O trabalho permanece digital e lean, com uma vertical em implementação ativa e
+  qualificações delimitadas permitidas em paralelo.
+- O trabalho paralelo deve respeitar capacidade dos agentes, dependências,
+  isolamento de arquivos e gates científicos.
 - O trabalho físico depende de equipamento e capacidade fornecidos externamente.
 
-### Alegações não feitas
+### Política de evidências
 
-Este roadmap não promete disponibilidade em produção, 10.000 canais, economia
-espectral, entrega de hardware, certificação, aprovação regulatória ou
-cronograma fixo de longo prazo. Essas alegações exigem evidência direta e, quando
-aplicável, validação independente ou regulatória.
+Metas de disponibilidade, escala de canais, uso espectral, hardware,
+certificação ou aprovação regulatória tornam-se alegações públicas somente após
+medição direta e, quando aplicável, validação independente ou regulatória. O
+roadmap não atribui datas fixas às verticais candidatas.
 
 ## Atualizações e contribuições
 

@@ -25,12 +25,14 @@ matematicamente. Seu modelo usa relações racionais da série harmônica. O
 repositório implementa mapeamento estático de canais e análise espectral; o
 roteamento omnicanal entre meios físicos permanece no escopo de pesquisa.
 
-O projeto é uma **prova de conceito experimental digital no Nível de Prontidão
-Tecnológica (Technology Readiness Level, TRL) 3**. Não é um protocolo físico
-pronto para produção e não alega substituir conectividades estabelecidas, como
-LoRaWAN ou NB-IoT. Código existente, funcionalidades mergeadas e URLs públicas
-não comprovam por si só deploy atual, disponibilidade em produção, transmissão
-física ou desempenho em campo.
+O marco atual é uma **prova de conceito experimental digital no Nível de
+Prontidão Tecnológica (Technology Readiness Level, TRL) 3**. As capacidades
+demonstradas incluem o espaço de endereçamento harmônico, quadros digitais
+coerentes, recepção em software e integração com fontes públicas qualificadas.
+Os próximos gates de maturidade cobrem enquadramento completo, qualificação de
+fontes, artefatos reproduzíveis e validação em canal físico. Conectividades
+estabelecidas, como LoRaWAN e NB-IoT, permanecem referências técnicas para
+estudos comparativos futuros.
 
 ## Base verificada
 
@@ -41,8 +43,9 @@ física ou desempenho em campo.
   fundamental de 6 kHz, Modulação por Código de Pulso (Pulse-Code Modulation,
   PCM) de 16 bits, receptor Goertzel e diagnósticos por Transformada Rápida de
   Fourier (Fast Fourier Transform, FFT).
-- **Canal:** emulado em software. O caminho atual adiciona ruído sintético ao
-  PCM digital; não mede alcance de rádio, energia ou interferência em campo.
+- **Canal:** emulado em software, com ruído sintético aplicado ao PCM digital.
+  A evidência atual cobre o caminho digital; alcance de rádio, energia e
+  interferência em campo pertencem à etapa de validação física.
 - **Caminho físico:** a validação em canal físico está prevista como condição
   externa futura, sujeita a equipamento fornecido por receita, parceiro, edital
   ou cliente.
@@ -83,11 +86,11 @@ T_sync = mmc(b₁, b₂, ...) / f₀
 | --- | --- |
 | Smart Air | Observações elegíveis do OpenAQ estão integradas. |
 | Smart Energy | Dados públicos do ONS estão integrados. |
-| Smart Mobility | Experimental, mergeada, desativada e opt-in. |
+| Smart Mobility | Experimental, mergeada e opt-in; homologação pendente. |
 | Qualificação SMTR | Qualificador somente leitura; aprovação pendente. |
 | Smart Climate | Fontes em qualificação; nenhum resultado PASS. |
-| Smart Water | Backlog; nenhuma implementação alegada. |
-| Smart Coast | Backlog; nenhuma implementação alegada. |
+| Smart Water | Candidata; qualificação independente em paralelo. |
+| Smart Coast | NOAA CO-OPS é candidata à qualificação DT-06. |
 
 Smart Air usa hoje observações elegíveis do AirNow, nos Estados Unidos, via
 OpenAQ. Smart Energy usa dados do Operador Nacional do Sistema Elétrico (ONS) do
@@ -97,10 +100,21 @@ lógico HPM-D48 separado sobre o canal emulado.
 O adaptador, o qualificador somente leitura e o workflow da Secretaria Municipal
 de Transportes do Rio de Janeiro (SMTR) estão implementados. A qualificação
 operacional, a homologação e a aprovação do mapa de mobilidade continuam
-pendentes. Smart Climate não pode ser integrada até uma fonte obter resultado
-PASS documentado. Um reteste no GitHub Codespaces alcançou CEMADEN e INMET, mas
-ambos permanecem em HOLD técnico e jurídico porque as observações exigem token e
-nenhuma licença de dados aplicável foi localizada.
+pendentes. Smart Climate avança pela qualificação de fontes antes da integração.
+No reteste em GitHub Codespaces, ambas as origens responderam. O CEMADEN
+informou que o parâmetro de token não podia estar vazio; o INMET expôs o
+inventário de estações, enquanto as requisições de observações não retornaram
+dados sem token. Essas são observações operacionais do reteste, não a
+confirmação de contratos oficiais de autenticação. Ambas as fontes permanecem em
+HOLD técnico e jurídico enquanto a licença não for resolvida.
+
+Smart Water e Smart Coast são candidatas independentes. Suas qualificações podem
+avançar em paralelo dentro da capacidade disponível dos agentes, dos limites de
+dependência, do isolamento de arquivos e dos gates científicos. No máximo uma
+vertical pode permanecer em implementação ativa por vez. Uma vertical em HOLD
+por dependência externa não ocupa essa vaga. NOAA CO-OPS é candidata à
+qualificação de Smart Coast na NAUTAM-DT-06; nenhuma implementação está aprovada
+antecipadamente.
 
 ## Interfaces e escopo
 
@@ -109,27 +123,25 @@ evidência que cada superfície pode fornecer.
 
 | Interface | Capacidade | Limite da evidência |
 | --- | --- | --- |
-| GitHub Pages | Site externo do projeto | Não comprova execução do protocolo. |
+| GitHub Pages | Site externo do projeto | Visão institucional do projeto. |
 | Next.js / Vercel | Simulação visual | Usa métricas e atividade simuladas. |
-| Streamlit | Matemática real; dados simulados | Sem caminho físico. |
-| Nautam Live | Dados públicos reais | Processa por canal emulado. |
-| Swagger `/docs` | Interface OpenAPI | Somente no host da API. |
-| SDK Raspberry Pi | Protótipo incompleto | Não é release de hardware. |
-| Repositório científico | Trabalho externo relacionado | Escopo separado. |
-| Zenodo | Registros citáveis com DOI | Sem alegação de peer review. |
+| Streamlit | Matemática interativa | Cálculos reais com entradas simuladas. |
+| Nautam Live | Dados públicos reais | Processamento por canal emulado. |
+| Swagger `/docs` | Interface OpenAPI | Contrato da API num host configurado. |
+| SDK Raspberry Pi | Protótipo inicial | Testes de hardware são gates futuros. |
+| Repositório científico | Trabalho relacionado | Escopo separado. |
+| Zenodo | Registros citáveis com DOI | Revisão é um gate separado. |
 
 Os alvos públicos documentados são o [site GitHub Pages][nautam-site] externo, a
-[simulação Next.js][vercel-demo] e o [dashboard Streamlit][streamlit-app]. A
-presença desses endereços neste README ou em configuração mergeada não afirma
-que estejam atualmente implantados, acessíveis ou atualizados.
+[simulação Next.js][vercel-demo] e o [dashboard Streamlit][streamlit-app]. Esses
+links identificam as superfícies públicas documentadas; o estado atual de cada
+deploy é mantido pelos respectivos hosts e pode ser verificado neles.
 
-O dashboard Streamlit executa a matemática HALE/HPG e a implementação Python do
-repositório, mas suas entradas e seus dados de aplicação são simulados. Ele não
-deve ser descrito como "sem simulação". O Nautam Live processa observações reais
-e elegíveis de fontes públicas com processamento digital real e um **canal
-emulado em software**. A aplicação Fastify expõe o Nautam Live em `/live` e o
-Swagger/OpenAPI em `/docs` no mesmo host da API; este documento não afirma uma
-origem pública canônica para a API.
+O dashboard Streamlit executa a matemática HALE/HPG do repositório com entradas
+de aplicação simuladas. O Nautam Live tem outra finalidade: processa observações
+reais e elegíveis de fontes públicas por processamento digital e um **canal
+emulado em software**. A aplicação Fastify define o Nautam Live em `/live` e o
+Swagger/OpenAPI em `/docs` num host configurado da API.
 
 ## Arquitetura
 
@@ -141,16 +153,16 @@ iot-protocol-hubstry/
 ├── hpg_core/                     # Grade HPG e processamento de sinal
 ├── server/src/live/              # Ingestão real e caminho HPM-D48
 ├── server/src/index.ts           # Fastify, Nautam Live e Swagger
-├── sdk/raspberry-pi/             # Protótipo de software incompleto
+├── sdk/raspberry-pi/             # Protótipo inicial de software
 ├── security/                     # Componentes experimentais de segurança
 └── docs/                         # Documentação em inglês e português
 ```
 
 O caminho HPM-D48 gera e recebe quadros digitais e aplica um canal emulado de
 Ruído Gaussiano Branco Aditivo (Additive White Gaussian Noise, AWGN). Os
-caminhos C++, Python, TypeScript, dashboard e web têm níveis diferentes de
-completude. Sua coexistência não eleva a tecnologia de comunicação acima do
-TRL 3.
+caminhos C++, Python, TypeScript, dashboard e web contribuem com evidências
+complementares para a base digital TRL 3. A validação em canal físico é a próxima
+etapa para medir rádio, energia, alcance e interferência em campo.
 
 ## Executar localmente
 
@@ -190,17 +202,17 @@ apresenta o caminho Nautam Live e `/docs` apresenta a documentação
 Swagger/OpenAPI. Os caminhos são mostrados como código, não como links
 relativos, pois este README não define nem atesta um host público da API.
 
-O SDK Raspberry Pi em `sdk/raspberry-pi/` é um protótipo incompleto. Ele
-referencia módulos de comunicação, sensores e utilidades que não estão
-presentes. Ele não comprova pacote funcional, integração GPIO/I2C/SPI completa,
-execução física ou release com suporte.
+O SDK Raspberry Pi em `sdk/raspberry-pi/` é um protótipo inicial. Seus próximos
+gates são concluir os módulos de comunicação, sensores e utilidades, adicionar
+uma suíte de testes do pacote, conectar o caminho HPM-D48 e validar o
+comportamento em hardware fornecido por parceiro.
 
 ## Referências científicas
 
-Os registros Zenodo abaixo fornecem artefatos de pesquisa citáveis. Um registro
-com DOI não comprova revisão por pares, validação independente ou validação
-física. Cada registro mantém a própria licença declarada e não muda a licença do
-código-fonte deste repositório.
+Os registros Zenodo abaixo fornecem artefatos de pesquisa citáveis. Revisão
+científica, reprodução independente e validação em canal físico são gates de
+evidência separados. Cada registro mantém sua própria licença declarada e não
+muda a licença do código-fonte deste repositório.
 
 - **Harmonic Protocol Grid (HPG 1.0):**
   [10.5281/zenodo.19056387](https://doi.org/10.5281/zenodo.19056387)
@@ -227,13 +239,14 @@ Os gates ordenados de evidência digital são:
    mapa Smart Mobility.
 5. Integrar Smart Climate somente após uma fonte passar por qualificação
    técnica, de licença, de proveniência e de dados ausentes.
-6. Manter Smart Water e Smart Coast no backlog até as frentes ativas atingirem
-   seus gates de evidência.
+6. Avançar qualificações independentes de Smart Water e Smart Coast dentro da
+   política de paralelismo controlado. NOAA CO-OPS é candidata a Smart Coast na
+   NAUTAM-DT-06; qualificação não pré-aprova implementação.
 
-A validação em canal físico continua prevista, mas somente como condição externa
-futura. Até existirem medições, o projeto continuará classificando o canal como
-emulado e não inferirá desempenho de rádio, energia, alcance ou interferência em
-campo.
+A validação em canal físico continua prevista como condição externa futura. Ela
+ampliará a evidência digital atual com medições de rádio, energia, alcance e
+interferência em campo quando houver equipamento fornecido por receita,
+parceiro, edital ou cliente.
 
 ## Hubstry, autoria e repositórios relacionados
 
