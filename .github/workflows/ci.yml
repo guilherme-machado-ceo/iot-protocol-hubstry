@@ -98,7 +98,13 @@ jobs:
         
     - name: Run static analysis
       run: |
-        cppcheck --enable=all --error-exitcode=1 src/
+        # Cppcheck cannot resolve runner system and optional third-party headers;
+        # missingIncludeSystem is informational and does not affect its analysis.
+        # checkersReport only reports analyzer coverage and is not a code finding.
+        cppcheck --enable=all --check-level=exhaustive \
+          --suppress=missingIncludeSystem \
+          --suppress=checkersReport \
+          --inline-suppr --error-exitcode=1 src/
         
     - name: Check code formatting
       run: |

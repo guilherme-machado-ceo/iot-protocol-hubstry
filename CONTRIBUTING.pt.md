@@ -1,10 +1,13 @@
 # Contribuindo para o Protocolo IoT Harmônico
 
-**PT** | [![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](CONTRIBUTING.md)
+**PT** |
+[![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](CONTRIBUTING.md)
 
-Obrigado pelo seu interesse em contribuir para o Protocolo IoT Harmônico! Este documento fornece diretrizes para contribuir com este projeto inovador de protocolo de comunicação.
+Obrigado pelo seu interesse em contribuir para o Protocolo IoT Harmônico! Este
+documento fornece diretrizes para contribuir com este projeto inovador de
+protocolo de comunicação.
 
-## 📋 Índice
+## Índice
 
 - [Código de Conduta](#código-de-conduta)
 - [Primeiros Passos](#primeiros-passos)
@@ -15,11 +18,14 @@ Obrigado pelo seu interesse em contribuir para o Protocolo IoT Harmônico! Este 
 - [Documentação](#documentação)
 - [Comunidade](#comunidade)
 
-## 📜 Código de Conduta
+## Código de Conduta
 
-Este projeto adere ao [Código de Conduta do Contributor Covenant](CODE_OF_CONDUCT.md). Ao participar, espera-se que você mantenha este código. Por favor, reporte comportamentos inaceitáveis para guilherme.ceo@hubstry.com.
+Este projeto adere ao
+[Código de Conduta do Contributor Covenant](CODE_OF_CONDUCT.md). Ao participar,
+espera-se que você mantenha este código. Por favor, reporte comportamentos
+inaceitáveis para <guilherme.ceo@hubstry.com>.
 
-## 🚀 Primeiros Passos
+## Primeiros Passos
 
 ### Pré-requisitos
 
@@ -31,12 +37,14 @@ Este projeto adere ao [Código de Conduta do Contributor Covenant](CODE_OF_CONDU
 ### Configurando o Ambiente de Desenvolvimento
 
 1. **Faça um fork do repositório**
+
    ```bash
    git clone https://github.com/seu-usuario/harmonic-iot-protocol.git
    cd harmonic-iot-protocol
    ```
 
 2. **Compile o projeto**
+
    ```bash
    cd src
    mkdir build && cd build
@@ -45,11 +53,12 @@ Este projeto adere ao [Código de Conduta do Contributor Covenant](CODE_OF_CONDU
    ```
 
 3. **Execute os testes**
+
    ```bash
    ./harmonic_protocol
    ```
 
-## 🤝 Como Contribuir
+## Como Contribuir
 
 ### Reportando Problemas
 
@@ -76,6 +85,7 @@ Sugestões de melhorias são bem-vindas! Por favor:
 ### Contribuindo com Código
 
 1. **Crie uma branch de feature**
+
    ```bash
    git checkout -b feature/nome-da-sua-feature
    ```
@@ -86,11 +96,13 @@ Sugestões de melhorias são bem-vindas! Por favor:
    - Atualize a documentação conforme necessário
 
 3. **Commit suas alterações**
+
    ```bash
    git commit -m "feat: adicionar validação de canal harmônico"
    ```
 
 4. **Push para seu fork**
+
    ```bash
    git push origin feature/nome-da-sua-feature
    ```
@@ -100,7 +112,7 @@ Sugestões de melhorias são bem-vindas! Por favor:
    - Vincule issues relacionados
    - Forneça descrição clara das alterações
 
-## 🔄 Processo de Desenvolvimento
+## Processo de Desenvolvimento
 
 ### Estratégia de Branches
 
@@ -111,9 +123,10 @@ Sugestões de melhorias são bem-vindas! Por favor:
 
 ### Convenção de Mensagens de Commit
 
-Seguimos a especificação [Conventional Commits](https://conventionalcommits.org/):
+Seguimos a especificação
+[Conventional Commits](https://conventionalcommits.org/):
 
-```
+```text
 <tipo>[escopo opcional]: <descrição>
 
 [corpo opcional]
@@ -122,6 +135,7 @@ Seguimos a especificação [Conventional Commits](https://conventionalcommits.or
 ```
 
 **Tipos:**
+
 - `feat`: Nova feature
 - `fix`: Correção de bug
 - `docs`: Alterações na documentação
@@ -131,13 +145,14 @@ Seguimos a especificação [Conventional Commits](https://conventionalcommits.or
 - `chore`: Tarefas de manutenção
 
 **Exemplos:**
-```
+
+```text
 feat(harmonic): adicionar validação de frequência para f₀
 fix(gateway): resolver vazamento de memória no FFT
 docs(readme): atualizar instruções de instalação
 ```
 
-## 💻 Padrões de Código
+## Padrões de Código
 
 ### Diretrizes C++
 
@@ -156,7 +171,7 @@ class CanalHarmonico {
 private:
     double frequencia_fundamental_;  // f₀ em Hz
     int numero_harmonico_;          // n em Hn = n * f₀
-    
+
 public:
     /**
      * @brief Calcular a frequência harmônica
@@ -175,7 +190,7 @@ public:
 - **Forneça exemplos de uso**
 - **Explique conceitos do protocolo harmônico**
 
-## 🧪 Diretrizes de Teste
+## Diretrizes de Teste
 
 ### Requisitos de Teste
 
@@ -203,7 +218,7 @@ TEST_F(TesteCanalHarmonico, CalculaFrequenciaCorreta) {
 }
 ```
 
-## 📚 Documentação
+## Documentação
 
 ### Tipos de Documentação
 
@@ -219,13 +234,13 @@ TEST_F(TesteCanalHarmonico, CalculaFrequenciaCorreta) {
 - **Mantenha consistência** entre versões de idiomas
 - **Atualize ambas as versões** ao fazer alterações
 
-## 🌍 Comunidade
+## Comunidade
 
 ### Canais de Comunicação
 
 - **GitHub Issues**: Relatórios de bugs e solicitações de features
 - **GitHub Discussions**: Perguntas gerais e ideias
-- **Email**: guilherme.ceo@hubstry.com para consultas de parceria
+- **Email**: <guilherme.ceo@hubstry.com> para consultas de parceria
 
 ### Obtendo Ajuda
 
@@ -237,17 +252,20 @@ TEST_F(TesteCanalHarmonico, CalculaFrequenciaCorreta) {
 ### Reconhecimento
 
 Contribuidores serão reconhecidos em:
+
 - Arquivo **CONTRIBUTORS.md**
 - **Notas de release** para contribuições significativas
 - **Documentação do projeto** para features principais
 
 ## 📄 Licença
 
-Ao contribuir para este projeto, você concorda que suas contribuições serão licenciadas sob a licença [CC BY-NC-SA 4.0](LICENSE).
+Ao contribuir para este projeto, você concorda que suas contribuições serão
+licenciadas sob a licença [CC BY-NC-SA 4.0](LICENSE).
 
 ## 🙏 Agradecimentos
 
 Apreciamos todas as contribuições, sejam elas:
+
 - Melhorias de código
 - Relatórios de bugs
 - Melhorias na documentação
@@ -258,4 +276,5 @@ Obrigado por ajudar a tornar o Protocolo IoT Harmônico melhor!
 
 ---
 
-**Dúvidas?** Sinta-se à vontade para entrar em contato via GitHub issues ou email: guilherme.ceo@hubstry.com
+**Dúvidas?** Sinta-se à vontade para entrar em contato via GitHub issues ou
+email: <guilherme.ceo@hubstry.com>
