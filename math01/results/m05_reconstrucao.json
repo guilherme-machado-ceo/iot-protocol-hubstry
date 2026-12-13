@@ -1,0 +1,229 @@
+{
+  "modulo": "M05",
+  "semente": 20261213,
+  "quantizacao": {
+    "passo_y": 3.051850947599719e-05,
+    "passo_amplitude": 0.00041090796995829827,
+    "sigma_quantizacao_y": 8.809934830616563e-06,
+    "niveis_amplitude_faixa_util": 2190.2714617371334,
+    "bits_efetivos_amplitude": 11.096893972858984,
+    "snr_quantizacao_db_ampa1": 75.50662120571792,
+    "nota": "a escala /12 reduz a resolução efetiva: 16 bits viram ~11 bits por canal"
+  },
+  "reconstrucao_analitica": {
+    "std_erro_quantizacao": 7.656817944359971e-06,
+    "mae_esperada_erro_quantizacao": 6.1092568226831545e-06,
+    "nota": "erro de amplitude ~ N(0, std²) sob quantização branca; MAE = std·sqrt(2/pi)"
+  },
+  "relacao_snr_combinada": {
+    "snr_quantizacao_ampa1_db": 75.50662120571792,
+    "linhas": [
+      {
+        "snr_canal_db": 30.0,
+        "por_amplitude": {
+          "A=1.0": {
+            "snr_quantizacao_db": 75.50662120571792,
+            "snr_combinado_db": 29.999877787372835,
+            "domina": "canal"
+          },
+          "A=0.1": {
+            "snr_quantizacao_db": 55.50662120571792,
+            "snr_combinado_db": 29.98779572923725,
+            "domina": "canal"
+          }
+        }
+      },
+      {
+        "snr_canal_db": 20.0,
+        "por_amplitude": {
+          "A=1.0": {
+            "snr_quantizacao_db": 75.50662120571792,
+            "snr_combinado_db": 19.999987778582522,
+            "domina": "canal"
+          },
+          "A=0.1": {
+            "snr_quantizacao_db": 55.50662120571792,
+            "snr_combinado_db": 19.998778028461366,
+            "domina": "canal"
+          }
+        }
+      },
+      {
+        "snr_canal_db": 10.0,
+        "por_amplitude": {
+          "A=1.0": {
+            "snr_quantizacao_db": 75.50662120571792,
+            "snr_combinado_db": 9.999998777856705,
+            "domina": "canal"
+          },
+          "A=0.1": {
+            "snr_quantizacao_db": 55.50662120571792,
+            "snr_combinado_db": 9.999877787372835,
+            "domina": "canal"
+          }
+        }
+      },
+      {
+        "snr_canal_db": 0.0,
+        "por_amplitude": {
+          "A=1.0": {
+            "snr_quantizacao_db": 75.50662120571792,
+            "snr_combinado_db": -1.2221434544582731e-07,
+            "domina": "canal"
+          },
+          "A=0.1": {
+            "snr_quantizacao_db": 55.50662120571792,
+            "snr_combinado_db": -1.2221417478041171e-05,
+            "domina": "canal"
+          }
+        }
+      }
+    ],
+    "nota": "no SNR operacional (20 dB) o ruído do canal domina para toda amplitude do piso ao teto; a quantização só domina acima de ~55 dB (canal de menor amplitude)"
+  },
+  "reconstrucao_montecarlo": [
+    {
+      "snr_db": "infinito (só quantização)",
+      "iteracoes": 200,
+      "mae_media": 6.611942464309576e-06,
+      "mae_max": 1.2354324390983126e-05,
+      "max_erro_max": 3.762219992187177e-05
+    },
+    {
+      "snr_db": "30 dB",
+      "iteracoes": 200,
+      "mae_media": 0.002384286162857603,
+      "mae_max": 0.0037135095617971867,
+      "max_erro_max": 0.01502267695870596
+    },
+    {
+      "snr_db": "20 dB",
+      "iteracoes": 200,
+      "mae_media": 0.007632949147432786,
+      "mae_max": 0.013052224113970801,
+      "max_erro_max": 0.03942853055155715
+    },
+    {
+      "snr_db": "10 dB",
+      "iteracoes": 200,
+      "mae_media": 0.023918912449097066,
+      "mae_max": 0.044309370454888586,
+      "max_erro_max": 0.11543893964191432
+    },
+    {
+      "snr_db": "0 dB",
+      "iteracoes": 200,
+      "mae_media": 0.07547160275004064,
+      "mae_max": 0.12146325620815557,
+      "max_erro_max": 0.36843807284798424
+    }
+  ],
+  "clipping": {
+    "pior_caso_por_escala": [
+      {
+        "rotulo": "design_atual_12",
+        "m_tons": 12,
+        "escala": 0.07427091151114547,
+        "pico_s_medido": 9.175652812966337,
+        "limite_triangular_y": 0.8912509381337457,
+        "pico_y_medido": 0.6814840981288158,
+        "pico_pcm_medido": 22330.18944338691,
+        "sem_clipping_por_construcao": true,
+        "sem_clipping_medido": true
+      },
+      {
+        "rotulo": "expansao_61",
+        "m_tons": 61,
+        "escala": 0.014610671116946649,
+        "pico_s_medido": 37.27612050764157,
+        "limite_triangular_y": 0.8912509381337456,
+        "pico_y_medido": 0.5446291372528214,
+        "pico_pcm_medido": 17845.862940363197,
+        "sem_clipping_por_construcao": true,
+        "sem_clipping_medido": true
+      }
+    ],
+    "expansao_61_com_escala_do_design_12": {
+      "pico_y": 2.768531447701842,
+      "clipping": true,
+      "nota": "a escala fixa de 12 canais satura ao expandir; exige re-escala 10**(-1/20)/m"
+    }
+  },
+  "resolucao_escalares": [
+    {
+      "parametro": "pm25",
+      "unidade": "µg/m³",
+      "faixa": 250.0,
+      "passo_valor": 0.11414110276619395,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "pm10",
+      "unidade": "µg/m³",
+      "faixa": 430.0,
+      "passo_valor": 0.1963226967578536,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "o3",
+      "unidade": "ppm",
+      "faixa": 0.2,
+      "passo_valor": 9.131288221295516e-05,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "no2",
+      "unidade": "ppm",
+      "faixa": 0.4,
+      "passo_valor": 0.00018262576442591033,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "carga",
+      "unidade": "MWmed",
+      "faixa": 110000.0,
+      "passo_valor": 50.22208521712534,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "geracao_hidraulica",
+      "unidade": "MWmed",
+      "faixa": 80000.0,
+      "passo_valor": 36.52515288518207,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "geracao_eolica",
+      "unidade": "MWmed",
+      "faixa": 30000.0,
+      "passo_valor": 13.696932331943275,
+      "niveis": 2190.2714617371334
+    },
+    {
+      "parametro": "geracao_solar",
+      "unidade": "MWmed",
+      "faixa": 30000.0,
+      "passo_valor": 13.696932331943275,
+      "niveis": 2190.2714617371334
+    }
+  ],
+  "complexidade": {
+    "n_amostras": 480,
+    "k_bins": 12,
+    "goertzel_flops": 17316,
+    "fft_flops_faixa": [
+      5344.134357365111,
+      21376.537429460444
+    ],
+    "crossover_bins_faixa": [
+      3.711204414836882,
+      14.844817659347529
+    ],
+    "tempo_fft_s": 2.2899000032339246e-05,
+    "tempo_goertzel_escalar_s": 0.0008130884999991394,
+    "tempo_rapaz_fft_sobre_goertzel": 0.028162985987827256,
+    "nota_justa": "o tempo de parede compara rfft em C otimizado (numpy) contra Goertzel em loop escalar (espelho do TS); flops teóricos dão a comparação limpa",
+    "conclusao": "K=12 fica dentro da faixa de crossover em N=480: os custos sao comparaveis; Goertzel escala como O(KN) com memoria O(1) e ganha para N grandes ou K muito menor que log2(N)"
+  },
+  "nota_snr": "SNR infinito = só quantização (piso). O piso de quantização define o menor erro alcançável sem ruído."
+}
