@@ -22,19 +22,25 @@ T0 = '2026-12-14T00:00:00Z'
 t0 = q.ler(T0)
 
 
-def artefato(raiz, nome, slot=None, evento='schedule', atraso_s=120, tentativa=1, veiculos=None, erro=False, t0_txt=T0):
+PADRAO = {'slot': None, 'evento': 'schedule', 'atraso_s': 120, 'tentativa': 1, 'veiculos': (), 'erro': False, 't0_txt': T0}
+
+
+def artefato(raiz, nome, **opcoes):
+    """Pasta de artefato sintética: execucao.json + uma coleta (sem coordenadas)."""
+    o = {**PADRAO, **opcoes}
+    slot, atraso_s = o['slot'], o['atraso_s']
     pasta = os.path.join(raiz, nome)
     os.makedirs(pasta)
     inicio = (slot or t0) + timedelta(seconds=atraso_s)
     coleta = {'minutoConsultado': q.iso(inicio - timedelta(minutes=2)), 'coletadoEm': q.iso(inicio), 'servico': '483'}
-    if erro:
+    if o['erro']:
         coleta['erro'] = 'URLError: fora do ar'
     else:
         coleta['veiculos'] = {v: {'antigo': False, 'idadeIngestaoS': 30.0, 'latenciaFonteS': 5.0, 'fornecedor': 'x'}
-                              for v in (veiculos or [])}
+                              for v in o['veiculos']}
     with open(os.path.join(pasta, 'coleta-x.json'), 'w') as f:
         json.dump(coleta, f)
-    exe = {'versao': 2, 'evento': evento, 'tentativa': tentativa, 't0': t0_txt, 'inicio': q.iso(inicio),
+    exe = {'versao': 2, 'evento': o['evento'], 'tentativa': o['tentativa'], 't0': o['t0_txt'], 'inicio': q.iso(inicio),
            'slotNominal': q.iso(slot) if slot else None, 'atrasoS': atraso_s if slot else None}
     with open(os.path.join(pasta, 'execucao.json'), 'w') as f:
         json.dump(exe, f)
@@ -93,12 +99,12 @@ class Protocolo(unittest.TestCase):
             if k % 50 == 7:
                 continue  # ausente
             sel = s < t0 + q.SELECAO
-            artefato(self.raiz, f'r{k}', s, atraso_s=900 - 60 if k % 40 == 0 else 120,
+            artefato(self.raiz, f'r{k}', slot=s, atraso_s=900 - 60 if k % 40 == 0 else 120,
                      veiculos=frota_sel + ([] if sel else frota_val * 3), erro=(k == 300))
-        artefato(self.raiz, 'manual', None, evento='workflow_dispatch', veiculos=['Z99'])
-        artefato(self.raiz, 'duplicada', t0 + timedelta(minutes=7), atraso_s=200, veiculos=['Z98'])
-        artefato(self.raiz, 'retentativa', t0 + timedelta(minutes=22), tentativa=2, veiculos=['Z97'])
-        artefato(self.raiz, 'outro-t0', t0 + timedelta(minutes=37), t0_txt='2026-12-01T00:00:00Z', veiculos=['Z96'])
+        artefato(self.raiz, 'manual', evento='workflow_dispatch', veiculos=['Z99'])
+        artefato(self.raiz, 'duplicada', slot=t0 + timedelta(minutes=7), atraso_s=200, veiculos=['Z98'])
+        artefato(self.raiz, 'retentativa', slot=t0 + timedelta(minutes=22), tentativa=2, veiculos=['Z97'])
+        artefato(self.raiz, 'outro-t0', slot=t0 + timedelta(minutes=37), t0_txt='2026-12-01T00:00:00Z', veiculos=['Z96'])
         self.selecao = os.path.join(self.tmp.name, 'selecao.json')
 
     def tearDown(self):
