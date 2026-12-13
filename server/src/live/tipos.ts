@@ -1,6 +1,6 @@
 // Contrato comum das fontes do Nautam Live.
 export interface Observacao {
-  provider: 'openaq' | 'ons'
+  provider: 'openaq' | 'ons' | 'smtr'
   stationRef: string
   sensorRef: string   // identificador estável da série
   parameter: string

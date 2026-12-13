@@ -114,3 +114,9 @@ dd { margin: 4px 0 0; max-width: 72ch; color: var(--suave); }
 .oferta p { font-size: 14px; color: var(--suave); }
 .contato { display: inline-block; font-family: var(--mono); border: 1px solid var(--ciano); padding: 8px 14px; border-radius: 4px; text-decoration: none; }
 .contato:hover { background: rgba(0, 255, 255, .08); }
+
+/* Mobilidade experimental: observado em texto normal, reconstruído em ciano e itálico. */
+.mobilidade .observado { color: var(--texto, inherit); }
+.mobilidade .reconstruido { color: var(--ciano); font-style: italic; }
+.mobilidade tr[data-estado="ausente"] td, .mobilidade tr[data-estado="antigo"] td { color: var(--suave); }
+.mobilidade .selo-estado { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px solid var(--linha); border-radius: 3px; }

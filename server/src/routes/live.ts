@@ -8,9 +8,12 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { FastifyInstance } from 'fastify'
+import { Prisma } from '@prisma/client'
 import { prisma } from '../db'
 import { CHAVES_SERIES } from '../live/protocolo'
 import { IDADE_MAXIMA_H, idadeHoras } from '../live/config'
+import { mobilidadePublica } from './live-mobilidade'
+export { mobilidadePublica }
 
 export const DECLARACAO = 'simulação de sinal com dados reais; energia e interferência em campo não medidas'
 export const MINUTOS_DESATUALIZADO = 15
@@ -79,6 +82,8 @@ async function resumo() {
   })
   const ultima = await prisma.liveRun.findFirst({ orderBy: { slotUtc: 'desc' } })
   const comProtocolo = await prisma.liveRun.findFirst({ where: { measuredSnrDb: { not: null } }, orderBy: { slotUtc: 'desc' } })
+  const comMobilidade = await prisma.liveRun.findFirst({ where: { mobilityFrame: { not: Prisma.DbNull } }, orderBy: { slotUtc: 'desc' },
+    select: { slotUtc: true, mobilityFrame: true } })
   const recentes = await prisma.liveRun.findMany({ orderBy: { slotUtc: 'desc' }, take: 12,
     select: { slotUtc: true, status: true, newObservations: true, measuredSnrDb: true } })
 
@@ -122,6 +127,7 @@ async function resumo() {
     execucoesRecentes: recentes,
     leituras,
     series: CHAVES_SERIES,
+    mobilidade: mobilidadePublica(comMobilidade),
   }
 }
 

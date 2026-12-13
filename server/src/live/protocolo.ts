@@ -38,6 +38,8 @@ export const FAIXAS: Record<string, { unidade: string; min: number; max: number 
   geracao_hidraulica: { unidade: 'MWmed', min: 0, max: 80000 },
   geracao_eolica: { unidade: 'MWmed', min: 0, max: 30000 },
   geracao_solar: { unidade: 'MWmed', min: 0, max: 30000 },
+  // Mobilidade (quadro separado): unidade inferida empiricamente, ver UNIDADE_VELOCIDADE.
+  velocidade: { unidade: 'km/h', min: 0, max: 100 },
 }
 
 // Mapa fixo série -> canal, na ordem da configuração: um sensor ausente não desloca os outros.
@@ -106,7 +108,7 @@ export function transmitir(amplitudes: (number | null)[], snrDb: number, semente
     if (Math.abs(r) > 1) clippingRx++
     return Math.max(-1, Math.min(1, r))
   })
-  return { y, snrMedidoDb: ps > 0 && pn > 0 ? 10 * Math.log10(ps / (pn / s.length)) : null,
+  return { y, pcm: tx.pcm, snrMedidoDb: ps > 0 && pn > 0 ? 10 * Math.log10(ps / (pn / s.length)) : null,
     clippingTx: tx.clipping, clippingRx, picoDbfs: tx.picoDbfs, fatorCristaDb: tx.fatorCristaDb }
 }
 
@@ -138,12 +140,12 @@ export function decodificadorCego(y: Float64Array) {
   return { achados, picosTotais: picos.length, falsos: picos.length - usados.size }
 }
 
-function contar(esperado: (number | null)[], presente: boolean[], falsosExtras = 0) {
+export function contar(esperado: (number | null)[], presente: boolean[], falsosExtras = 0) {
   let tp = 0, fp = falsosExtras, fn = 0
   esperado.forEach((a, i) => { if (a != null && presente[i]) tp++; else if (a != null) fn++; else if (presente[i]) fp++ })
   return { tp, fp, fn }
 }
-const taxa = (a: number, b: number) => (a + b > 0 ? a / (a + b) : null)
+export const taxa = (a: number, b: number) => (a + b > 0 ? a / (a + b) : null)
 
 // Varredura de SNR: 20 quadros por SNR, amplitudes e presença sorteadas (p = 0,75).
 export const SNRS_VARREDURA = [30, 20, 15, 10, 5, 0, -5]

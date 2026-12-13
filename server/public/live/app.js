@@ -233,13 +233,90 @@ async function carregarSerie() {
   }
 }
 
+// ---- Mobilidade experimental (NAUTAM-DT-02) ----
+const ESTADOS_CANAL = { observado: 'observado', antigo: 'observação antiga', ausente: 'sem observação' }
+function idadeSegundos(s) {
+  if (s == null || !Number.isFinite(s)) return '—'
+  if (s < 120) return `${Math.round(s)} s`
+  if (s < 7200) return `${Math.round(s / 60)} min`
+  return `${Math.round(s / 3600)} h`
+}
+const unidadeMob = (m) => (m.unidade ? m.unidade.unidade : 'km/h')
+const indicadorLinha = (m) => indicador('Linha monitorada', m.mapa.servico, `mapa ${m.mapa.versao} · ${m.mapa.status}`)
+
+function indicadoresMobilidade(m) {
+  if (!m.metricas || !m.quadro) return [indicadorLinha(m), indicador('Canais com observação atual', '—', m.fonte.erro || 'fonte indisponível', 'ruim')]
+  return indicadoresQuadroMobilidade(m)
+}
+
+function indicadoresQuadroMobilidade(m) {
+  const u = unidadeMob(m)
+  const met = m.metricas
+  const q = m.quadro
+  const total = m.mapa.veiculos.length
+  const erroSub = met.maxErroVelocidade == null ? 'erro do protocolo, não da fonte' : `máximo ${num(met.maxErroVelocidade, 2)} ${u}; erro do protocolo, não da fonte`
+  const quadroSub = `${q.perfil} · ${num(q.tempoMs, 1)} ms · ${m.desatualizado ? 'quadro desatualizado' : utc(m.slotUtc) + ' UTC'}`
+  return [
+    indicadorLinha(m),
+    indicador('Canais com observação atual', `${met.observados} de ${total}`, `${met.antigos} antigos · ${met.ausentes} sem observação · ${met.saturados} saturados`, met.observados === total ? 'ok' : 'ruim'),
+    indicador('Detecção (recall / precisão)', `${pct(met.recall)} / ${pct(met.precisao)}`, 'canal emulado a 20 dB'),
+    indicador('Erro médio de reconstrução', met.maeVelocidade == null ? '—' : `${num(met.maeVelocidade, 2)} ${u}`, erroSub),
+    indicador('Quadro', `${q.clippingTx} clipping`, quadroSub, q.clippingTx === 0 && !m.desatualizado ? 'ok' : 'ruim'),
+  ]
+}
+
+const vel = (v, casas, u) => (v == null ? '—' : `${num(v, casas)} ${u}`)
+
+// Idade efetiva: calculada no navegador a partir do instante do veículo.
+function linhaMobilidade(c, u, limiteS, agora) {
+  const idade = c.observedAt ? (agora - new Date(c.observedAt).getTime()) / 1000 : null
+  const classeIdade = idade == null ? '' : idade <= limiteS ? 'ok' : 'ruim'
+  return el('tr', { 'data-estado': c.estado },
+    el('td', null, el('span', { class: 'canal' }, `${c.canal} · ${c.razao}`)),
+    el('td', null, c.idVeiculo),
+    el('td', null, el('span', { class: 'selo-estado' }, ESTADOS_CANAL[c.estado] || c.estado), c.saturado ? el('div', { class: 'serie-meta' }, 'acima da faixa: saturado') : null),
+    el('td', { class: 'num observado' }, vel(c.velocidadeObservada, 0, u)),
+    el('td', { class: 'num reconstruido' }, vel(c.velocidadeReconstruida, 1, u)),
+    el('td', { class: 'num' }, c.erroProtocolo == null ? '—' : num(c.erroProtocolo, 2)),
+    el('td', null, c.observedAt ? new Date(c.observedAt).toISOString().slice(0, 19).replace('T', ' ') : '—'),
+    el('td', { class: `num ${classeIdade}` }, idadeSegundos(idade)),
+  )
+}
+
+function notaMobilidade(m) {
+  const f = m.fonte
+  const u = m.unidade ? m.unidade.unidade : 'km/h'
+  const situacao = f.ok ? `Minuto consultado: ${utc(f.minutoConsultado)} UTC · ${f.veiculosNaLinha} veículos na linha. ` : `Fonte indisponível na última execução: ${f.erro || 'sem detalhe'}. `
+  return [
+    `Velocidade em ${u}: unidade ${m.unidade ? m.unidade.status : 'não documentada'}. `,
+    '“Observada” é o valor da fonte; “reconstruída” é o valor que saiu do receptor depois do canal emulado. Canal sem observação fica vazio, nunca zero. ',
+    `Observação com mais de ${Math.round(m.limiteIdadeObservacaoS / 60)} min na coleta não entra no quadro. `,
+    situacao,
+    'Fonte: ', el('a', { href: f.sourceUrl, rel: 'noopener' }, f.attribution), ', ', el('a', { href: f.licenseUrl, rel: 'noopener' }, f.licenseName),
+    '. Os dados de posição são usados só para validar a leitura e não são guardados nem exibidos.',
+  ]
+}
+
+function renderMobilidade(d) {
+  const m = d.mobilidade
+  const ind = $('#mob-indicadores'), tb = $('#mob-canais tbody'), nota = $('#mob-nota')
+  ind.replaceChildren(); tb.replaceChildren(); nota.replaceChildren()
+  if (!m) { ind.append(indicador('Mobilidade', 'sem execução', 'nenhum quadro de mobilidade registrado')); return }
+  $('#mob-declaracao').textContent = d.declaracao
+  const u = m.unidade ? m.unidade.unidade : 'km/h'
+  const agora = Date.now()
+  ind.append(...indicadoresMobilidade(m))
+  for (const c of m.canais) tb.append(linhaMobilidade(c, u, m.limiteIdadeObservacaoS, agora))
+  nota.append(...notaMobilidade(m))
+}
+
 async function carregar() {
   try {
     const r = await fetch('/api/live/public')
     if (!r.ok) throw new Error(String(r.status))
     const d = await r.json()
     estado.dados = d
-    renderEstado(d); renderIndicadores(d); renderLeituras(d); renderVarredura(d); renderMqtt(d); renderSeletor(d)
+    renderEstado(d); renderIndicadores(d); renderLeituras(d); renderVarredura(d); renderMqtt(d); renderSeletor(d); renderMobilidade(d)
   } catch {
     const e = $('#estado'); e.dataset.estado = 'falha'; e.textContent = 'API indisponível'
   }

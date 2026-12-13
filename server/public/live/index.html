@@ -66,6 +66,20 @@
     <figure class="grafico"><div id="grafico"></div><figcaption id="legenda-grafico"></figcaption></figure>
   </section>
 
+  <section aria-labelledby="t-mobilidade" class="mobilidade">
+    <h2 id="t-mobilidade">Mobilidade urbana — experimental</h2>
+    <p class="nota"><b>Espelho digital operacional</b> (<i>digital shadow</i>, cópia digital do estado observado), etapa experimental de um futuro gêmeo digital. Velocidade de ônibus de uma linha do Rio de Janeiro, lida da API pública da SMTR (Secretaria Municipal de Transportes) e transmitida num quadro HPM-D48 separado do quadro acima, pelo mesmo canal emulado. Não há atuação sobre os veículos nem transmissão por rádio. O mapa de canais é provisório e não homologado.</p>
+    <p class="declaracao" id="mob-declaracao">simulação de sinal com dados reais; energia e interferência em campo não medidas</p>
+    <div class="indicadores" id="mob-indicadores"></div>
+    <div class="tabela-rolagem">
+      <table id="mob-canais">
+        <thead><tr><th>Canal</th><th>Veículo</th><th>Estado</th><th class="num">Observada</th><th class="num">Reconstruída pelo protocolo</th><th class="num">Erro</th><th>Instante do veículo (UTC)</th><th class="num">Idade agora</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="nota" id="mob-nota"></p>
+  </section>
+
   <section aria-labelledby="t-robustez">
     <h2 id="t-robustez">Robustez ao ruído em quadros sintéticos de referência</h2>
     <p class="nota">Este ensaio não usa as leituras reais. Ele gera quadros sintéticos com amplitudes aleatórias e cada canal ocupado com probabilidade de 75%, para medir o receptor de forma independente dos dados do dia. A varredura testa vários níveis de SNR (Signal-to-Noise Ratio, relação sinal-ruído), com 20 repetições por nível. Quanto menor a SNR, mais ruidoso o canal. O critério de aprovação é recuperar ao menos 95% dos canais (<i>recall</i>) com no mínimo 99% de acertos entre os canais apontados (precisão).</p>
