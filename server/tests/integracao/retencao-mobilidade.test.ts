@@ -1,0 +1,59 @@
+// NAUTAM-DT-02 — retenção e persistência da mobilidade num PostgreSQL ISOLADO.
+// Só roda com NAUTAM_DB_TEST=1 (CI com PostgreSQL de serviço, ou banco local
+// descartável). Nunca apontar para produção: o teste apaga as tabelas Live*.
+import { PrismaClient } from '@prisma/client'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { aplicarRetencaoMobilidade } from '../../src/live/mobilidade'
+import { executar } from '../../src/live/ingestao'
+import type { Fetch } from '../../src/live/tipos'
+
+const ATIVO = process.env.NAUTAM_DB_TEST === '1'
+const url = process.env.DATABASE_URL ?? ''
+// Trava de segurança: só bancos locais.
+const LOCAL = /@(localhost|127\.0\.0\.1|pg)(:\d+)?\//.test(url)
+
+describe.skipIf(!ATIVO)('retenção da mobilidade (PostgreSQL isolado)', () => {
+  const prisma = new PrismaClient()
+  const agora = new Date('2026-12-13T15:00:00Z')
+  const dia = 86_400_000
+  const base = { stationRef: 'x', parameter: 'p', value: 1, unit: 'u', licenseName: 'l', licenseUrl: 'u', attribution: 'a', sourceUrl: 's' }
+
+  beforeEach(async () => {
+    if (!LOCAL) throw new Error('NAUTAM_DB_TEST exige DATABASE_URL local')
+    await prisma.liveObservation.deleteMany({})
+    await prisma.liveRun.deleteMany({})
+  })
+  afterAll(async () => { await prisma.$disconnect() })
+
+  it('apaga só SMTR com mais de 30 dias e anula só mobilityFrame antigos', async () => {
+    await prisma.liveObservation.createMany({ data: [
+      { ...base, provider: 'smtr', sensorRef: 'smtr:A:velocidade', observedAt: new Date(agora.getTime() - 31 * dia) },
+      { ...base, provider: 'smtr', sensorRef: 'smtr:A:velocidade', observedAt: new Date(agora.getTime() - 29 * dia) },
+      { ...base, provider: 'openaq', sensorRef: 'openaq:sensor:1', observedAt: new Date(agora.getTime() - 400 * dia) },
+      { ...base, provider: 'ons', sensorRef: 'ons:SIN:val_carga', observedAt: new Date(agora.getTime() - 400 * dia) },
+    ] })
+    await prisma.liveRun.createMany({ data: [
+      { slotUtc: new Date(agora.getTime() - 31 * dia), status: 'succeeded', sources: ['openaq', 'ons', 'smtr'], metrics: { m: 1 }, mobilityFrame: { q: 1 } },
+      { slotUtc: new Date(agora.getTime() - 29 * dia), status: 'succeeded', sources: ['openaq', 'ons', 'smtr'], metrics: { m: 2 }, mobilityFrame: { q: 2 } },
+      { slotUtc: new Date(agora.getTime() - 40 * dia), status: 'succeeded', sources: ['openaq', 'ons'], metrics: { m: 3 } },
+    ] })
+    const r = await aplicarRetencaoMobilidade(prisma, agora)
+    expect(r).toMatchObject({ observacoesApagadas: 1, quadrosAnulados: 1 })
+    const obs = await prisma.liveObservation.findMany({ orderBy: { observedAt: 'asc' } })
+    expect(obs.map((o) => o.provider).sort()).toEqual(['ons', 'openaq', 'smtr'])
+    const runs = await prisma.liveRun.findMany({ orderBy: { slotUtc: 'asc' } })
+    expect(runs.map((x) => [x.metrics, x.mobilityFrame])).toEqual([[{ m: 3 }, null], [{ m: 1 }, null], [{ m: 2 }, { q: 2 }]])
+    // Idempotente.
+    expect(await aplicarRetencaoMobilidade(prisma, agora)).toMatchObject({ observacoesApagadas: 0, quadrosAnulados: 0 })
+  })
+
+  it('job real com fonte SMTR fora do ar: run e quadros existentes seguem; mobilityFrame registra o motivo', async () => {
+    const f = (async () => new Response('indisponível', { status: 503 })) as unknown as Fetch
+    const r = await executar(prisma, { agora, f, mobilidade: true })
+    expect(r.status).toBe('failed') // OpenAQ e ONS também falham neste fetch: o status vem só delas
+    const run = await prisma.liveRun.findFirstOrThrow({ where: { id: r.runId } })
+    expect(run.errorCode).toBe('sem_dados')
+    expect(run.errorDetail ?? '').not.toContain('smtr')
+    expect(run.mobilityFrame).toMatchObject({ quadro: null, fonte: { ok: false, erro: 'SMTR: HTTP 503' } })
+  })
+})

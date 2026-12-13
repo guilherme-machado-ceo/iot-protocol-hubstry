@@ -3,6 +3,8 @@
 // e registra o resultado. Execuções concorrentes no mesmo slot não duplicam.
 import { coletarOpenAQ } from './openaq'
 import { coletarONS } from './ons'
+import { coletarSMTR, type ResultadoSmtr } from './smtr'
+import { aplicarRetencaoMobilidade, executarQuadroMobilidade, observacoesMobilidade, quadroIndisponivel, type BancoRetencao } from './mobilidade'
 import { executarProtocolo, chaveDe } from './protocolo'
 import { IDADE_MAXIMA_H, idadeHoras } from './config'
 import type { Fetch, Observacao, ResultadoFonte } from './tipos'
@@ -23,6 +25,11 @@ export interface BancoLive {
     createMany(a: { data: (Observacao & { firstRunId: number })[]; skipDuplicates: boolean }): Promise<{ count: number }>
   }
 }
+// Retenção da mobilidade: opcional, para o job funcionar com bancos que não a implementam.
+export type BancoLiveCompleto = {
+  liveRun: BancoLive['liveRun'] & Partial<BancoRetencao['liveRun']>
+  liveObservation: BancoLive['liveObservation'] & Partial<BancoRetencao['liveObservation']>
+}
 
 export interface Resumo {
   slot: string
@@ -32,6 +39,12 @@ export interface Resumo {
   novas: number
   rejeitadas: { ref: string; motivo: string }[]
   protocolo?: Record<string, unknown> | null
+  mobilidade?: Record<string, unknown> | null
+}
+
+// Mobilidade experimental ligada por padrão; LIVE_MOBILIDADE=0 desliga sem mudar código.
+export function mobilidadeAtiva(env = process.env): boolean {
+  return env.LIVE_MOBILIDADE !== '0'
 }
 
 function slotOcupado(err: unknown): boolean {
@@ -39,15 +52,16 @@ function slotOcupado(err: unknown): boolean {
 }
 
 export async function executar(
-  db: BancoLive,
-  opts: { agora?: Date; slot?: Date; chaveOpenAQ?: string; f?: Fetch } = {},
+  db: BancoLiveCompleto,
+  opts: { agora?: Date; slot?: Date; chaveOpenAQ?: string; f?: Fetch; mobilidade?: boolean } = {},
 ): Promise<Resumo> {
   const slot = opts.slot ?? slotDe(opts.agora ?? new Date())
   const base = { slot: slot.toISOString(), coletadas: 0, novas: 0, rejeitadas: [] as Resumo['rejeitadas'] }
 
   let runId: number
   try {
-    runId = (await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources: ['openaq', 'ons'] } })).id
+    const mob = opts.mobilidade ?? mobilidadeAtiva()
+    runId = (await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources: mob ? ['openaq', 'ons', 'smtr'] : ['openaq', 'ons'] } })).id
   } catch (err) {
     if (slotOcupado(err)) return { ...base, status: 'slot_ocupado' }
     throw err
@@ -55,10 +69,15 @@ export async function executar(
 
   try {
     const f = opts.f ?? fetch
+    // SMTR em paralelo e isolada: nunca lança exceção e não entra no status do run.
+    const pSmtr: Promise<ResultadoSmtr | null> = (opts.mobilidade ?? mobilidadeAtiva())
+      ? coletarSMTR(f, opts.agora ?? new Date()).catch(() => null)
+      : Promise.resolve(null)
     const resultados: ResultadoFonte[] = []
     if (opts.chaveOpenAQ) resultados.push(await coletarOpenAQ(opts.chaveOpenAQ, f))
     else resultados.push({ fonte: 'openaq', observacoes: [], rejeitadas: [{ ref: 'openaq', motivo: 'OPENAQ_API_KEY ausente' }] })
     resultados.push(await coletarONS(f, opts.agora ?? new Date()))
+    const smtr = await pSmtr
 
     const agora = opts.agora ?? new Date()
     const rejeitadas = resultados.flatMap((r) => r.rejeitadas)
@@ -77,18 +96,21 @@ export async function executar(
     const maisRecente = obs.reduce<Date | null>((m, o) => (!m || o.observedAt > m ? o.observedAt : m), null)
     // E2: as leituras do slot (novas ou repetidas) passam pelo protocolo Nautam.
     const protocolo = obs.length ? executarProtocolo(obs, slot.toISOString()) : null
+    const mobilidade = smtr ? await processarMobilidade(db, smtr, runId, slot, agora) : null
 
     await db.liveRun.update({
       where: { id: runId },
       data: {
         status, newObservations: count, sourceObservedAt: maisRecente, completedAt: new Date(),
         ...(protocolo ?? {}),
+        ...(mobilidade ? { mobilityFrame: mobilidade.quadro } : {}),
         errorCode: obs.length === 0 ? 'sem_dados' : null,
         errorDetail: rejeitadas.length ? JSON.stringify(rejeitadas).slice(0, 2000) : null,
       },
     })
     const m = protocolo?.metrics
     return { ...base, status, runId, coletadas: obs.length, novas: count, rejeitadas,
+      mobilidade: mobilidade?.resumo ?? null,
       protocolo: m ? { recall: m.execucao.recall, precisao: m.execucao.precisao, maeAmplitude: m.execucao.maeAmplitude, snrMedidoDb: protocolo!.measuredSnrDb, menorSnrTestadaDb: m.varredura.menorSnrTestadaDb } : null }
   } catch (err) {
     await db.liveRun.update({
@@ -96,5 +118,31 @@ export async function executar(
       data: { status: 'failed', completedAt: new Date(), errorCode: 'excecao', errorDetail: String(err).slice(0, 2000) },
     })
     throw err
+  }
+}
+
+// Grava as observações dos veículos do mapa, monta o quadro de mobilidade e
+// aplica a retenção. Qualquer erro aqui fica restrito à mobilidade.
+async function processarMobilidade(db: BancoLiveCompleto, smtr: ResultadoSmtr, runId: number, slot: Date, agora: Date) {
+  try {
+    if (!smtr.ok) {
+      return { quadro: quadroIndisponivel(smtr), resumo: { ok: false, erro: smtr.erro } }
+    }
+    const obs = observacoesMobilidade(smtr)
+    const { count } = obs.length
+      ? await db.liveObservation.createMany({ data: obs.map((o) => ({ ...o, firstRunId: runId })), skipDuplicates: true })
+      : { count: 0 }
+    const q = executarQuadroMobilidade(smtr, slot.toISOString())
+    // Retenção uma vez por hora (slot cheio), só se o banco a implementa.
+    let retencao: Awaited<ReturnType<typeof aplicarRetencaoMobilidade>> | null = null
+    if (slot.getUTCMinutes() === 0 && db.liveObservation.deleteMany && db.liveRun.updateMany) {
+      retencao = await aplicarRetencaoMobilidade(db as BancoRetencao, agora)
+    }
+    const quadro = { ...q, persistencia: { novas: count }, retencao }
+    const m = q.metricas
+    return { quadro, resumo: { ok: true, observados: m.observados, novas: count, recall: m.recall, precisao: m.precisao, maeVelocidade: m.maeVelocidade, tempoMs: q.quadro.tempoMs } }
+  } catch (err) {
+    const erro = `mobilidade: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200)
+    return { quadro: { ...quadroIndisponivel({ ...smtr, erro }) }, resumo: { ok: false, erro } }
   }
 }

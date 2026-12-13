@@ -71,6 +71,7 @@ model LiveRun {
   decodedPeaks     Json?
   metrics          Json?
   mqttBaseline     Json?
+  mobilityFrame    Json?     // NAUTAM-DT-02: quadro experimental de mobilidade; retenção de 30 dias
   noiseSeed        String?
   requestedSnrDb   Float?
   measuredSnrDb    Float?
@@ -85,7 +86,7 @@ model LiveRun {
 
 model LiveObservation {
   id          Int      @id @default(autoincrement())
-  provider    String   // openaq | ons
+  provider    String   // openaq | ons | smtr
   stationRef  String
   sensorRef   String   // identificador estável da série na fonte
   parameter   String
