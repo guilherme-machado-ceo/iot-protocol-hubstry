@@ -48,7 +48,8 @@ export interface LeituraSmtr {
   idadeIngestaoS: number      // coletadoEm − datetime
   antiga: boolean             // idadeIngestaoS > SMTR_IDADE_MAXIMA_S
   fornecedoresNoInstante: number
-  divergenciaVelocidade: number | null // |Δv| máximo entre fornecedores no mesmo instante
+  registrosNoInstante: number
+  divergenciaVelocidade: number | null // |Δv| máximo entre os registros do mesmo instante
 }
 
 export interface ResultadoSmtr {
@@ -114,9 +115,19 @@ export function checarRegistro(bruto: unknown, servico: string, coletadoEm: Date
 }
 
 // Deduplicação de um veículo: instante mais recente; empate, fornecedor em ordem alfabética.
+// Ordem total entre registros do mesmo veículo no mesmo instante (R04):
+// 1) fornecedor em ordem alfabética; 2) menor velocidade; 3) datetime_servidor
+// mais antigo (nulo por último). É uma convenção para o resultado não depender
+// da ordem de chegada; não indica qual registro é fisicamente mais exato.
+// Registros que empatam nos três critérios produzem a mesma leitura.
+const srvMs = (x: Valido) => (x.srv ? x.srv.getTime() : Infinity)
+function ordemDesempate(a: Valido, b: Valido): number {
+  return ordemTexto(a.r.fornecedor, b.r.fornecedor) || a.v - b.v || srvMs(a) - srvMs(b)
+}
+
 function escolherLeitura(id: string, lista: Valido[], coletadoEm: Date): LeituraSmtr {
   const t = Math.max(...lista.map((x) => x.dt.getTime()))
-  const noInstante = lista.filter((x) => x.dt.getTime() === t).sort((a, b) => ordemTexto(a.r.fornecedor, b.r.fornecedor))
+  const noInstante = lista.filter((x) => x.dt.getTime() === t).sort(ordemDesempate)
   const e = noInstante[0]
   const forn = new Set(noInstante.map((x) => x.r.fornecedor)).size
   const vs = noInstante.map((x) => x.v)
@@ -124,7 +135,9 @@ function escolherLeitura(id: string, lista: Valido[], coletadoEm: Date): Leitura
   return {
     idVeiculo: id, fornecedor: e.r.fornecedor, velocidade: e.v, observedAt: e.dt, datetimeServidor: e.srv,
     latenciaFonteS: e.srv ? (e.srv.getTime() - t) / 1000 : null, idadeIngestaoS: idade, antiga: idade > SMTR_IDADE_MAXIMA_S,
-    fornecedoresNoInstante: forn, divergenciaVelocidade: forn > 1 ? Math.max(...vs) - Math.min(...vs) : null,
+    fornecedoresNoInstante: forn, registrosNoInstante: noInstante.length,
+    // Divergência entre todos os registros do instante, do mesmo fornecedor ou não.
+    divergenciaVelocidade: noInstante.length > 1 ? Math.max(...vs) - Math.min(...vs) : null,
   }
 }
 

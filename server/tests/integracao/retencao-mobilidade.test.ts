@@ -47,6 +47,27 @@ describe.skipIf(!ATIVO)('retenção da mobilidade (PostgreSQL isolado)', () => {
     expect(await aplicarRetencaoMobilidade(prisma, agora)).toMatchObject({ observacoesApagadas: 0, quadrosAnulados: 0 })
   })
 
+  // R05: no slot cheio, o job aplica a retenção com a mobilidade desligada e com a SMTR fora do ar.
+  it('job no slot cheio aplica a retenção sem depender da flag nem da coleta SMTR; dados principais preservados', async () => {
+    const f = (async () => new Response('indisponível', { status: 503 })) as unknown as Fetch
+    for (const [i, mob] of [false, true].entries()) {
+      await prisma.liveObservation.deleteMany({})
+      await prisma.liveRun.deleteMany({})
+      const slot = new Date(Date.UTC(2026, 11, 13, 15 + i, 0))
+      const velho = new Date(slot.getTime() - 31 * dia)
+      await prisma.liveObservation.createMany({ data: [
+        { ...base, provider: 'smtr', sensorRef: 'smtr:A:velocidade', observedAt: velho },
+        { ...base, provider: 'ons', sensorRef: 'ons:SIN:val_carga', observedAt: velho },
+      ] })
+      await prisma.liveRun.create({ data: { slotUtc: velho, status: 'succeeded', sources: ['openaq', 'ons', 'smtr'], metrics: { m: 1 }, noiseSeed: '7', mobilityFrame: { q: 1 } } })
+      const r = await executar(prisma, { slot, agora: new Date(slot.getTime() + 20_000), f, mobilidade: mob })
+      expect(r.retencaoMobilidade).toMatchObject({ observacoesApagadas: 1, quadrosAnulados: 1 })
+      expect((await prisma.liveObservation.findMany()).map((o) => o.provider)).toEqual(['ons'])
+      const antigo = await prisma.liveRun.findFirstOrThrow({ where: { slotUtc: velho } })
+      expect([antigo.status, antigo.metrics, antigo.noiseSeed, antigo.mobilityFrame]).toEqual(['succeeded', { m: 1 }, '7', null])
+    }
+  })
+
   it('job real com fonte SMTR fora do ar: run e quadros existentes seguem; mobilityFrame registra o motivo', async () => {
     const f = (async () => new Response('indisponível', { status: 503 })) as unknown as Fetch
     const r = await executar(prisma, { agora, f, mobilidade: true })

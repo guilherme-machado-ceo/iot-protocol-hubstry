@@ -40,11 +40,13 @@ export interface Resumo {
   rejeitadas: { ref: string; motivo: string }[]
   protocolo?: Record<string, unknown> | null
   mobilidade?: Record<string, unknown> | null
+  retencaoMobilidade?: Record<string, unknown> | null
 }
 
-// Mobilidade experimental ligada por padrão; LIVE_MOBILIDADE=0 desliga sem mudar código.
+// Mobilidade experimental é opt-in (R02): só LIVE_MOBILIDADE=1 ativa.
+// Ausente, 0 ou qualquer outro valor: desativada.
 export function mobilidadeAtiva(env = process.env): boolean {
-  return env.LIVE_MOBILIDADE !== '0'
+  return env.LIVE_MOBILIDADE === '1'
 }
 
 function slotOcupado(err: unknown): boolean {
@@ -69,6 +71,8 @@ export async function executar(
 
   try {
     const f = opts.f ?? fetch
+    // Retenção (R05): independe da flag e do sucesso da coleta SMTR; nunca lança exceção.
+    const pRetencao = retencaoHoraria(db, slot, opts.agora ?? new Date())
     // SMTR em paralelo e isolada: nunca lança exceção e não entra no status do run.
     const pSmtr = iniciarSmtr(mob, f, opts.agora)
     const resultados = await coletarFontesPrincipais(f, opts)
@@ -89,7 +93,8 @@ export async function executar(
     const maisRecente = obs.reduce<Date | null>((m, o) => (!m || o.observedAt > m ? o.observedAt : m), null)
     // E2: as leituras do slot (novas ou repetidas) passam pelo protocolo Nautam.
     const protocolo = obs.length ? executarProtocolo(obs, slot.toISOString()) : null
-    const mobilidade = await processarMobilidade({ db, smtr, runId, slot, agora })
+    const mobilidade = await processarMobilidade({ db, smtr, runId, slot })
+    const retencao = await pRetencao
 
     await db.liveRun.update({
       where: { id: runId },
@@ -102,7 +107,7 @@ export async function executar(
       },
     })
     return { ...base, status, runId, coletadas: obs.length, novas: count, rejeitadas,
-      mobilidade: resumoMobilidade(mobilidade), protocolo: resumoProtocolo(protocolo) }
+      mobilidade: resumoMobilidade(mobilidade), retencaoMobilidade: retencao, protocolo: resumoProtocolo(protocolo) }
   } catch (err) {
     await db.liveRun.update({
       where: { id: runId },
@@ -144,23 +149,28 @@ async function gravarObservacoes(db: BancoLiveCompleto, obs: Observacao[], runId
   return (await db.liveObservation.createMany({ data: obs.map((o) => ({ ...o, firstRunId: runId })), skipDuplicates: true })).count
 }
 
-// Retenção uma vez por hora (slot cheio), só se o banco a implementa.
-async function retencaoHoraria(db: BancoLiveCompleto, slot: Date, agora: Date) {
+// Retenção uma vez por hora (slot cheio), só se o banco a implementa. Roda com a
+// mobilidade ligada ou desligada e com a SMTR fora do ar; erro fica registrado aqui.
+async function retencaoHoraria(db: BancoLiveCompleto, slot: Date, agora: Date): Promise<Record<string, unknown> | null> {
   const implementa = Boolean(db.liveObservation.deleteMany && db.liveRun.updateMany)
   if (slot.getUTCMinutes() !== 0 || !implementa) return null
-  return aplicarRetencaoMobilidade(db as BancoRetencao, agora)
+  try {
+    return await aplicarRetencaoMobilidade(db as BancoRetencao, agora)
+  } catch (err) {
+    return { erro: `retenção: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200) }
+  }
 }
 
-// Grava as observações dos veículos do mapa, monta o quadro de mobilidade e
-// aplica a retenção. Qualquer erro aqui fica restrito à mobilidade.
-async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr | null; runId: number; slot: Date; agora: Date }) {
-  const { db, smtr, runId, slot, agora } = c
+// Grava as observações dos veículos do mapa e monta o quadro de mobilidade.
+// Qualquer erro aqui fica restrito à mobilidade.
+async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr | null; runId: number; slot: Date }) {
+  const { db, smtr, runId, slot } = c
   if (!smtr) return null
   if (!smtr.ok) return { quadro: quadroIndisponivel(smtr), resumo: { ok: false, erro: smtr.erro } }
   try {
     const count = await gravarObservacoes(db, observacoesMobilidade(smtr), runId)
     const q = executarQuadroMobilidade(smtr, slot.toISOString())
-    const quadro = { ...q, persistencia: { novas: count }, retencao: await retencaoHoraria(db, slot, agora) }
+    const quadro = { ...q, persistencia: { novas: count } }
     const m = q.metricas
     return { quadro, resumo: { ok: true, observados: m.observados, novas: count, recall: m.recall, precisao: m.precisao, maeVelocidade: m.maeVelocidade, tempoMs: q.quadro.tempoMs } }
   } catch (err) {

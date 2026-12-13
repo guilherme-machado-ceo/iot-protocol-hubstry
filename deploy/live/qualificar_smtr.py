@@ -114,11 +114,17 @@ def checar(r, servico, coletado_em):
     return (motivo, None) if motivo else (None, x)
 
 
+def chave_desempate(x):
+    """Mesma ordem do adaptador: fornecedor, menor velocidade, datetime_servidor mais antigo (nulo por último)."""
+    srv = x['srv'].timestamp() if x['srv'] is not None else math.inf
+    return (x['fornecedor'], float(x['vel']), srv)
+
+
 def preferivel(nova, atual):
-    """Mais recente vence; empate: fornecedor em ordem alfabética."""
+    """Mais recente vence; no mesmo instante, a menor chave de desempate."""
     if atual is None or nova['dt'] > atual['dt']:
         return True
-    return nova['dt'] == atual['dt'] and nova['fornecedor'] < atual['fornecedor']
+    return nova['dt'] == atual['dt'] and chave_desempate(nova) < chave_desempate(atual)
 
 
 def resumo_veiculo(m, coletado_em):

@@ -26,7 +26,7 @@ Este documento é a especificação curta da extensão. Ele vale para o código 
 
 ## 3. Adaptador (regras determinísticas)
 
-1. **Consulta.** Um único minuto UTC por execução, com `sistema=sppo`, `servico=483` e `limit=5000`. A paginação segue `next_cursor` até 3 páginas. O timeout total é de 5 s.
+1. **Consulta.** Um único minuto UTC por execução, com `sistema=sppo`, `servico=483` e `limit=5000`. A paginação segue `next_cursor` até 3 páginas. O limite HTTP (`SMTR_TIMEOUT_MS`) é de 1,5 s para a coleta inteira, com um único sinal de abortar para todas as páginas. A latência medida da SMTR ficou entre 0,11 e 0,85 s.
 2. **Esquema.** A validação é estrita por registro, com Zod (biblioteca de validação de esquemas). Os campos lidos são `id_veiculo`, `fornecedor`, `servico`, `latitude`, `longitude`, `velocidade`, `datetime` e `datetime_servidor`. Campos extras são descartados sem leitura. Um registro inválido é rejeitado com motivo `esquema`. Se o envelope inteiro for inválido, falha só a coleta SMTR.
 3. **Validade.** Cada registro passa pelas checagens abaixo, nesta ordem:
    - outra linha: rejeitado;
@@ -34,8 +34,13 @@ Este documento é a especificação curta da extensão. Ele vale para o código 
    - instante futuro (mais de 10 s à frente de `datetime_servidor` ou da coleta): rejeitado;
    - fora do município: rejeitado. O teste é um retângulo com cerca de 1 km de folga, feito só em memória;
    - velocidade nula, não finita ou negativa: rejeitado.
-4. **Deduplicação.** Cada `id_veiculo` gera no máximo uma leitura. Vence o registro com o `datetime` mais recente. Em empate, vence o fornecedor que vem primeiro em ordem alfabética.
-5. **Divergência entre fornecedores.** Quando dois fornecedores informam o mesmo veículo no mesmo instante com velocidades diferentes, a leitura guarda o |Δv| máximo e a execução contabiliza a divergência. Os valores não são combinados nem calculados por média.
+4. **Deduplicação.** Cada `id_veiculo` gera no máximo uma leitura. Vence o registro com o `datetime` mais recente. No mesmo instante, a ordem de desempate é total:
+   1. fornecedor em ordem alfabética;
+   2. menor velocidade;
+   3. `datetime_servidor` mais antigo, com nulo por último.
+
+   Registros que empatam nos três critérios produzem a mesma leitura. Isso cobre o empate residual (mesmo veículo, mesmo fornecedor e mesmo instante, com valores diferentes). A regra é uma convenção para o resultado não depender da ordem de chegada; **não indica qual registro é fisicamente mais exato**. Um teste confirma que as 120 ordens possíveis de 5 registros dão a mesma saída. As fixtures reais não têm nenhum empate residual.
+5. **Divergência.** Quando há mais de um registro no mesmo instante, do mesmo fornecedor ou de fornecedores diferentes, a leitura guarda o |Δv| máximo e o número de registros (`registrosNoInstante`), e a execução contabiliza a divergência se |Δv| > 0. Os valores não são combinados nem calculados por média.
 6. **Isolamento.** O adaptador nunca lança exceção: qualquer falha vira `{ ok: false, erro }`. A mensagem de erro não inclui o corpo da resposta, porque ele traria coordenadas.
 
 ## 4. Temporalidade (M04)
@@ -109,8 +114,21 @@ Em velocidade, o ganho é 100/0,9 ≈ 111 km/h por unidade de amplitude:
 | Clipping de transmissão, idem | Digital | 0 | 0 | PASS |
 | Latência do quadro, p95 (Codespaces) | Digital | 6,9 ms (p50 4,0; máximo 15,1) | ≤ 20 ms | PASS |
 | Integridade (SHA-256 do PCM) | Digital | 1 hash por conjunto de leituras; idêntico entre execuções | Reprodutível | PASS |
-| Acréscimo de duração do job (local, fontes reais) | Digital + fontes reais | Mediana: 727 a 874 ms com mobilidade, 700 a 977 ms sem; primeira execução 1.642 ms (aquecimento). A SMTR roda em paralelo e o pior caso é limitado pelo timeout de 5 s | ≤ 2 s | PASS no típico; o pior caso (5 s) fica acima da meta e está declarado |
+| Duração incremental do job (teste automatizado; job com mobilidade menos job sem, máximo de 3 repetições) | Digital, com fontes simuladas | SMTR ok: +20 ms; indisponível: +16 ms; lenta (esgota o timeout HTTP de 1,5 s): +1.550 ms | < 2 s nos três casos | PASS |
+| Duração do job com fontes reais (local, antes do R01) | Digital + fontes reais | Mediana de 727 a 874 ms com mobilidade, contra 700 a 977 ms sem | Referência | — |
 | Cobertura e estabilidade longitudinal | Real | Não medidas | Mediana ≥ 8 de 12 canais em 7 dias | PENDING |
+
+**Ocupação controlada (R03).** Vetores sintéticos determinísticos, separados do experimento com fixtures reais, com 40 quadros por padrão a 20 dB. As posições dos canais e as velocidades são fixas, incluindo 0 km/h (amplitude no piso).
+
+| Canais ocupados | VP | FP | FN | Recall | Precisão | MAE (km/h) | Máximo (km/h) |
+|---|---|---|---|---|---|---|---|
+| 1 | 40 | 0 | 0 | 100% | 100% | 0,19 | 0,48 |
+| 3 | 120 | 0 | 0 | 100% | 100% | 0,31 | 1,37 |
+| 6 | 240 | 0 | 0 | 100% | 100% | 0,48 | 1,71 |
+| 9 | 360 | 0 | 0 | 100% | 100% | 0,61 | 2,98 |
+| 12 | 480 | 0 | 0 | 100% | 100% | 0,70 | 3,18 |
+
+VP são os verdadeiros positivos, FP os falsos positivos e FN os falsos negativos. Canal ausente nunca gerou detecção nem valor reconstruído. O erro cresce com a ocupação porque o ruído é calibrado pela potência do quadro inteiro (seção 6). Com 12 canais, que incluem 85 e 100 km/h, o erro máximo isolado passou de 3 km/h. A meta de p99 ≤ 3 km/h foi definida para as fixtures reais e lá é atendida (1,49 km/h), mas o resultado indica que linhas mais rápidas podem chegar perto desse limite.
 
 O MAE real (0,38 km/h) ficou abaixo do teórico (0,77 km/h) porque a velocidade mediana da linha é baixa (amplitudes perto de 0,1 a 0,3), o que reduz a potência do quadro e, com ela, o ruído absoluto. Isso é coerente com a seção 6 e **não** permite generalizar para linhas mais rápidas.
 
@@ -150,7 +168,7 @@ Procedimento proposto:
 | Custo incremental | US$ 0 na AWS | Cerca de US$ 0 (já roda a cada 5 min) |
 | Seleção de frota | Sim: vê todos os veículos da linha (só IDs e idades) | Não: por minimização, grava só os 12 do mapa e a contagem da linha |
 | Validação do mapa | Sim | Sim, depois do deploy (presença e idade por canal em `mobilityFrame`) |
-| Depende de deploy | Não | Sim (decisão do fundador) |
+| Depende de deploy | Não | Sim, e de `LIVE_MOBILIDADE=1` (decisão do fundador) |
 | Risco operacional | Nenhum na produção | Nenhum para OpenAQ/ONS (isolado); só leitura extra na fonte |
 
 ## 9. Persistência, minimização e retenção
@@ -161,13 +179,15 @@ Procedimento proposto:
 - **Coordenadas:** são usadas só em memória, para a checagem de município. Não são persistidas, não vão para log, não aparecem no endpoint nem no painel, e o painel não tem mapa. Os testes conferem isso.
 - **Fixtures:** coordenadas truncadas para 3 casas (ver `server/tests/fixtures/smtr/README.md`), decisão tomada independentemente de a licença permitir redistribuição.
 - **Retenção de 30 dias:** roda dentro do job, uma vez por hora (slot cheio). Apaga `LiveObservation` com `provider = 'smtr'` e anula `LiveRun.mobilityFrame` de slots com mais de 30 dias. Não toca em OpenAQ, ONS nem nas demais colunas de `LiveRun`. Foi testada num PostgreSQL isolado (CI e banco local descartável).
-- **Desligamento:** `LIVE_MOBILIDADE=0` na tarefa desliga a mobilidade sem mudar código.
+  - **R05:** começa junto com a coleta e **não depende da flag nem do sucesso da SMTR**. Roda com a mobilidade desligada, para expurgar dados de quando ela esteve ligada, e com a fonte fora do ar ou lenta.
+  - Um erro da retenção fica em `retencaoMobilidade` no resumo do job e não muda o status do run.
+- **Ativação (opt-in, R02):** só `LIVE_MOBILIDADE=1` ativa a mobilidade. Sem a variável, com `0` ou com qualquer outro valor, ela fica desativada: o job não consulta a SMTR e não grava `mobilityFrame`. A task definition de produção não define a variável, então **depois de um deploy a extensão fica desligada** até que você a ative por decisão própria.
 
 ## 10. Custo incremental mensal (AWS)
 
 | Item | Estimativa |
 |---|---|
-| ECS Fargate (0,25 vCPU, 0,5 GB) | A SMTR corre em paralelo; mediana medida de +0,03 a +0,17 s por execução × 288 por dia, cerca de 0,4 a 1,5 h-tarefa por mês: menos de US$ 0,05 |
+| ECS Fargate (0,25 vCPU, 0,5 GB) | A SMTR corre em paralelo; +0,02 s típico e no máximo +1,55 s (fonte lenta) por execução × 288 por dia, cerca de 0,4 a 1,5 h-tarefa por mês: menos de US$ 0,05 |
 | Tráfego de entrada | Cerca de 55 KB por execução sem compressão, aproximadamente 0,5 GB por mês; entrada não é cobrada: US$ 0 |
 | RDS (armazenamento) | Cerca de 104 mil linhas (aproximadamente 50 MB) mais 8.640 quadros × 3,3 KB (aproximadamente 28 MB) em 30 dias, dentro do volume já alocado: US$ 0 |
 | CloudWatch Logs | Cerca de 200 bytes a mais por execução: menos de US$ 0,01 |

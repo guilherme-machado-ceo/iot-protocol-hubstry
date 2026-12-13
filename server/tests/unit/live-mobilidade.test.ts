@@ -16,7 +16,7 @@ const MAPA = { versao: 'teste-v0', status: 'sintético', servico: '483', veiculo
 function leitura(id: string, velocidade: number, idadeS = 90): LeituraSmtr {
   const observedAt = new Date(COLETA.getTime() - idadeS * 1000)
   return { idVeiculo: id, fornecedor: 'f1', velocidade, observedAt, datetimeServidor: new Date(observedAt.getTime() + 5000),
-    latenciaFonteS: 5, idadeIngestaoS: idadeS, antiga: idadeS > SMTR_IDADE_MAXIMA_S, fornecedoresNoInstante: 1, divergenciaVelocidade: null }
+    latenciaFonteS: 5, idadeIngestaoS: idadeS, antiga: idadeS > SMTR_IDADE_MAXIMA_S, fornecedoresNoInstante: 1, registrosNoInstante: 1, divergenciaVelocidade: null }
 }
 function resultado(leituras: LeituraSmtr[]): ResultadoSmtr {
   return { fonte: 'smtr', ok: true, erro: null, servico: '483', minutoConsultado: '2026-12-13T15:03:00.000Z', coletadoEm: COLETA.toISOString(),

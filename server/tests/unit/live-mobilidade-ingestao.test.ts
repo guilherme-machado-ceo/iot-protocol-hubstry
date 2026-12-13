@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { executar, mobilidadeAtiva, type BancoLive } from '../../src/live/ingestao'
 import type { Fetch } from '../../src/live/tipos'
+import { SMTR_TIMEOUT_MS } from '../../src/live/config'
 
 const DIR = join(__dirname, '..', 'fixtures', 'smtr')
 const SMTR = JSON.parse(readFileSync(join(DIR, readdirSync(DIR).filter((n) => n.endsWith('.json')).sort()[0]), 'utf8'))
@@ -82,9 +83,7 @@ describe('mobilidade no job de ingestão', () => {
   it('fonte SMTR fora do ar ou lenta: status, contagens, erros e quadro OpenAQ/ONS idênticos aos sem mobilidade', async () => {
     for (const modo of ['falha', 'lenta'] as const) {
       const com = banco(), sem = banco()
-      const t0 = Date.now()
       const a = await executar(com.db, { agora: AGORA, f: fetchCom(modo), mobilidade: true })
-      const dur = Date.now() - t0
       const b = await executar(sem.db, { agora: AGORA, f: fetchCom(modo), mobilidade: false })
       expect(a.status).toBe(b.status)
       expect(a.rejeitadas).toEqual(b.rejeitadas)
@@ -93,12 +92,86 @@ describe('mobilidade no job de ingestão', () => {
       expect(com.runs[0].mobilityFrame).toMatchObject({ quadro: null, fonte: { ok: false } })
       expect(a.mobilidade).toMatchObject({ ok: false })
       expect(com.obs.some((o) => o.provider === 'smtr')).toBe(false)
-      if (modo === 'lenta') expect(dur).toBeLessThan(5_000 + 1_500) // limitado pelo timeout da SMTR
     }
   }, 20_000)
 
-  it('LIVE_MOBILIDADE=0 desliga a mobilidade sem mudar código; padrão ligado', () => {
-    expect(mobilidadeAtiva({})).toBe(true)
+  // R01: limite HTTP (SMTR_TIMEOUT_MS) ≠ duração incremental do job. Aqui se mede
+  // a duração incremental total: job com mobilidade menos job sem mobilidade, com
+  // as mesmas respostas de OpenAQ/ONS, nos três estados da fonte SMTR.
+  it('duração incremental do job < 2 s com a SMTR ok, indisponível e lenta (timeout HTTP de 1,5 s)', async () => {
+    expect(SMTR_TIMEOUT_MS).toBe(1_500)
+    const duracao = async (mob: boolean, modo: 'ok' | 'falha' | 'lenta') => {
+      const t0 = performance.now()
+      await executar(banco().db, { agora: AGORA, f: fetchCom(modo), mobilidade: mob })
+      return performance.now() - t0
+    }
+    const medidas: Record<string, number> = {}
+    for (const modo of ['ok', 'falha', 'lenta'] as const) {
+      await duracao(true, modo) // aquecimento, descartado
+      const inc: number[] = []
+      for (let i = 0; i < 3; i++) inc.push((await duracao(true, modo)) - (await duracao(false, modo)))
+      medidas[modo] = Math.max(...inc)
+    }
+    console.log('EVIDENCIA_DT02_DURACAO_INCREMENTAL_MS ' + JSON.stringify(medidas))
+    expect(medidas.ok).toBeLessThan(2_000)
+    expect(medidas.falha).toBeLessThan(2_000)
+    expect(medidas.lenta).toBeGreaterThanOrEqual(SMTR_TIMEOUT_MS - 50) // a fonte lenta de fato esgota o timeout
+    expect(medidas.lenta).toBeLessThan(2_000)
+  }, 60_000)
+
+  it('LIVE_MOBILIDADE é opt-in: ausente ou 0 desativa; só 1 ativa', () => {
+    expect(mobilidadeAtiva({})).toBe(false)
     expect(mobilidadeAtiva({ LIVE_MOBILIDADE: '0' })).toBe(false)
+    expect(mobilidadeAtiva({ LIVE_MOBILIDADE: 'true' })).toBe(false)
+    expect(mobilidadeAtiva({ LIVE_MOBILIDADE: '1' })).toBe(true)
+  })
+
+  it('sem a flag, o job não consulta a SMTR nem grava mobilityFrame', async () => {
+    const urls: string[] = []
+    const f = (async (u: string, i?: RequestInit) => { urls.push(String(u)); return fetchCom('ok')(u, i) }) as unknown as Fetch
+    const { db, runs } = banco()
+    const anterior = process.env.LIVE_MOBILIDADE
+    delete process.env.LIVE_MOBILIDADE
+    try { await executar(db, { agora: AGORA, f }) } finally { if (anterior !== undefined) process.env.LIVE_MOBILIDADE = anterior }
+    expect(urls.some((u) => u.includes('its.mobilidade.rio'))).toBe(false)
+    expect(runs[0].sources).toEqual(['openaq', 'ons'])
+    expect(runs[0].mobilityFrame).toBeUndefined()
+  })
+
+  // R05: a retenção roda no slot cheio com a mobilidade desligada, com a SMTR fora do ar e com ela ok.
+  it('retenção de 30 dias independe da flag e do sucesso da coleta SMTR; OpenAQ/ONS preservados', async () => {
+    const slotCheio = new Date('2026-12-13T15:00:00Z')
+    for (const caso of [{ mob: false, modo: 'ok' }, { mob: true, modo: 'falha' }, { mob: true, modo: 'lenta' }, { mob: true, modo: 'ok' }] as const) {
+      const { db, obs } = banco()
+      const velho = new Date(slotCheio.getTime() - 31 * 86_400_000)
+      obs.push({ provider: 'smtr', sensorRef: 'smtr:X:velocidade', observedAt: velho }, { provider: 'ons', sensorRef: 'ons:SIN:val_carga', observedAt: velho })
+      const chamadas: string[] = []
+      const dbRet = {
+        ...db,
+        liveObservation: { ...db.liveObservation, async deleteMany({ where }: any) {
+          chamadas.push('deleteMany')
+          const antes = obs.length
+          for (let i = obs.length - 1; i >= 0; i--) if (obs[i].provider === where.provider && obs[i].observedAt < where.observedAt.lt) obs.splice(i, 1)
+          return { count: antes - obs.length }
+        } },
+        liveRun: { ...db.liveRun, async updateMany() { chamadas.push('updateMany'); return { count: 0 } } },
+      }
+      const r = await executar(dbRet, { agora: new Date(slotCheio.getTime() + 20_000), f: fetchCom(caso.modo), mobilidade: caso.mob })
+      expect(chamadas).toEqual(['deleteMany', 'updateMany'])
+      expect(r.retencaoMobilidade).toMatchObject({ observacoesApagadas: 1 })
+      expect(obs.map((o) => o.provider)).toContain('ons')
+      expect(obs.some((o) => o.provider === 'smtr' && +o.observedAt === +velho)).toBe(false)
+    }
+  }, 20_000)
+
+  it('falha da retenção não derruba o run nem muda o status', async () => {
+    const { db, runs } = banco()
+    const dbRet = { ...db,
+      liveObservation: { ...db.liveObservation, async deleteMany(): Promise<{ count: number }> { throw new Error('banco ocupado') } },
+      liveRun: { ...db.liveRun, async updateMany() { return { count: 0 } } } }
+    const r = await executar(dbRet, { agora: new Date('2026-12-13T15:00:20Z'), f: fetchCom('ok'), mobilidade: false })
+    expect(r.status).not.toBe('failed')
+    expect(r.retencaoMobilidade).toMatchObject({ erro: 'retenção: banco ocupado' })
+    expect(runs[0].status).toBe(r.status)
   })
 })

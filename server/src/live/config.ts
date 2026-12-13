@@ -52,9 +52,12 @@ export const LICENCA_SMTR = {
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   attribution: 'Secretaria Municipal de Transportes — SMTR, Prefeitura da Cidade do Rio de Janeiro — PCRJ',
 }
-// Timeout total da coleta SMTR (todas as páginas). A coleta roda em paralelo
-// com OpenAQ e ONS, então só aumenta a duração do job se passar delas.
-export const SMTR_TIMEOUT_MS = 5_000
+// Limite HTTP da coleta SMTR (todas as páginas, um único AbortSignal). Não é a
+// duração incremental do job: a coleta roda em paralelo com OpenAQ e ONS, e o
+// acréscimo total é max(0, SMTR − fontes principais) + quadro + gravação. Com
+// 1,5 s sobra margem para o processamento dentro da meta de 2 s (R01).
+// Latência medida da SMTR: 0,11 a 0,85 s.
+export const SMTR_TIMEOUT_MS = 1_500
 export const SMTR_MAX_PAGINAS = 3 // até 3 requisições por execução; o gateway aceita 5/s
 // Temporalidade (M04). A API filtra pelo minuto de chegada ao servidor e
 // publica até 60 s depois da recepção; o minuto corrente vem incompleto (medido

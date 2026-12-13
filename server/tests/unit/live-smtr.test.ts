@@ -101,6 +101,36 @@ describe('regras do adaptador (vetores sintéticos)', () => {
     expect(r2.leituras[0]).toMatchObject({ fornecedor: 'conecta', velocidade: 33 })
   })
 
+  // R04: empate residual — mesmo veículo, mesmo fornecedor e mesmo instante, valores diferentes.
+  it('empate residual: menor velocidade vence; depois datetime_servidor mais antigo; divergência registrada', () => {
+    const r = processarRegistros([
+      reg({ velocidade: 25, datetime_servidor: '2026-12-13T15:03:36Z' }),
+      reg({ velocidade: 22, datetime_servidor: '2026-12-13T15:03:37Z' }),
+      reg({ velocidade: 22, datetime_servidor: '2026-12-13T15:03:35Z' }),
+    ], '483', COLETA)
+    expect(r.leituras[0]).toMatchObject({ fornecedor: 'f1', velocidade: 22, fornecedoresNoInstante: 1, registrosNoInstante: 3, divergenciaVelocidade: 3 })
+    expect(r.leituras[0].datetimeServidor!.toISOString()).toBe('2026-12-13T15:03:35.000Z')
+    expect(r.divergencias).toBe(1)
+    // Registros idênticos não contam como divergência.
+    expect(processarRegistros([reg(), reg()], '483', COLETA)).toMatchObject({ divergencias: 0, leituras: [{ divergenciaVelocidade: 0, registrosNoInstante: 2 }] })
+  })
+
+  it('deduplicação invariante a permutação: as 120 ordens de 5 registros dão a mesma saída', () => {
+    const regs = [
+      reg({ fornecedor: 'zirix', velocidade: 10 }),
+      reg({ fornecedor: 'conecta', velocidade: 30, datetime_servidor: null }),
+      reg({ fornecedor: 'conecta', velocidade: 30, datetime_servidor: '2026-12-13T15:03:39Z' }),
+      reg({ fornecedor: 'conecta', velocidade: 40 }),
+      reg({ fornecedor: 'conecta', velocidade: 5, datetime: '2026-12-13T15:03:00Z' }), // instante anterior: descartado
+    ]
+    const perms = (xs: unknown[]): unknown[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])))
+    const saidas = new Set(perms(regs).map((p) => JSON.stringify(processarRegistros(p, '483', COLETA))))
+    expect(perms(regs)).toHaveLength(120)
+    expect(saidas.size).toBe(1)
+    const unica = JSON.parse([...saidas][0])
+    expect(unica.leituras[0]).toMatchObject({ fornecedor: 'conecta', velocidade: 30, datetimeServidor: '2026-12-13T15:03:39.000Z', registrosNoInstante: 4, fornecedoresNoInstante: 2, divergenciaVelocidade: 30 })
+  })
+
   it('outra linha, velocidade nula ou negativa, instante inválido e registro futuro são rejeitados com motivo', () => {
     const r = processarRegistros([
       reg({ servico: '484' }), reg({ velocidade: null }), reg({ velocidade: -1 }), reg({ datetime: 'xxxxxxxxxxxxxxxxxxxxxxxx' }),

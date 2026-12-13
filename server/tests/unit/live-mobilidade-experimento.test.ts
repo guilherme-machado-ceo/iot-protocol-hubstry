@@ -75,6 +75,44 @@ describe('experimento: velocidades reais da linha 483, canal emulado a 20 dB', (
   }, 120_000)
 })
 
+// R03: padrões CONTROLADOS de ocupação (vetores sintéticos determinísticos),
+// distintos do experimento com fixtures reais acima. Canais ocupados em posições
+// fixas espalhadas pela tabela; velocidades fixas, incluindo 0 km/h (piso 0,10,
+// o caso mais difícil de detectar). 40 realizações de ruído por padrão.
+const PADROES: Record<number, number[]> = {
+  1: [6], 3: [0, 5, 11], 6: [0, 2, 4, 6, 8, 10], 9: [0, 1, 2, 4, 5, 7, 8, 10, 11], 12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+}
+const VELOCIDADES = [0, 8, 15, 23, 31, 40, 47, 55, 62, 70, 85, 100]
+
+describe('ocupação controlada (sintético, 20 dB): 1, 3, 6, 9 e 12 canais', () => {
+  it('recall, precisão, falsos positivos e falsos negativos por padrão', () => {
+    const ids = MAPA_MOBILIDADE.veiculos
+    const tabela: Record<string, unknown>[] = []
+    for (const [k, canais] of Object.entries(PADROES)) {
+      const leituras = canais.map((i) => ({ idVeiculo: ids[i], fornecedor: 'sintetico', velocidade: VELOCIDADES[i], observedAt: new Date('2026-12-13T15:03:30Z'),
+        datetimeServidor: null, latenciaFonteS: null, idadeIngestaoS: 90, antiga: false, fornecedoresNoInstante: 1, registrosNoInstante: 1, divergenciaVelocidade: null }))
+      const res: ResultadoSmtr = { fonte: 'smtr', ok: true, erro: null, servico: '483', minutoConsultado: '2026-12-13T15:03:00Z', coletadoEm: '2026-12-13T15:05:00Z',
+        paginas: 1, duracaoMs: 0, provedores: {}, registros: leituras.length, veiculosNaLinha: leituras.length, rejeitadas: {}, divergencias: 0, leituras }
+      let tp = 0, fp = 0, fn = 0
+      const erros: number[] = []
+      for (let r = 0; r < 40; r++) {
+        const q = executarQuadroMobilidade(res, `controlado:${k}:${r}`)
+        tp += q.metricas.tp; fp += q.metricas.fp; fn += q.metricas.fn
+        for (const c of q.canais) if (c.erroProtocolo != null) erros.push(c.erroProtocolo)
+        // Ausente nunca vira valor: canal vazio sem reconstrução.
+        for (const c of q.canais) if (c.estado === 'ausente') expect(c.velocidadeReconstruida).toBeNull()
+      }
+      tabela.push({ canaisOcupados: Number(k), quadros: 40, tp, fp, fn, recall: tp / (tp + fn), precisao: tp / (tp + fp),
+        maeKmh: erros.reduce((a, b) => a + b, 0) / erros.length, maxKmh: Math.max(...erros) })
+    }
+    console.log('EVIDENCIA_DT02_OCUPACAO ' + JSON.stringify({ natureza: 'vetores sintéticos determinísticos + canal emulado AWGN 20 dB', tabela }))
+    for (const l of tabela) {
+      expect(l.recall).toBeGreaterThanOrEqual(0.99)
+      expect(l.precisao).toBeGreaterThanOrEqual(0.99)
+    }
+  }, 60_000)
+})
+
 describe('derivação analítica do erro (vetor sintético: 12 tons de amplitude 0,55)', () => {
   it('σ da amplitude recuperada ≈ √(P/SNR)·√(2/N) ≈ 0,0087; MAE ≈ 0,77 km/h', () => {
     // Escala 1 (amplitude original): P = 12·0,55²/2 = 1,815; σ_ruído = √(P/100) = 0,1347.
