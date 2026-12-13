@@ -32,6 +32,12 @@ A qualificação foi sequencial. Cada candidata foi investigada somente depois d
 a anterior não passar o gate. Não foram usadas previsões, reanálises ou campos
 interpolados como substitutos de observações físicas.
 
+A ordem CEMADEN, INMET, NOAA MADIS e NOAA ISD é a ordem específica aprovada
+para a NAUTAM-DT-04B. Ela substitui, somente nesta investigação, a fila genérica
+anterior registrada no backlog do Nautam Live. PNBOIA e SPTrans não foram
+avaliadas, porque não pertencem à sequência desta entrega. A especificação
+histórica não foi alterada silenciosamente.
+
 Para cada fonte foram buscados:
 
 - endpoint e resposta HTTP real;
@@ -479,7 +485,19 @@ registrada no relatório anterior.
 - **SMTR:** workflow, qualificador, testes e documentação não alterados.
 - **Produção:** nenhuma mudança.
 
-## 14. Fontes oficiais consultadas
+## 14. Idioma e workflow documental
+
+M04 exige especificamente o documento
+`docs/pt/nautam-live-clima-fontes.md`. Por isso, esta entrega não cria uma versão
+inglesa fora do escopo aprovado.
+
+O workflow `Documentation Validation` está desativado manualmente no GitHub. Seu
+job de paridade já encontraria 3 arquivos em `docs/en` e 5 em `docs/pt` antes
+desta PR; o novo documento leva a contagem portuguesa a 6. Reativar esse job
+exige uma decisão separada: traduzir o backlog documental acumulado ou revisar a
+política de paridade. Esta PR não relaxa o workflow nem altera sua configuração.
+
+## 15. Fontes oficiais consultadas
 
 ### CEMADEN
 
