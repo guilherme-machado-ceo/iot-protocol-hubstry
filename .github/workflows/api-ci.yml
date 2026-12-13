@@ -11,6 +11,7 @@ on:
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
       - 'deploy/aws/**'
+      - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
   pull_request:
     branches: [ main ]
@@ -22,6 +23,7 @@ on:
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
       - 'deploy/aws/**'
+      - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
 
 permissions:
@@ -83,6 +85,10 @@ jobs:
       - name: Script de qualificação SMTR compila (sem rede)
         working-directory: .
         run: python3 -m py_compile deploy/live/qualificar_smtr.py server/tests/fixtures/smtr/capturar_fixture.py
+
+      - name: Protocolo temporal da qualificação SMTR (dados sintéticos, sem rede)
+        working-directory: .
+        run: python3 -I -m unittest discover -s deploy/live/testes -v
 
       - name: Testes do script de snapshot por risco (aws simulado)
         working-directory: .

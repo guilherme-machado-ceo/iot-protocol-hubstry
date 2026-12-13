@@ -1,15 +1,22 @@
 name: Qualificação SMTR (só leitura)
 
-# NAUTAM-DT-02 — qualificação longitudinal da fonte de mobilidade.
+# NAUTAM-DT-02/DT-03 — qualificação longitudinal da fonte de mobilidade.
 # Só lê a API pública da SMTR (sem chave). Sem deploy, sem AWS, sem GCP, sem segredos.
-# Cada execução grava um resumo agregado e minimizado (sem coordenadas) como artefato.
+# Cada execução que coleta grava um resumo agregado e minimizado (sem coordenadas) como artefato.
 #
-# O CRON ESTÁ DESLIGADO. A ativação exige GO humano específico: descomente o bloco
-# "schedule" abaixo num PR próprio. Limitações conhecidas do GitHub Actions:
+# CRON ATIVO (NAUTAM-DT-03), com limite temporal explícito:
+#   - T0 vem da variável de repositório QUALIFICACAO_SMTR_T0 (hora cheia UTC, ex.: 2026-12-14T00:00:00Z),
+#     definida pelo fundador depois da primeira execução agendada. Não é segredo.
+#   - Sem T0, antes de T0 ou a partir de T0+168h, a execução agendada termina SEM coletar e sem artefato.
+#   - Seleção = [T0, T0+72h); validação = [T0+72h, T0+168h).
+#   - Execução manual (workflow_dispatch) coleta, mas fica fora da amostra agendada.
+#   - O workflow não tem permissão de escrita e não altera a si próprio.
+#   - Desativação definitiva: ver docs/pt/nautam-live-mobilidade.md, seção 8.
+# Limitações conhecidas do GitHub Actions:
 #   - execuções agendadas podem atrasar e, em horários de pico, ser descartadas;
 #   - em repositório público, workflows agendados são desativados após 60 dias sem atividade;
-#   - a frequência nominal não é a efetiva: o subcomando "validar" mede previstas,
-#     realizadas, atrasadas e ausentes a partir dos próprios artefatos.
+#   - a frequência nominal não é a efetiva: "selecionar" e "validar" medem slots cobertos,
+#     ausentes, atrasados e indisponíveis a partir dos próprios artefatos.
 on:
   workflow_dispatch:
     inputs:
@@ -17,8 +24,8 @@ on:
         description: 'Linha (serviço) consultada'
         type: string
         default: '483'
-  # schedule:
-  #   - cron: '7,22,37,52 * * * *'   # a cada 15 min, fora dos minutos cheios (menos fila)
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # nominal de 15 min, fora dos minutos cheios (menos fila)
 
 permissions:
   contents: read
@@ -32,6 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Registrar início (UTC, antes de qualquer coleta)
+        id: inicio
+        run: echo "inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
           sparse-checkout: deploy/live
@@ -41,19 +52,47 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Decidir slot e janela (coleta só em [T0, T0+168h) ou manual)
+        id: janela
+        env:
+          EVENTO: ${{ github.event_name }}
+          INICIO: ${{ steps.inicio.outputs.inicio }}
+          T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
+        run: |
+          python3 -I deploy/live/qualificar_smtr.py janela --evento "$EVENTO" --inicio "$INICIO" --t0 "$T0" > decisao.txt
+          cat decisao.txt >> "$GITHUB_OUTPUT"
+          cat decisao.txt
+          { echo '### Decisão'; echo '```'; cat decisao.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^coletar=false' decisao.txt; then
+            echo "::notice::Sem coleta: $(grep '^motivo=' decisao.txt | cut -d= -f2)"
+          fi
+
       - name: Coletar um minuto fechado da linha (resumo sem coordenadas)
+        if: steps.janela.outputs.coletar == 'true'
         env:
           SERVICO: ${{ inputs.servico || '483' }}
         run: |
           mkdir -p evidencias
           python3 -I deploy/live/qualificar_smtr.py coletar --servico "$SERVICO" --saida evidencias --minutos 1
-          # Registro da execução, para medir atraso e ausência contra o cron nominal.
-          jq -n --arg evento "${{ github.event_name }}" --arg cron "${{ github.event.schedule }}" \
-                --arg run "${{ github.run_id }}" --arg tentativa "${{ github.run_attempt }}" \
-                --arg inicio "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-                '{evento: $evento, cron: $cron, runId: $run, tentativa: $tentativa, inicio: $inicio}' > evidencias/execucao.json
+
+      - name: Registrar execução (slot nominal, início, coleta, término)
+        if: ${{ !cancelled() && steps.janela.outputs.coletar == 'true' }}
+        env:
+          EVENTO: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          RUN_ID: ${{ github.run_id }}
+          TENTATIVA: ${{ github.run_attempt }}
+          INICIO: ${{ steps.inicio.outputs.inicio }}
+          T0: ${{ steps.janela.outputs.t0 }}
+          JANELA: ${{ steps.janela.outputs.janela }}
+          SLOT: ${{ steps.janela.outputs.slot }}
+        run: |
+          mkdir -p evidencias
+          python3 -I deploy/live/qualificar_smtr.py registrar --saida evidencias --evento "$EVENTO" --cron "$CRON" \
+            --run-id "$RUN_ID" --tentativa "$TENTATIVA" --inicio "$INICIO" --t0 "$T0" --janela "$JANELA" --slot "$SLOT"
 
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.janela.outputs.coletar == 'true' }}
         with:
           name: qualificacao-smtr-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidencias/
