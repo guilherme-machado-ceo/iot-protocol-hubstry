@@ -74,44 +74,51 @@ def coletar_minuto(servico, minuto):
     return registros, {'paginas': paginas, 'latenciasS': latencias, 'http': status, 'provedores': provedores}
 
 
+def checar(r, servico, coletado_em):
+    """Devolve (motivo, None) se o registro é rejeitado, ou (None, leitura). Mesma ordem do adaptador TypeScript."""
+    try:
+        vid, dt = str(r['id_veiculo']), ler(r['datetime'])
+        srv = ler(r['datetime_servidor']) if r.get('datetime_servidor') else None
+        lat, lon, vel = float(r['latitude']), float(r['longitude']), r.get('velocidade')
+    except (KeyError, TypeError, ValueError):
+        return 'esquema', None
+    tol = timedelta(seconds=FUTURO_TOLERANCIA_S)
+    regras = (
+        ('outra_linha', r.get('servico') != servico),
+        ('futuro', (srv is not None and dt > srv + tol) or dt > coletado_em + tol),
+        ('fora_do_municipio', not (BBOX_RIO[0] <= lat <= BBOX_RIO[1] and BBOX_RIO[2] <= lon <= BBOX_RIO[3])),
+        ('velocidade_invalida', vel is None or not math.isfinite(float(vel)) or float(vel) < 0),
+    )
+    for motivo, falhou in regras:
+        if falhou:
+            return motivo, None
+    return None, {'vid': vid, 'dt': dt, 'srv': srv, 'fornecedor': str(r.get('fornecedor') or '')}
+
+
+def preferivel(nova, atual):
+    """Mais recente vence; empate: fornecedor em ordem alfabética."""
+    if atual is None or nova['dt'] > atual['dt']:
+        return True
+    return nova['dt'] == atual['dt'] and nova['fornecedor'] < atual['fornecedor']
+
+
+def resumo_veiculo(m, coletado_em):
+    idade = (coletado_em - m['dt']).total_seconds()
+    latencia = None if m['srv'] is None else round((m['srv'] - m['dt']).total_seconds(), 1)
+    return {'latenciaFonteS': latencia, 'idadeIngestaoS': round(idade, 1), 'antigo': idade > IDADE_MAXIMA_S, 'fornecedor': m['fornecedor']}
+
+
 def resumir(registros, servico, minuto, coletado_em):
-    """Agrega por veículo, sem coordenadas. Mesmas regras do adaptador TypeScript."""
+    """Agrega por veículo, sem coordenadas."""
     motivos = collections.Counter()
     melhor = {}
     for r in registros:
-        try:
-            vid, dt = str(r['id_veiculo']), ler(r['datetime'])
-            srv = ler(r['datetime_servidor']) if r.get('datetime_servidor') else None
-            lat, lon, vel = float(r['latitude']), float(r['longitude']), r.get('velocidade')
-        except (KeyError, TypeError, ValueError):
-            motivos['esquema'] += 1
-            continue
-        if r.get('servico') != servico:
-            motivos['outra_linha'] += 1
-            continue
-        if (srv and dt > srv + timedelta(seconds=FUTURO_TOLERANCIA_S)) or dt > coletado_em + timedelta(seconds=FUTURO_TOLERANCIA_S):
-            motivos['futuro'] += 1
-            continue
-        if not (BBOX_RIO[0] <= lat <= BBOX_RIO[1] and BBOX_RIO[2] <= lon <= BBOX_RIO[3]):
-            motivos['fora_do_municipio'] += 1
-            continue
-        if vel is None or not math.isfinite(float(vel)) or float(vel) < 0:
-            motivos['velocidade_invalida'] += 1
-            continue
-        chave = (dt, str(r.get('fornecedor') or ''))
-        atual = melhor.get(vid)
-        # Mais recente vence; empate: fornecedor em ordem alfabética.
-        if atual is None or dt > atual['dt'] or (dt == atual['dt'] and chave[1] < atual['fornecedor']):
-            melhor[vid] = {'dt': dt, 'fornecedor': chave[1], 'srv': srv, 'vel': float(vel)}
-    veiculos = {}
-    for vid, m in sorted(melhor.items()):
-        idade = (coletado_em - m['dt']).total_seconds()
-        veiculos[vid] = {
-            'latenciaFonteS': None if m['srv'] is None else round((m['srv'] - m['dt']).total_seconds(), 1),
-            'idadeIngestaoS': round(idade, 1),
-            'antigo': idade > IDADE_MAXIMA_S,
-            'fornecedor': m['fornecedor'],
-        }
+        motivo, leitura = checar(r, servico, coletado_em)
+        if motivo:
+            motivos[motivo] += 1
+        elif preferivel(leitura, melhor.get(leitura['vid'])):
+            melhor[leitura['vid']] = leitura
+    veiculos = {vid: resumo_veiculo(m, coletado_em) for vid, m in sorted(melhor.items())}
     return {'minutoConsultado': iso(minuto), 'coletadoEm': iso(coletado_em), 'servico': servico,
             'registros': len(registros), 'rejeitados': dict(motivos), 'veiculos': veiculos}
 
@@ -152,7 +159,7 @@ def cmd_selecionar(a):
     cols = [c for c in carregar(a.entrada, a.inicio, a.fim) if 'erro' not in c]
     if not cols:
         sys.exit('nenhuma coleta válida na janela de seleção')
-    pres = collections.Counter(v for c in cols for v, x in c['veiculos'].items() if not x['antigo'])
+    pres = collections.Counter(v for c in cols for v in c['veiculos'] if atual(c, v))
     # Regra v0: mais minutos com observação atual; empate por id crescente. Canais em ordem de id.
     escolhidos = sorted(sorted(pres, key=lambda v: (-pres[v], v))[:a.n])
     print(json.dumps({'janelaSelecao': [a.inicio, a.fim], 'coletas': len(cols), 'veiculosVistos': len(pres),
@@ -160,39 +167,47 @@ def cmd_selecionar(a):
                       'mapa': escolhidos, 'presenca': {v: pres[v] for v in escolhidos}}, ensure_ascii=False, indent=1))
 
 
+def quantil(xs, p):
+    return sorted(xs)[min(len(xs) - 1, int(p * len(xs)))] if xs else None
+
+
+def execucoes(todas, inicio, fim, cron_min):
+    """Execuções previstas pelo cron nominal contra realizadas, atrasadas e ausentes."""
+    passo = timedelta(minutes=cron_min)
+    previstas, t = [], ler(inicio)
+    while t < ler(fim):
+        previstas.append(t)
+        t += passo
+    realizadas = [ler(c['coletadoEm']) for c in todas]
+    atrasos, ausentes = [], 0
+    for p in previstas:
+        cand = [r for r in realizadas if p <= r < p + passo]
+        if cand:
+            atrasos.append((min(cand) - p).total_seconds())
+        else:
+            ausentes += 1
+    return {'previstas': len(previstas), 'realizadas': len(todas), 'comErroDaFonte': sum(1 for c in todas if 'erro' in c),
+            'ausentes': ausentes, 'atrasoMedianoS': statistics.median(atrasos) if atrasos else None, 'atrasoP95S': quantil(atrasos, 0.95)}
+
+
+def atual(c, v):
+    return v in c['veiculos'] and not c['veiculos'][v]['antigo']
+
+
 def cmd_validar(a):
     todas = carregar(a.entrada, a.inicio, a.fim)
     cols = [c for c in todas if 'erro' not in c]
     mapa = a.mapa.split(',')
-    # Execuções previstas pelo cron nominal versus realizadas, atrasadas e ausentes.
-    ini, fi = ler(a.inicio), ler(a.fim)
-    previstas = []
-    t = ini
-    while t < fi:
-        previstas.append(t)
-        t += timedelta(minutes=a.cron_min)
-    realizadas = [ler(c['coletadoEm']) for c in todas]
-    atrasos, ausentes = [], 0
-    for p in previstas:
-        cand = [r for r in realizadas if p <= r < p + timedelta(minutes=a.cron_min)]
-        if not cand:
-            ausentes += 1
-        else:
-            atrasos.append((min(cand) - p).total_seconds())
-    presentes_por_coleta = [sum(1 for v in mapa if v in c['veiculos'] and not c['veiculos'][v]['antigo']) for c in cols]
+    presentes = [sum(1 for v in mapa if atual(c, v)) for c in cols]
     idades = [x['idadeIngestaoS'] for c in cols for v, x in c['veiculos'].items() if v in mapa]
     lat = [x['latenciaFonteS'] for c in cols for x in c['veiculos'].values() if x['latenciaFonteS'] is not None]
-    q = lambda xs, p: sorted(xs)[min(len(xs) - 1, int(p * len(xs)))] if xs else None
     print(json.dumps({
         'janelaValidacao': [a.inicio, a.fim], 'mapa': mapa,
-        'execucoes': {'previstas': len(previstas), 'realizadas': len(todas), 'comErroDaFonte': len(todas) - len(cols),
-                      'ausentes': ausentes, 'atrasoMedianoS': statistics.median(atrasos) if atrasos else None,
-                      'atrasoP95S': q(atrasos, 0.95)},
-        'canaisPresentes': {'mediana': statistics.median(presentes_por_coleta) if presentes_por_coleta else None,
-                            'min': min(presentes_por_coleta, default=None), 'de': len(mapa)},
-        'presencaPorVeiculo': {v: sum(1 for c in cols if v in c['veiculos'] and not c['veiculos'][v]['antigo']) for v in mapa},
-        'idadeIngestaoS': {'p50': q(idades, 0.5), 'p95': q(idades, 0.95)},
-        'latenciaFonteS': {'p50': q(lat, 0.5), 'p95': q(lat, 0.95)},
+        'execucoes': execucoes(todas, a.inicio, a.fim, a.cron_min),
+        'canaisPresentes': {'mediana': statistics.median(presentes) if presentes else None, 'min': min(presentes, default=None), 'de': len(mapa)},
+        'presencaPorVeiculo': {v: sum(1 for c in cols if atual(c, v)) for v in mapa},
+        'idadeIngestaoS': {'p50': quantil(idades, 0.5), 'p95': quantil(idades, 0.95)},
+        'latenciaFonteS': {'p50': quantil(lat, 0.5), 'p95': quantil(lat, 0.95)},
     }, ensure_ascii=False, indent=1))
 
 

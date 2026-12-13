@@ -78,49 +78,89 @@ const instante = (s: string | null) => {
   const d = new Date(s)
   return Number.isNaN(d.getTime()) ? undefined : d
 }
+const ordemTexto = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+type Valido = { r: z.infer<typeof Registro>; dt: Date; srv: Date | null; v: number }
+type Checagem = { ok: true; valido: Valido } | { ok: false; motivo: MotivoRejeicao }
+
+const dentroDoMunicipio = (lat: number, lon: number) =>
+  lat >= BBOX_RIO.latMin && lat <= BBOX_RIO.latMax && lon >= BBOX_RIO.lonMin && lon <= BBOX_RIO.lonMax
+
+function ehFuturo(dt: Date, srv: Date | null, coletadoEm: Date): boolean {
+  const limite = Math.min(srv ? srv.getTime() : Infinity, coletadoEm.getTime()) + SMTR_FUTURO_TOLERANCIA_S * 1000
+  return dt.getTime() > limite
+}
+
+// Uma regra por linha, na ordem documentada; devolve o primeiro motivo de rejeição.
+export function checarRegistro(bruto: unknown, servico: string, coletadoEm: Date): Checagem {
+  const p = Registro.safeParse(bruto)
+  if (!p.success) return { ok: false, motivo: 'esquema' }
+  const r = p.data
+  if (r.servico !== servico) return { ok: false, motivo: 'outra_linha' }
+  const dt = instante(r.datetime), srv = instante(r.datetime_servidor)
+  if (!dt || srv === undefined) return { ok: false, motivo: 'instante_invalido' }
+  if (ehFuturo(dt, srv, coletadoEm)) return { ok: false, motivo: 'futuro' }
+  if (!dentroDoMunicipio(r.latitude, r.longitude)) return { ok: false, motivo: 'fora_do_municipio' }
+  const v = r.velocidade
+  if (v == null || !Number.isFinite(v) || v < 0) return { ok: false, motivo: 'velocidade_invalida' }
+  return { ok: true, valido: { r, dt, srv, v } }
+}
+
+// Deduplicação de um veículo: instante mais recente; empate, fornecedor em ordem alfabética.
+function escolherLeitura(id: string, lista: Valido[], coletadoEm: Date): LeituraSmtr {
+  const t = Math.max(...lista.map((x) => x.dt.getTime()))
+  const noInstante = lista.filter((x) => x.dt.getTime() === t).sort((a, b) => ordemTexto(a.r.fornecedor, b.r.fornecedor))
+  const e = noInstante[0]
+  const forn = new Set(noInstante.map((x) => x.r.fornecedor)).size
+  const vs = noInstante.map((x) => x.v)
+  const idade = (coletadoEm.getTime() - t) / 1000
+  return {
+    idVeiculo: id, fornecedor: e.r.fornecedor, velocidade: e.v, observedAt: e.dt, datetimeServidor: e.srv,
+    latenciaFonteS: e.srv ? (e.srv.getTime() - t) / 1000 : null, idadeIngestaoS: idade, antiga: idade > SMTR_IDADE_MAXIMA_S,
+    fornecedoresNoInstante: forn, divergenciaVelocidade: forn > 1 ? Math.max(...vs) - Math.min(...vs) : null,
+  }
+}
 
 // Processamento puro (testável com fixtures reais): valida, filtra e deduplica.
 export function processarRegistros(brutos: unknown[], servico: string, coletadoEm: Date) {
   const rejeitadas: Partial<Record<MotivoRejeicao, number>> = {}
-  const rejeitar = (m: MotivoRejeicao) => { rejeitadas[m] = (rejeitadas[m] ?? 0) + 1 }
-  const porVeiculo = new Map<string, { r: z.infer<typeof Registro>; dt: Date; srv: Date | null; v: number }[]>()
-
+  const porVeiculo = new Map<string, Valido[]>()
   for (const bruto of brutos) {
-    const p = Registro.safeParse(bruto)
-    if (!p.success) { rejeitar('esquema'); continue }
-    const r = p.data
-    if (r.servico !== servico) { rejeitar('outra_linha'); continue }
-    const dt = instante(r.datetime), srv = instante(r.datetime_servidor)
-    if (!dt || srv === undefined) { rejeitar('instante_invalido'); continue }
-    const tol = SMTR_FUTURO_TOLERANCIA_S * 1000
-    if ((srv && dt.getTime() > srv.getTime() + tol) || dt.getTime() > coletadoEm.getTime() + tol) { rejeitar('futuro'); continue }
-    const { latitude: lat, longitude: lon } = r
-    if (!(lat >= BBOX_RIO.latMin && lat <= BBOX_RIO.latMax && lon >= BBOX_RIO.lonMin && lon <= BBOX_RIO.lonMax)) { rejeitar('fora_do_municipio'); continue }
-    if (r.velocidade == null || !Number.isFinite(r.velocidade) || r.velocidade < 0) { rejeitar('velocidade_invalida'); continue }
-    const lista = porVeiculo.get(r.id_veiculo) ?? []
-    lista.push({ r, dt, srv, v: r.velocidade })
-    porVeiculo.set(r.id_veiculo, lista)
+    const c = checarRegistro(bruto, servico, coletadoEm)
+    if (!c.ok) { rejeitadas[c.motivo] = (rejeitadas[c.motivo] ?? 0) + 1; continue }
+    const id = c.valido.r.id_veiculo
+    porVeiculo.set(id, [...(porVeiculo.get(id) ?? []), c.valido])
   }
-
-  let divergencias = 0
-  const leituras: LeituraSmtr[] = []
-  for (const [id, lista] of [...porVeiculo.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    const t = Math.max(...lista.map((x) => x.dt.getTime()))
-    const noInstante = lista.filter((x) => x.dt.getTime() === t).sort((a, b) => (a.r.fornecedor < b.r.fornecedor ? -1 : a.r.fornecedor > b.r.fornecedor ? 1 : 0))
-    const escolhido = noInstante[0]
-    const vs = noInstante.map((x) => x.v)
-    const forn = new Set(noInstante.map((x) => x.r.fornecedor)).size
-    const div = forn > 1 ? Math.max(...vs) - Math.min(...vs) : null
-    if (div != null && div > 0) divergencias++
-    const idade = (coletadoEm.getTime() - t) / 1000
-    leituras.push({
-      idVeiculo: id, fornecedor: escolhido.r.fornecedor, velocidade: escolhido.v, observedAt: escolhido.dt,
-      datetimeServidor: escolhido.srv, latenciaFonteS: escolhido.srv ? (escolhido.srv.getTime() - t) / 1000 : null,
-      idadeIngestaoS: idade, antiga: idade > SMTR_IDADE_MAXIMA_S, fornecedoresNoInstante: forn, divergenciaVelocidade: div,
-    })
-  }
+  const leituras = [...porVeiculo.keys()].sort(ordemTexto).map((id) => escolherLeitura(id, porVeiculo.get(id)!, coletadoEm))
+  const divergencias = leituras.filter((l) => (l.divergenciaVelocidade ?? 0) > 0).length
   return { leituras, rejeitadas, divergencias }
 }
+
+// Lê todas as páginas do minuto, com um único timeout para a coleta inteira.
+async function buscarPaginas(f: Fetch, servico: string, minuto: Date) {
+  const sinal = AbortSignal.timeout(SMTR_TIMEOUT_MS)
+  const brutos: unknown[] = []
+  let provedores: Record<string, string> = {}
+  let paginas = 0
+  let cursor: string | null | undefined
+  do {
+    const q = new URLSearchParams({ sistema: MAPA_MOBILIDADE.sistema, servico, minuto_utc: minuto.toISOString().replace('.000Z', 'Z'), limit: '5000' })
+    if (cursor) q.set('cursor', cursor)
+    const r = await f(`${SMTR_BASE}?${q}`, { headers: { Accept: 'application/json', 'User-Agent': 'nautam-live/1.0 (Hubstry)' }, signal: sinal, redirect: 'error' })
+    if (!r.ok) throw Object.assign(new Error(`SMTR: HTTP ${r.status}`), { paginas })
+    const env = Envelope.parse(await r.json())
+    paginas++
+    brutos.push(...env.data)
+    provedores = env.providers_status ?? provedores
+    cursor = env.next_cursor
+  } while (cursor && paginas < SMTR_MAX_PAGINAS)
+  if (cursor) throw Object.assign(new Error(`SMTR: mais de ${SMTR_MAX_PAGINAS} páginas`), { paginas })
+  return { brutos, provedores, paginas }
+}
+
+// Mensagem curta, sem corpo da resposta (que traria coordenadas).
+const mensagemDeErro = (err: unknown) =>
+  err instanceof z.ZodError ? 'SMTR: envelope fora do esquema' : (err instanceof Error ? err.message : String(err)).slice(0, 200)
 
 export async function coletarSMTR(f: Fetch = fetch, agora = new Date(), servico = MAPA_MOBILIDADE.servico): Promise<ResultadoSmtr> {
   const minuto = minutoConsultado(agora)
@@ -130,29 +170,15 @@ export async function coletarSMTR(f: Fetch = fetch, agora = new Date(), servico 
     paginas: 0, duracaoMs: 0, provedores: {}, registros: 0, veiculosNaLinha: 0, rejeitadas: {}, divergencias: 0, leituras: [],
   }
   try {
-    const sinal = AbortSignal.timeout(SMTR_TIMEOUT_MS)
-    const brutos: unknown[] = []
-    let cursor: string | null | undefined
-    do {
-      const q = new URLSearchParams({ sistema: MAPA_MOBILIDADE.sistema, servico, minuto_utc: minuto.toISOString().replace('.000Z', 'Z'), limit: '5000' })
-      if (cursor) q.set('cursor', cursor)
-      const r = await f(`${SMTR_BASE}?${q}`, { headers: { Accept: 'application/json', 'User-Agent': 'nautam-live/1.0 (Hubstry)' }, signal: sinal, redirect: 'error' })
-      if (!r.ok) throw new Error(`SMTR: HTTP ${r.status}`)
-      const env = Envelope.parse(await r.json())
-      out.paginas++
-      brutos.push(...env.data)
-      out.provedores = env.providers_status ?? out.provedores
-      cursor = env.next_cursor
-    } while (cursor && out.paginas < SMTR_MAX_PAGINAS)
-    if (cursor) throw new Error(`SMTR: mais de ${SMTR_MAX_PAGINAS} páginas`)
+    const { brutos, provedores, paginas } = await buscarPaginas(f, servico, minuto)
     // A idade na ingestão usa o instante real da coleta, não o minuto consultado.
     const coletadoEm = new Date(agora.getTime() + (Date.now() - t0))
-    out.coletadoEm = coletadoEm.toISOString()
     const p = processarRegistros(brutos, servico, coletadoEm)
-    Object.assign(out, { ok: true, registros: brutos.length, veiculosNaLinha: p.leituras.length, rejeitadas: p.rejeitadas, divergencias: p.divergencias, leituras: p.leituras })
+    Object.assign(out, { ok: true, paginas, provedores, coletadoEm: coletadoEm.toISOString(), registros: brutos.length,
+      veiculosNaLinha: p.leituras.length, rejeitadas: p.rejeitadas, divergencias: p.divergencias, leituras: p.leituras })
   } catch (err) {
-    // Mensagem curta, sem corpo da resposta (que traria coordenadas).
-    out.erro = err instanceof z.ZodError ? 'SMTR: envelope fora do esquema' : (err instanceof Error ? err.message : String(err)).slice(0, 200)
+    out.erro = mensagemDeErro(err)
+    out.paginas = (err as { paginas?: number }).paginas ?? out.paginas
   }
   out.duracaoMs = Date.now() - t0
   return out

@@ -11,7 +11,9 @@ import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../db'
 import { CHAVES_SERIES } from '../live/protocolo'
-import { IDADE_MAXIMA_H, idadeHoras, SMTR_IDADE_MAXIMA_S } from '../live/config'
+import { IDADE_MAXIMA_H, idadeHoras } from '../live/config'
+import { mobilidadePublica } from './live-mobilidade'
+export { mobilidadePublica }
 
 export const DECLARACAO = 'simulação de sinal com dados reais; energia e interferência em campo não medidas'
 export const MINUTOS_DESATUALIZADO = 15
@@ -71,43 +73,6 @@ async function serie(chave: string, janela: string): Promise<Ponto[]> {
         WHERE provider = ${s.provider} AND "stationRef" = ${s.stationRef} AND parameter = ${s.parameter} AND "observedAt" >= ${desde}
         GROUP BY 1 ORDER BY 1 LIMIT ${MAX_PONTOS}`
   return linhas.map((l) => ({ t: new Date(l.t), v: Number(l.v) }))
-}
-
-// Seção experimental de mobilidade: lista branca de campos do quadro mais recente.
-// Nunca expõe coordenadas (o quadro não as guarda) nem o corpo bruto da fonte.
-type QuadroMob = {
-  declaracao: string; mapa: { versao: string; status: string; servico: string; veiculos: string[] }
-  unidade: { unidade: string; status: string }; faixa?: Record<string, unknown>
-  fonte: Record<string, unknown>; quadro: Record<string, unknown> | null
-  canais: Record<string, unknown>[]; metricas: Record<string, unknown> | null; mqttBaseline?: Record<string, unknown>
-}
-const CAMPOS_CANAL = ['canal', 'razao', 'idVeiculo', 'estado', 'velocidadeObservada', 'observedAt', 'datetimeServidor', 'fornecedor',
-  'latenciaFonteS', 'idadeIngestaoS', 'amplitudeEnviada', 'amplitudeRecebida', 'presente', 'velocidadeReconstruida', 'erroProtocolo', 'erroTotal', 'saturado'] as const
-const CAMPOS_FONTE = ['ok', 'erro', 'minutoConsultado', 'coletadoEm', 'registros', 'veiculosNaLinha', 'rejeitadas', 'divergencias',
-  'licenseName', 'licenseUrl', 'attribution', 'sourceUrl'] as const
-const escolher = <K extends string>(o: Record<string, unknown>, ks: readonly K[]) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]))
-
-export function mobilidadePublica(run: { slotUtc: Date; mobilityFrame?: unknown } | null, agora = new Date()) {
-  const q = run?.mobilityFrame as QuadroMob | null | undefined
-  if (!run || !q || typeof q !== 'object') return null
-  const idadeQuadroMin = (agora.getTime() - run.slotUtc.getTime()) / 60_000
-  return {
-    declaracao: q.declaracao,
-    slotUtc: run.slotUtc,
-    desatualizado: idadeQuadroMin > MINUTOS_DESATUALIZADO,
-    limiteIdadeObservacaoS: SMTR_IDADE_MAXIMA_S,
-    mapa: q.mapa, unidade: q.unidade, faixa: q.faixa ?? null,
-    fonte: escolher(q.fonte ?? {}, CAMPOS_FONTE),
-    quadro: q.quadro && escolher(q.quadro, ['perfil', 'f0', 'sampleRate', 'n', 'pcmBits', 'semente', 'snrSolicitadoDb', 'snrMedidoDb', 'picoDbfs', 'fatorCristaDb', 'clippingTx', 'clippingRx', 'hashPcmSha256', 'tempoMs'] as const),
-    // Idade na apresentação: calculada agora, a partir do instante do veículo.
-    canais: (q.canais ?? []).map((c) => {
-      const o = escolher(c, CAMPOS_CANAL)
-      const t = typeof c.observedAt === 'string' ? new Date(c.observedAt).getTime() : NaN
-      return { ...o, idadeApresentacaoS: Number.isFinite(t) ? Math.round((agora.getTime() - t) / 1000) : null }
-    }),
-    metricas: q.metricas,
-    mqtt: q.mqttBaseline ?? null,
-  }
 }
 
 async function resumo() {

@@ -36,18 +36,77 @@ export function observacoesMobilidade(res: ResultadoSmtr, mapa: Mapa = MAPA_MOBI
   }))
 }
 
+type Rx = ReturnType<typeof receptorHpm>[number]
+type CanalEntrada = { i: number; id: string; l: LeituraSmtr | null; estado: EstadoCanal; amplitude: number | null; saturado: boolean }
+
+function entradaCanal(id: string, i: number, porId: Map<string, LeituraSmtr>): CanalEntrada {
+  const l = porId.get(id) ?? null
+  const estado: EstadoCanal = !l ? 'ausente' : l.antiga ? 'antigo' : 'observado'
+  const n = l && estado === 'observado' ? normalizar(l.velocidade, 'velocidade', UNIDADE_VELOCIDADE.unidade) : null
+  return { i, id, l, estado, amplitude: n?.amplitude ?? null, saturado: n?.clipped ?? false }
+}
+
+// Campos da observação (nulos se o veículo não foi visto).
+function camposObservacao(l: LeituraSmtr | null) {
+  if (!l) {
+    return { velocidadeObservada: null, observedAt: null, datetimeServidor: null, fornecedor: null, fornecedoresNoInstante: null,
+      divergenciaVelocidade: null, latenciaFonteS: null, idadeIngestaoS: null }
+  }
+  return { velocidadeObservada: l.velocidade, observedAt: l.observedAt.toISOString(), datetimeServidor: l.datetimeServidor?.toISOString() ?? null,
+    fornecedor: l.fornecedor, fornecedoresNoInstante: l.fornecedoresNoInstante, divergenciaVelocidade: l.divergenciaVelocidade,
+    latenciaFonteS: l.latenciaFonteS, idadeIngestaoS: Math.round(l.idadeIngestaoS * 10) / 10 }
+}
+
+// Erro do protocolo: contra o valor representável (já limitado à faixa).
+// Erro total: contra o valor observado; difere só quando há saturação.
+function errosReconstrucao(c: CanalEntrada, r: Rx) {
+  if (c.amplitude == null || !r.presente || !c.l) return { velocidadeReconstruida: null, erroProtocolo: null, erroTotal: null }
+  const { min, max } = FAIXAS.velocidade
+  const v = desnormalizar(r.amplitude, 'velocidade')
+  return { velocidadeReconstruida: v, erroProtocolo: Math.abs(v - Math.min(max, Math.max(min, c.l.velocidade))), erroTotal: Math.abs(v - c.l.velocidade) }
+}
+
+function linhaCanal(c: CanalEntrada, r: Rx) {
+  return {
+    canal: CANAIS[c.i].id, razao: CANAIS[c.i].ratio, idVeiculo: c.id, estado: c.estado,
+    ...camposObservacao(c.l),
+    amplitudeEnviada: c.amplitude, amplitudeRecebida: r.amplitude, presente: r.presente,
+    ...errosReconstrucao(c, r),
+    saturado: c.saturado,
+  }
+}
+type Linha = ReturnType<typeof linhaCanal>
+
+const media = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
+const conte = (linhas: Linha[], estado: EstadoCanal) => linhas.filter((x) => x.estado === estado).length
+
+function metricasQuadro(linhas: Linha[], conta: ReturnType<typeof contar>, cego: ReturnType<typeof decodificadorCego>) {
+  const comErro = linhas.filter((x) => x.erroProtocolo != null && x.amplitudeEnviada != null)
+  const erros = comErro.map((x) => x.erroProtocolo as number)
+  return {
+    canaisNoMapa: linhas.length, observados: conte(linhas, 'observado'), antigos: conte(linhas, 'antigo'), ausentes: conte(linhas, 'ausente'),
+    saturados: linhas.filter((x) => x.saturado).length,
+    ...conta, recall: taxa(conta.tp, conta.fn), precisao: taxa(conta.tp, conta.fp),
+    maeAmplitude: media(comErro.map((x) => Math.abs(x.amplitudeRecebida - (x.amplitudeEnviada as number)))),
+    maeVelocidade: media(erros),
+    maxErroVelocidade: erros.length ? Math.max(...erros) : null,
+    decodificadorCego: { canaisAchados: cego.achados.filter(Boolean).length, picosTotais: cego.picosTotais, falsos: cego.falsos },
+  }
+}
+
+const descreverMapa = (mapa: Mapa) => ({ versao: mapa.versao, status: mapa.status, servico: mapa.servico, veiculos: [...mapa.veiculos] })
+const atribuicaoFonte = { ...LICENCA_SMTR, sourceUrl: SMTR_FICHA }
+
+function hashPcm(pcm: Int16Array): string {
+  return createHash('sha256').update(Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)).digest('hex')
+}
+
 export function executarQuadroMobilidade(res: ResultadoSmtr, slotIso: string, mapa: Mapa = MAPA_MOBILIDADE) {
   if (mapa.veiculos.length > CANAIS.length) throw new Error('mapa de mobilidade com mais veículos que canais')
   const porId = new Map<string, LeituraSmtr>(res.leituras.map((l) => [l.idVeiculo, l]))
-  const faixa = FAIXAS.velocidade
-
-  const canais = mapa.veiculos.map((id, i) => {
-    const l = porId.get(id) ?? null
-    const estado: EstadoCanal = !l ? 'ausente' : l.antiga ? 'antigo' : 'observado'
-    const n = estado === 'observado' ? normalizar(l!.velocidade, 'velocidade', UNIDADE_VELOCIDADE.unidade) : null
-    return { i, id, l, estado, amplitude: n?.amplitude ?? null, saturado: n?.clipped ?? false }
-  })
-  const amplitudes = CANAIS.map((_, i) => canais[i]?.amplitude ?? null)
+  const entradas = mapa.veiculos.map((id, i) => entradaCanal(id, i, porId))
+  // Canais além do mapa ficam vazios e contam como falso positivo se detectados.
+  const amplitudes = CANAIS.map((_, i) => entradas[i]?.amplitude ?? null)
 
   const semente = sementeDe(`mobilidade:${mapa.versao}:${slotIso}`)
   const t0 = performance.now()
@@ -55,69 +114,30 @@ export function executarQuadroMobilidade(res: ResultadoSmtr, slotIso: string, ma
   const rx = receptorHpm(tx.y)
   const cego = decodificadorCego(tx.y)
   const tempoMs = performance.now() - t0
-  const hashPcm = createHash('sha256').update(Buffer.from(tx.pcm.buffer, tx.pcm.byteOffset, tx.pcm.byteLength)).digest('hex')
 
-  // Contagem só sobre os canais do mapa; canais além do mapa ficam vazios e contam como falso positivo se detectados.
-  const conta = contar(amplitudes, rx.map((x) => x.presente))
-  const linhas = canais.map((c) => {
-    const r = rx[c.i]
-    const l = c.l
-    const reconstruida = c.amplitude != null && r.presente ? desnormalizar(r.amplitude, 'velocidade') : null
-    // Erro do protocolo: contra o valor representável (já limitado à faixa).
-    // Erro total: contra o valor observado; difere só quando há saturação.
-    const representavel = l && c.amplitude != null ? Math.min(faixa.max, Math.max(faixa.min, l.velocidade)) : null
-    return {
-      canal: CANAIS[c.i].id, razao: CANAIS[c.i].ratio, idVeiculo: c.id, estado: c.estado,
-      velocidadeObservada: l ? l.velocidade : null,
-      observedAt: l ? l.observedAt.toISOString() : null,
-      datetimeServidor: l?.datetimeServidor ? l.datetimeServidor.toISOString() : null,
-      fornecedor: l ? l.fornecedor : null,
-      fornecedoresNoInstante: l ? l.fornecedoresNoInstante : null,
-      divergenciaVelocidade: l ? l.divergenciaVelocidade : null,
-      latenciaFonteS: l ? l.latenciaFonteS : null,
-      idadeIngestaoS: l ? Math.round(l.idadeIngestaoS * 10) / 10 : null,
-      amplitudeEnviada: c.amplitude, amplitudeRecebida: r.amplitude, presente: r.presente,
-      velocidadeReconstruida: reconstruida,
-      erroProtocolo: reconstruida != null && representavel != null ? Math.abs(reconstruida - representavel) : null,
-      erroTotal: reconstruida != null && l ? Math.abs(reconstruida - l.velocidade) : null,
-      saturado: c.saturado,
-    }
-  })
-  const comErro = linhas.filter((x) => x.erroProtocolo != null)
+  const linhas = entradas.map((c) => linhaCanal(c, rx[c.i]))
   const leiturasMqtt = linhas.filter((x) => x.estado === 'observado').map((x) => ({
-    chave: `smtr:${x.idVeiculo}:velocidade`, valor: x.velocidadeObservada!, unidade: UNIDADE_VELOCIDADE.unidade, instante: x.observedAt!,
+    chave: `smtr:${x.idVeiculo}:velocidade`, valor: x.velocidadeObservada as number, unidade: UNIDADE_VELOCIDADE.unidade, instante: x.observedAt as string,
   }))
 
   return {
     declaracao: DECLARACAO_MOBILIDADE,
-    mapa: { versao: mapa.versao, status: mapa.status, servico: mapa.servico, veiculos: [...mapa.veiculos] },
+    mapa: descreverMapa(mapa),
     unidade: UNIDADE_VELOCIDADE,
-    faixa: { parametro: 'velocidade', ...faixa, normalizacao: 'a = 0,1 + 0,9 × clamp(v/100, 0, 1)' },
+    faixa: { parametro: 'velocidade', ...FAIXAS.velocidade, normalizacao: 'a = 0,1 + 0,9 × clamp(v/100, 0, 1)' },
     fonte: {
       ok: res.ok, erro: res.erro, minutoConsultado: res.minutoConsultado, coletadoEm: res.coletadoEm, duracaoMs: res.duracaoMs,
       paginas: res.paginas, provedores: res.provedores, registros: res.registros, veiculosNaLinha: res.veiculosNaLinha,
-      rejeitadas: res.rejeitadas, divergencias: res.divergencias,
-      ...LICENCA_SMTR, sourceUrl: SMTR_FICHA,
+      rejeitadas: res.rejeitadas, divergencias: res.divergencias, ...atribuicaoFonte,
     },
     quadro: {
       perfil: PERFIL, ...QUADRO, resolucaoHz: DF, binsInteiros: BINS.every((k) => Number.isInteger(k)), pcmBits: 16,
       semente: String(semente), snrSolicitadoDb: SNR_OPERACIONAL_DB, snrMedidoDb: tx.snrMedidoDb,
       picoDbfs: tx.picoDbfs, fatorCristaDb: tx.fatorCristaDb, clippingTx: tx.clippingTx, clippingRx: tx.clippingRx,
-      hashPcmSha256: hashPcm, tempoMs,
+      hashPcmSha256: hashPcm(tx.pcm), tempoMs,
     },
     canais: linhas,
-    metricas: {
-      canaisNoMapa: mapa.veiculos.length,
-      observados: linhas.filter((x) => x.estado === 'observado').length,
-      antigos: linhas.filter((x) => x.estado === 'antigo').length,
-      ausentes: linhas.filter((x) => x.estado === 'ausente').length,
-      saturados: linhas.filter((x) => x.saturado).length,
-      ...conta, recall: taxa(conta.tp, conta.fn), precisao: taxa(conta.tp, conta.fp),
-      maeAmplitude: comErro.length ? comErro.reduce((a, x) => a + Math.abs(x.amplitudeRecebida - x.amplitudeEnviada!), 0) / comErro.length : null,
-      maeVelocidade: comErro.length ? comErro.reduce((a, x) => a + x.erroProtocolo!, 0) / comErro.length : null,
-      maxErroVelocidade: comErro.length ? Math.max(...comErro.map((x) => x.erroProtocolo!)) : null,
-      decodificadorCego: { canaisAchados: cego.achados.filter(Boolean).length, picosTotais: cego.picosTotais, falsos: cego.falsos },
-    },
+    metricas: metricasQuadro(linhas, contar(amplitudes, rx.map((x) => x.presente)), cego),
     mqttBaseline: baselineMqtt(leiturasMqtt, 'nautam/live/mobilidade'),
   }
 }
@@ -126,9 +146,9 @@ export function executarQuadroMobilidade(res: ResultadoSmtr, slotIso: string, ma
 export function quadroIndisponivel(res: ResultadoSmtr, mapa: Mapa = MAPA_MOBILIDADE) {
   return {
     declaracao: DECLARACAO_MOBILIDADE,
-    mapa: { versao: mapa.versao, status: mapa.status, servico: mapa.servico, veiculos: [...mapa.veiculos] },
+    mapa: descreverMapa(mapa),
     unidade: UNIDADE_VELOCIDADE,
-    fonte: { ok: false, erro: res.erro, minutoConsultado: res.minutoConsultado, coletadoEm: res.coletadoEm, duracaoMs: res.duracaoMs, ...LICENCA_SMTR, sourceUrl: SMTR_FICHA },
+    fonte: { ok: false, erro: res.erro, minutoConsultado: res.minutoConsultado, coletadoEm: res.coletadoEm, duracaoMs: res.duracaoMs, ...atribuicaoFonte },
     quadro: null, canais: [], metricas: null,
   }
 }
