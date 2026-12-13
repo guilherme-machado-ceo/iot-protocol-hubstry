@@ -17,6 +17,7 @@ Subcomandos:
 """
 import argparse
 import collections
+import glob
 import gzip
 import json
 import math
@@ -142,17 +143,17 @@ def cmd_coletar(a):
         time.sleep(0.25)
 
 
+def ler_coleta(caminho):
+    with open(caminho) as f:
+        return json.load(f)
+
+
 def carregar(entrada, inicio, fim):
+    """Coletas da janela [inicio, fim), em qualquer subpasta (um artefato por execução)."""
     ini, fi = ler(inicio), ler(fim)
-    out = []
-    for raiz, _, arqs in os.walk(entrada):
-        for n in arqs:
-            if n.startswith('coleta-') and n.endswith('.json'):
-                with open(os.path.join(raiz, n)) as f:
-                    d = json.load(f)
-                if ini <= ler(d['minutoConsultado']) < fi:
-                    out.append(d)
-    return sorted(out, key=lambda d: d['minutoConsultado'])
+    caminhos = glob.glob(os.path.join(entrada, '**', 'coleta-*.json'), recursive=True)
+    coletas = [ler_coleta(c) for c in caminhos]
+    return sorted((d for d in coletas if ini <= ler(d['minutoConsultado']) < fi), key=lambda d: d['minutoConsultado'])
 
 
 def cmd_selecionar(a):
@@ -194,17 +195,28 @@ def atual(c, v):
     return v in c['veiculos'] and not c['veiculos'][v]['antigo']
 
 
+def idades_do_mapa(cols, mapa):
+    return [x['idadeIngestaoS'] for c in cols for v, x in c['veiculos'].items() if v in mapa]
+
+
+def latencias(cols):
+    return [x['latenciaFonteS'] for c in cols for x in c['veiculos'].values() if x['latenciaFonteS'] is not None]
+
+
+def canais_presentes(cols, mapa):
+    presentes = [sum(1 for v in mapa if atual(c, v)) for c in cols]
+    return {'mediana': statistics.median(presentes) if presentes else None, 'min': min(presentes, default=None), 'de': len(mapa)}
+
+
 def cmd_validar(a):
     todas = carregar(a.entrada, a.inicio, a.fim)
     cols = [c for c in todas if 'erro' not in c]
     mapa = a.mapa.split(',')
-    presentes = [sum(1 for v in mapa if atual(c, v)) for c in cols]
-    idades = [x['idadeIngestaoS'] for c in cols for v, x in c['veiculos'].items() if v in mapa]
-    lat = [x['latenciaFonteS'] for c in cols for x in c['veiculos'].values() if x['latenciaFonteS'] is not None]
+    idades, lat = idades_do_mapa(cols, mapa), latencias(cols)
     print(json.dumps({
         'janelaValidacao': [a.inicio, a.fim], 'mapa': mapa,
         'execucoes': execucoes(todas, a.inicio, a.fim, a.cron_min),
-        'canaisPresentes': {'mediana': statistics.median(presentes) if presentes else None, 'min': min(presentes, default=None), 'de': len(mapa)},
+        'canaisPresentes': canais_presentes(cols, mapa),
         'presencaPorVeiculo': {v: sum(1 for c in cols if atual(c, v)) for v in mapa},
         'idadeIngestaoS': {'p50': quantil(idades, 0.5), 'p95': quantil(idades, 0.95)},
         'latenciaFonteS': {'p50': quantil(lat, 0.5), 'p95': quantil(lat, 0.95)},

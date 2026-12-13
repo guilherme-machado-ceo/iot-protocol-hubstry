@@ -92,18 +92,25 @@ function ehFuturo(dt: Date, srv: Date | null, coletadoEm: Date): boolean {
 }
 
 // Uma regra por linha, na ordem documentada; devolve o primeiro motivo de rejeição.
+const velocidadeValida = (v: number | null): v is number => v != null && Number.isFinite(v) && v >= 0
+const rejeicao = (motivo: MotivoRejeicao): Checagem => ({ ok: false, motivo })
+
+function checarInstantes(r: z.infer<typeof Registro>, coletadoEm: Date): MotivoRejeicao | { dt: Date; srv: Date | null } {
+  const dt = instante(r.datetime), srv = instante(r.datetime_servidor)
+  if (!dt || srv === undefined) return 'instante_invalido'
+  return ehFuturo(dt, srv, coletadoEm) ? 'futuro' : { dt, srv }
+}
+
 export function checarRegistro(bruto: unknown, servico: string, coletadoEm: Date): Checagem {
   const p = Registro.safeParse(bruto)
-  if (!p.success) return { ok: false, motivo: 'esquema' }
+  if (!p.success) return rejeicao('esquema')
   const r = p.data
-  if (r.servico !== servico) return { ok: false, motivo: 'outra_linha' }
-  const dt = instante(r.datetime), srv = instante(r.datetime_servidor)
-  if (!dt || srv === undefined) return { ok: false, motivo: 'instante_invalido' }
-  if (ehFuturo(dt, srv, coletadoEm)) return { ok: false, motivo: 'futuro' }
-  if (!dentroDoMunicipio(r.latitude, r.longitude)) return { ok: false, motivo: 'fora_do_municipio' }
-  const v = r.velocidade
-  if (v == null || !Number.isFinite(v) || v < 0) return { ok: false, motivo: 'velocidade_invalida' }
-  return { ok: true, valido: { r, dt, srv, v } }
+  if (r.servico !== servico) return rejeicao('outra_linha')
+  const t = checarInstantes(r, coletadoEm)
+  if (typeof t === 'string') return rejeicao(t)
+  if (!dentroDoMunicipio(r.latitude, r.longitude)) return rejeicao('fora_do_municipio')
+  if (!velocidadeValida(r.velocidade)) return rejeicao('velocidade_invalida')
+  return { ok: true, valido: { r, dt: t.dt, srv: t.srv, v: r.velocidade } }
 }
 
 // Deduplicação de um veículo: instante mais recente; empate, fornecedor em ordem alfabética.
@@ -158,17 +165,23 @@ async function buscarPaginas(f: Fetch, servico: string, minuto: Date) {
   return { brutos, provedores, paginas }
 }
 
+const paginasAntesDoErro = (err: unknown) => (err as { paginas?: number }).paginas ?? 0
+
 // Mensagem curta, sem corpo da resposta (que traria coordenadas).
 const mensagemDeErro = (err: unknown) =>
   err instanceof z.ZodError ? 'SMTR: envelope fora do esquema' : (err instanceof Error ? err.message : String(err)).slice(0, 200)
 
-export async function coletarSMTR(f: Fetch = fetch, agora = new Date(), servico = MAPA_MOBILIDADE.servico): Promise<ResultadoSmtr> {
-  const minuto = minutoConsultado(agora)
-  const t0 = Date.now()
-  const out: ResultadoSmtr = {
+function resultadoVazio(servico: string, minuto: Date, agora: Date): ResultadoSmtr {
+  return {
     fonte: 'smtr', ok: false, erro: null, servico, minutoConsultado: minuto.toISOString(), coletadoEm: agora.toISOString(),
     paginas: 0, duracaoMs: 0, provedores: {}, registros: 0, veiculosNaLinha: 0, rejeitadas: {}, divergencias: 0, leituras: [],
   }
+}
+
+export async function coletarSMTR(f: Fetch = fetch, agora = new Date(), servico: string = MAPA_MOBILIDADE.servico): Promise<ResultadoSmtr> {
+  const minuto = minutoConsultado(agora)
+  const t0 = Date.now()
+  const out = resultadoVazio(servico, minuto, agora)
   try {
     const { brutos, provedores, paginas } = await buscarPaginas(f, servico, minuto)
     // A idade na ingestão usa o instante real da coleta, não o minuto consultado.
@@ -177,8 +190,7 @@ export async function coletarSMTR(f: Fetch = fetch, agora = new Date(), servico 
     Object.assign(out, { ok: true, paginas, provedores, coletadoEm: coletadoEm.toISOString(), registros: brutos.length,
       veiculosNaLinha: p.leituras.length, rejeitadas: p.rejeitadas, divergencias: p.divergencias, leituras: p.leituras })
   } catch (err) {
-    out.erro = mensagemDeErro(err)
-    out.paginas = (err as { paginas?: number }).paginas ?? out.paginas
+    Object.assign(out, { erro: mensagemDeErro(err), paginas: paginasAntesDoErro(err) })
   }
   out.duracaoMs = Date.now() - t0
   return out

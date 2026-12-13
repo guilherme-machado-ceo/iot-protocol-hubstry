@@ -29,6 +29,10 @@ function fetchCom(smtr: keyof typeof RESPOSTA_SMTR): Fetch {
   }) as unknown as Fetch
 }
 
+// Mesma chave única do banco: (provider, sensorRef, observedAt).
+const chaveUnica = (o: Record<string, any>) => `${o.provider}|${o.sensorRef}|${+o.observedAt}`
+const mesmaChave = (a: Record<string, any>, b: Record<string, any>) => chaveUnica(a) === chaveUnica(b)
+
 function banco() {
   const runs: Record<string, any>[] = []
   const obs: Record<string, any>[] = []
@@ -40,7 +44,7 @@ function banco() {
     liveObservation: {
       async createMany({ data }) {
         let count = 0
-        for (const o of data) if (!obs.some((x) => x.provider === o.provider && x.sensorRef === o.sensorRef && +x.observedAt === +o.observedAt)) { obs.push(o); count++ }
+        for (const o of data) if (!obs.some((x) => mesmaChave(x, o))) { obs.push(o); count++ }
         return { count }
       },
     },

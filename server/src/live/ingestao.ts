@@ -61,7 +61,7 @@ export async function executar(
   const mob = opts.mobilidade ?? mobilidadeAtiva()
   let runId: number
   try {
-    runId = (await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources: mob ? [...FONTES, 'smtr'] : [...FONTES] } })).id
+    runId = (await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources: fontesDoRun(mob) } })).id
   } catch (err) {
     if (slotOcupado(err)) return { ...base, status: 'slot_ocupado' }
     throw err
@@ -70,7 +70,7 @@ export async function executar(
   try {
     const f = opts.f ?? fetch
     // SMTR em paralelo e isolada: nunca lança exceção e não entra no status do run.
-    const pSmtr = mob ? coletarSMTR(f, opts.agora ?? new Date()).catch(() => null) : Promise.resolve(null)
+    const pSmtr = iniciarSmtr(mob, f, opts.agora)
     const resultados = await coletarFontesPrincipais(f, opts)
     const smtr = await pSmtr
 
@@ -89,20 +89,20 @@ export async function executar(
     const maisRecente = obs.reduce<Date | null>((m, o) => (!m || o.observedAt > m ? o.observedAt : m), null)
     // E2: as leituras do slot (novas ou repetidas) passam pelo protocolo Nautam.
     const protocolo = obs.length ? executarProtocolo(obs, slot.toISOString()) : null
-    const mobilidade = smtr ? await processarMobilidade({ db, smtr, runId, slot, agora }) : null
+    const mobilidade = await processarMobilidade({ db, smtr, runId, slot, agora })
 
     await db.liveRun.update({
       where: { id: runId },
       data: {
         status, newObservations: count, sourceObservedAt: maisRecente, completedAt: new Date(),
         ...(protocolo ?? {}),
-        ...(mobilidade ? { mobilityFrame: mobilidade.quadro } : {}),
+        ...camposMobilidade(mobilidade),
         errorCode: obs.length === 0 ? 'sem_dados' : null,
         errorDetail: rejeitadas.length ? JSON.stringify(rejeitadas).slice(0, 2000) : null,
       },
     })
     return { ...base, status, runId, coletadas: obs.length, novas: count, rejeitadas,
-      mobilidade: mobilidade?.resumo ?? null, protocolo: resumoProtocolo(protocolo) }
+      mobilidade: resumoMobilidade(mobilidade), protocolo: resumoProtocolo(protocolo) }
   } catch (err) {
     await db.liveRun.update({
       where: { id: runId },
@@ -113,6 +113,17 @@ export async function executar(
 }
 
 const FONTES = ['openaq', 'ons'] as const
+const fontesDoRun = (mob: boolean) => (mob ? [...FONTES, 'smtr'] : [...FONTES])
+
+// SMTR em paralelo e isolada: a promessa nunca rejeita.
+function iniciarSmtr(mob: boolean, f: Fetch, agora?: Date): Promise<ResultadoSmtr | null> {
+  if (!mob) return Promise.resolve(null)
+  return coletarSMTR(f, agora ?? new Date()).catch(() => null)
+}
+
+type Mobilidade = Awaited<ReturnType<typeof processarMobilidade>>
+const camposMobilidade = (m: Mobilidade) => (m ? { mobilityFrame: m.quadro } : {})
+const resumoMobilidade = (m: Mobilidade) => (m ? m.resumo : null)
 
 async function coletarFontesPrincipais(f: Fetch, opts: { agora?: Date; chaveOpenAQ?: string }): Promise<ResultadoFonte[]> {
   const openaq: ResultadoFonte = opts.chaveOpenAQ
@@ -142,8 +153,9 @@ async function retencaoHoraria(db: BancoLiveCompleto, slot: Date, agora: Date) {
 
 // Grava as observações dos veículos do mapa, monta o quadro de mobilidade e
 // aplica a retenção. Qualquer erro aqui fica restrito à mobilidade.
-async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr; runId: number; slot: Date; agora: Date }) {
+async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr | null; runId: number; slot: Date; agora: Date }) {
   const { db, smtr, runId, slot, agora } = c
+  if (!smtr) return null
   if (!smtr.ok) return { quadro: quadroIndisponivel(smtr), resumo: { ok: false, erro: smtr.erro } }
   try {
     const count = await gravarObservacoes(db, observacoesMobilidade(smtr), runId)

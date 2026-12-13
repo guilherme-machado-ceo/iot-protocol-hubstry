@@ -241,21 +241,23 @@ function idadeSegundos(s) {
   if (s < 7200) return `${Math.round(s / 60)} min`
   return `${Math.round(s / 3600)} h`
 }
+const unidadeMob = (m) => (m.unidade ? m.unidade.unidade : 'km/h')
+const indicadorLinha = (m) => indicador('Linha monitorada', m.mapa.servico, `mapa ${m.mapa.versao} · ${m.mapa.status}`)
+
 function indicadoresMobilidade(m) {
-  const u = m.unidade ? m.unidade.unidade : 'km/h'
+  if (!m.metricas || !m.quadro) return [indicadorLinha(m), indicador('Canais com observação atual', '—', m.fonte.erro || 'fonte indisponível', 'ruim')]
+  return indicadoresQuadroMobilidade(m)
+}
+
+function indicadoresQuadroMobilidade(m) {
+  const u = unidadeMob(m)
   const met = m.metricas
   const q = m.quadro
   const total = m.mapa.veiculos.length
-  if (!met || !q) {
-    return [
-      indicador('Linha monitorada', m.mapa.servico, `mapa ${m.mapa.versao} · ${m.mapa.status}`),
-      indicador('Canais com observação atual', '—', m.fonte.erro || 'fonte indisponível', 'ruim'),
-    ]
-  }
   const erroSub = met.maxErroVelocidade == null ? 'erro do protocolo, não da fonte' : `máximo ${num(met.maxErroVelocidade, 2)} ${u}; erro do protocolo, não da fonte`
   const quadroSub = `${q.perfil} · ${num(q.tempoMs, 1)} ms · ${m.desatualizado ? 'quadro desatualizado' : utc(m.slotUtc) + ' UTC'}`
   return [
-    indicador('Linha monitorada', m.mapa.servico, `mapa ${m.mapa.versao} · ${m.mapa.status}`),
+    indicadorLinha(m),
     indicador('Canais com observação atual', `${met.observados} de ${total}`, `${met.antigos} antigos · ${met.ausentes} sem observação · ${met.saturados} saturados`, met.observados === total ? 'ok' : 'ruim'),
     indicador('Detecção (recall / precisão)', `${pct(met.recall)} / ${pct(met.precisao)}`, 'canal emulado a 20 dB'),
     indicador('Erro médio de reconstrução', met.maeVelocidade == null ? '—' : `${num(met.maeVelocidade, 2)} ${u}`, erroSub),
