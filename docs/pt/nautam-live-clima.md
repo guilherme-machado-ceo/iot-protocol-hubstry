@@ -29,8 +29,12 @@ substituta foi integrada silenciosamente.
 
 ## 2. Escopo e método
 
-O reconhecimento partiu de
-`main@e1a941ff131d43e64c5e3a4d29015230058f0658`, após o merge da PR #69.
+O reconhecimento começou em
+`main@e1a941ff131d43e64c5e3a4d29015230058f0658`, após o merge da PR #69,
+como solicitado. Durante a execução, a PR #68 foi incorporada à `main`. Antes
+do commit desta entrega, a branch avançou por fast-forward para
+`main@53450f2e32a8ac298121aa4b7646b95affd18a9b`, sem modificar o conteúdo vindo
+da PR #68.
 
 Foram examinados:
 
