@@ -1,0 +1,203 @@
+{
+  "modulo": "M04",
+  "definicoes": {
+    "capacidade_enderecamento": "identidades estaveis (f0, a/b, polaridade [, slot])",
+    "capacidade_simultanea": "canais recuperaveis em um unico quadro de 10 ms",
+    "throughput_logico": "valores por segundo no plano digital (simulacao, nao radio)"
+  },
+  "constantes": {
+    "canais_utilizaveis_d48": 61,
+    "canais_do_design_atual": 12,
+    "duracao_quadro_s": 0.01,
+    "identidades_por_f0": 318
+  },
+  "populacoes": [
+    {
+      "fdm_apenas": {
+        "populacao": 12,
+        "canais_por_slot": 61,
+        "quadratura_iq": false,
+        "slots_t": 1,
+        "superquadro_ms": 10.0,
+        "capacidade": 61,
+        "lugar_ocioso": 49,
+        "refresh_por_dispositivo_hz": 100.0,
+        "throughput_total_valores_por_s": 6100.0,
+        "quota_por_dispositivo_valores_por_s": 508.3333333333333
+      },
+      "fdm_com_quadratura": {
+        "populacao": 12,
+        "canais_por_slot": 61,
+        "quadratura_iq": true,
+        "slots_t": 1,
+        "superquadro_ms": 10.0,
+        "capacidade": 122,
+        "lugar_ocioso": 110,
+        "refresh_por_dispositivo_hz": 100.0,
+        "throughput_total_valores_por_s": 12200.0,
+        "quota_por_dispositivo_valores_por_s": 1016.6666666666666
+      },
+      "enderecamento": {
+        "identidades_por_f0": 318,
+        "bandas_necessarias_12_canais": 1,
+        "bandas_necessarias_318": 1,
+        "modelo_identidade": "(f0, a/b, polaridade); se m > 318, entra o slot: (f0, a/b, polaridade, slot)"
+      }
+    },
+    {
+      "fdm_apenas": {
+        "populacao": 100,
+        "canais_por_slot": 61,
+        "quadratura_iq": false,
+        "slots_t": 2,
+        "superquadro_ms": 20.0,
+        "capacidade": 122,
+        "lugar_ocioso": 22,
+        "refresh_por_dispositivo_hz": 50.0,
+        "throughput_total_valores_por_s": 6100.0,
+        "quota_por_dispositivo_valores_por_s": 61.0
+      },
+      "fdm_com_quadratura": {
+        "populacao": 100,
+        "canais_por_slot": 61,
+        "quadratura_iq": true,
+        "slots_t": 1,
+        "superquadro_ms": 10.0,
+        "capacidade": 122,
+        "lugar_ocioso": 22,
+        "refresh_por_dispositivo_hz": 100.0,
+        "throughput_total_valores_por_s": 12200.0,
+        "quota_por_dispositivo_valores_por_s": 122.0
+      },
+      "enderecamento": {
+        "identidades_por_f0": 318,
+        "bandas_necessarias_12_canais": 9,
+        "bandas_necessarias_318": 1,
+        "modelo_identidade": "(f0, a/b, polaridade); se m > 318, entra o slot: (f0, a/b, polaridade, slot)"
+      }
+    },
+    {
+      "fdm_apenas": {
+        "populacao": 1000,
+        "canais_por_slot": 61,
+        "quadratura_iq": false,
+        "slots_t": 17,
+        "superquadro_ms": 170.0,
+        "capacidade": 1037,
+        "lugar_ocioso": 37,
+        "refresh_por_dispositivo_hz": 5.88235294117647,
+        "throughput_total_valores_por_s": 6100.0,
+        "quota_por_dispositivo_valores_por_s": 6.1
+      },
+      "fdm_com_quadratura": {
+        "populacao": 1000,
+        "canais_por_slot": 61,
+        "quadratura_iq": true,
+        "slots_t": 9,
+        "superquadro_ms": 90.0,
+        "capacidade": 1098,
+        "lugar_ocioso": 98,
+        "refresh_por_dispositivo_hz": 11.11111111111111,
+        "throughput_total_valores_por_s": 12200.0,
+        "quota_por_dispositivo_valores_por_s": 12.2
+      },
+      "enderecamento": {
+        "identidades_por_f0": 318,
+        "bandas_necessarias_12_canais": 84,
+        "bandas_necessarias_318": 4,
+        "modelo_identidade": "(f0, a/b, polaridade); se m > 318, entra o slot: (f0, a/b, polaridade, slot)"
+      }
+    },
+    {
+      "fdm_apenas": {
+        "populacao": 10000,
+        "canais_por_slot": 61,
+        "quadratura_iq": false,
+        "slots_t": 164,
+        "superquadro_ms": 1640.0,
+        "capacidade": 10004,
+        "lugar_ocioso": 4,
+        "refresh_por_dispositivo_hz": 0.6097560975609756,
+        "throughput_total_valores_por_s": 6100.0,
+        "quota_por_dispositivo_valores_por_s": 0.61
+      },
+      "fdm_com_quadratura": {
+        "populacao": 10000,
+        "canais_por_slot": 61,
+        "quadratura_iq": true,
+        "slots_t": 82,
+        "superquadro_ms": 820.0,
+        "capacidade": 10004,
+        "lugar_ocioso": 4,
+        "refresh_por_dispositivo_hz": 1.2195121951219512,
+        "throughput_total_valores_por_s": 12200.0,
+        "quota_por_dispositivo_valores_por_s": 1.22
+      },
+      "enderecamento": {
+        "identidades_por_f0": 318,
+        "bandas_necessarias_12_canais": 834,
+        "bandas_necessarias_318": 32,
+        "modelo_identidade": "(f0, a/b, polaridade); se m > 318, entra o slot: (f0, a/b, polaridade, slot)"
+      }
+    },
+    {
+      "fdm_apenas": {
+        "populacao": 100000,
+        "canais_por_slot": 61,
+        "quadratura_iq": false,
+        "slots_t": 1640,
+        "superquadro_ms": 16400.0,
+        "capacidade": 100040,
+        "lugar_ocioso": 40,
+        "refresh_por_dispositivo_hz": 0.06097560975609757,
+        "throughput_total_valores_por_s": 6100.0,
+        "quota_por_dispositivo_valores_por_s": 0.061
+      },
+      "fdm_com_quadratura": {
+        "populacao": 100000,
+        "canais_por_slot": 61,
+        "quadratura_iq": true,
+        "slots_t": 820,
+        "superquadro_ms": 8200.0,
+        "capacidade": 100040,
+        "lugar_ocioso": 40,
+        "refresh_por_dispositivo_hz": 0.12195121951219513,
+        "throughput_total_valores_por_s": 12200.0,
+        "quota_por_dispositivo_valores_por_s": 0.122
+      },
+      "enderecamento": {
+        "identidades_por_f0": 318,
+        "bandas_necessarias_12_canais": 8334,
+        "bandas_necessarias_318": 315,
+        "modelo_identidade": "(f0, a/b, polaridade); se m > 318, entra o slot: (f0, a/b, polaridade, slot)"
+      }
+    }
+  ],
+  "colissoes": {
+    "conjunto_utilizavel_61": {
+      "pares_com_separacao_1_bin": 10,
+      "nota": "o receptor Goertzel (bins conhecidos) e imune; o decodificador cego exige maximo local estrito e pode perder o tom de menor amplitude em pares colados"
+    },
+    "tabela_hpm12": {
+      "menor_separacao_bins": 4
+    },
+    "alias": {
+      "canais_colidentes": 16,
+      "colapsados_em_dc": 2,
+      "nyquist_degenerados": 2,
+      "incoerentes_vazamento": 78
+    },
+    "hash_enderecos": {
+      "p_colisao_159_enderecos_48bits": 4.462563651941309e-11,
+      "p_colisao_318_enderecos_48bits": 1.7906742755258165e-10
+    }
+  },
+  "sincronizacao": {
+    "periodo_de_ressincronizacao_d48_s": 0.01,
+    "custo_por_quadro_independente_de_populacao": true,
+    "tolerancia_cfo_bin": 0.6033545644016143,
+    "tolerancia_cfo_hz": 60.33545644016143,
+    "critario": "sinc(delta_k) >= 0.5 (amplitude minima 0.1 acima do limiar 0.05)",
+    "nota": "com bins inteiros o custo de sincronizacao cresce com o numero de quadros (T), nao com a populacao M"
+  }
+}

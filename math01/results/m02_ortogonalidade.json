@@ -1,0 +1,281 @@
+{
+  "modulo": "M02",
+  "perfil": {
+    "f0_hz": 6000.0,
+    "fs_hz": 48000.0,
+    "n_amostras": 480,
+    "duracao_s": 0.01,
+    "delta_f_hz": 100.0,
+    "pcm_bits": 16,
+    "escala_12_canais": 0.07427091151114547
+  },
+  "tabela_canais": [
+    {
+      "id": 1,
+      "rotulo": "CH1",
+      "a": 1,
+      "b": 1,
+      "razao": "1/1",
+      "frequencia_hz": 6000.0,
+      "bin_exato": 60,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 2,
+      "rotulo": "CH2",
+      "a": 2,
+      "b": 1,
+      "razao": "2/1",
+      "frequencia_hz": 12000.0,
+      "bin_exato": 120,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 3,
+      "rotulo": "CH3",
+      "a": 3,
+      "b": 2,
+      "razao": "3/2",
+      "frequencia_hz": 9000.0,
+      "bin_exato": 90,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 4,
+      "rotulo": "CH4",
+      "a": 4,
+      "b": 3,
+      "razao": "4/3",
+      "frequencia_hz": 8000.0,
+      "bin_exato": 80,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 5,
+      "rotulo": "CH5",
+      "a": 5,
+      "b": 4,
+      "razao": "5/4",
+      "frequencia_hz": 7500.0,
+      "bin_exato": 75,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 6,
+      "rotulo": "CH6",
+      "a": 3,
+      "b": 1,
+      "razao": "3/1",
+      "frequencia_hz": 18000.0,
+      "bin_exato": 180,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 7,
+      "rotulo": "CH7",
+      "a": 5,
+      "b": 3,
+      "razao": "5/3",
+      "frequencia_hz": 10000.0,
+      "bin_exato": 100,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 8,
+      "rotulo": "CH8",
+      "a": 7,
+      "b": 4,
+      "razao": "7/4",
+      "frequencia_hz": 10500.0,
+      "bin_exato": 105,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 9,
+      "rotulo": "CH9",
+      "a": 7,
+      "b": 5,
+      "razao": "7/5",
+      "frequencia_hz": 8400.0,
+      "bin_exato": 84,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 10,
+      "rotulo": "CH10",
+      "a": 8,
+      "b": 5,
+      "razao": "8/5",
+      "frequencia_hz": 9600.0,
+      "bin_exato": 96,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 11,
+      "rotulo": "CH11",
+      "a": 5,
+      "b": 2,
+      "razao": "5/2",
+      "frequencia_hz": 15000.0,
+      "bin_exato": 150,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    },
+    {
+      "id": 12,
+      "rotulo": "CH12",
+      "a": 7,
+      "b": 3,
+      "razao": "7/3",
+      "frequencia_hz": 14000.0,
+      "bin_exato": 140,
+      "bin_inteiro": true,
+      "abaixo_nyquist": true,
+      "denominador_divide_60": true
+    }
+  ],
+  "teorema": {
+    "enunciado": "bins inteiros distintos k_i em [1, N/2) => tons ortogonais exatos para quaisquer fases",
+    "condicoes_verificadas": {
+      "todos_bins_inteiros": true,
+      "todos_distintos": true,
+      "todos_em_1_a_N_2": true,
+      "soma_maxima_abaixo_N": true
+    },
+    "max_extra_diagonal_float64": 6.308218247439839e-15,
+    "max_extra_diagonal_pcm16_sem_ruido": 0.00012683010191977644,
+    "auto_diagonal_float64": [
+      1.0000000000000004,
+      1.0000000000000004,
+      1.0000000000000004,
+      1.0000000000000002,
+      1.000000000000001,
+      1.0000000000000022,
+      1.0,
+      1.0000000000000004,
+      1.0000000000000004,
+      1.0000000000000004,
+      0.9999999999999988,
+      1.0000000000000009
+    ],
+    "max_extra_diagonal_awgn": {
+      "snr_30_db": 0.019292628679007977,
+      "snr_20_db": 0.05576011153512707,
+      "snr_10_db": 0.10763606198133684,
+      "snr_0_db": 0.1478975555676073
+    },
+    "alegacao_painel_1e_minus_10": "vale para a síntese em ponto flutuante sem quantização (condição do teste); com PCM 16 decai para a faixa medida"
+  },
+  "fases_schroeder": {
+    "fases": [
+      -0.0,
+      -0.5235987755982988,
+      -1.5707963267948966,
+      -3.141592653589793,
+      -5.235987755982989,
+      -7.853981633974482,
+      -10.995574287564276,
+      -14.660765716752367,
+      -18.84955592153876,
+      -23.56194490192345,
+      -28.79793265790644,
+      -34.55751918948772
+    ],
+    "pior_caso_pico_soma_amplitudes": 12.0,
+    "pico_medido_y_todas_amplitudes_1": 0.5919370097964416,
+    "pico_dbfs": -4.554490113964243,
+    "fator_crista_medido": 3.253744080272536,
+    "clipping_pcm": 0
+  },
+  "limites": {
+    "nyquist": {
+      "limite_hz": 24000.0,
+      "maior_frequencia_hz": 18000.0,
+      "margem_hz": 6000.0,
+      "toda_abaixo": true,
+      "condicao_razao": "a/b < Fs/(2*f0) = 4"
+    },
+    "resolucao_espectral": {
+      "delta_f_hz": 100.0,
+      "menor_separacao_bins": 4,
+      "menor_separacao_hz": 400.0,
+      "pares_mais_proximos": [
+        {
+          "par": "CH4xCH9",
+          "separacao_hz": 400.0,
+          "separacao_bins": 4.0
+        },
+        {
+          "par": "CH7xCH10",
+          "separacao_hz": 400.0,
+          "separacao_bins": 4.0
+        },
+        {
+          "par": "CH4xCH5",
+          "separacao_hz": 500.0,
+          "separacao_bins": 5.0
+        }
+      ],
+      "nota": "com bins inteiros a ortogonalidade e exata; a resolucao so limita o decodificador cego (granularidade de 100 Hz) e tons incoerentes (vazamento)."
+    },
+    "coerencia_de_bins": {
+      "K_f0_N_sobre_Fs": 60.0,
+      "todos_inteiros": true,
+      "todos_distintos": true,
+      "todos_denominadores_dividem_60": true
+    },
+    "duracao_quadro": {
+      "n_amostras": 480,
+      "duracao_s": 0.01,
+      "taxa_de_quadros_por_s": 100.0,
+      "valores_por_segundo_12_canais": 1200.0
+    }
+  },
+  "quadro_antigo_2048_revisita": {
+    "k": 256.0,
+    "canais_fora_de_bin": [
+      "CH4",
+      "CH7",
+      "CH9",
+      "CH10",
+      "CH12"
+    ],
+    "qtd_fora_de_bin": 5,
+    "fase_zero": {
+      "max_correlacao_cruzada": 0.006509254397571057,
+      "par_max": [
+        "CH7",
+        "CH8"
+      ],
+      "reproduz_auditoria_03_11_2026": true
+    },
+    "fase_schroeder": {
+      "max_correlacao_cruzada": 0.012683972276328552,
+      "par_max": [
+        "CH4",
+        "CH5"
+      ]
+    }
+  }
+}
