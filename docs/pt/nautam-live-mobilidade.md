@@ -1,5 +1,7 @@
 # Nautam Live — mobilidade urbana experimental (NAUTAM-DT-02)
 
+**PT** | [English](../en/nautam-live-mobility.md)
+
 Este documento é a especificação curta da extensão. Ele vale para o código em
 `server/src/live/smtr.ts`, `server/src/live/mobilidade.ts` e para a seção de
 mobilidade de `server/src/live/config.ts`.

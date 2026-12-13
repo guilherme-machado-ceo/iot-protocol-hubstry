@@ -1,5 +1,7 @@
 # NAUTAM-DT-04 — Smart Climate
 
+**PT** | [English](../en/nautam-live-climate.md)
+
 ## 1. Estado executivo
 
 **Decisão: HOLD.**

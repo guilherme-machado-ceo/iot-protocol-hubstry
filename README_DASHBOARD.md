@@ -1,69 +1,87 @@
-# Nautam IoT Protocol — Streamlit POC Dashboard
+# Dashboard Streamlit do Nautam
 
-Os módulos Python do protocolo Nautam (HALE + HPG Framework) e o dashboard
-interativo Streamlit ficam na raiz do repositório.
+O `dashboard.py` é uma prova de conceito digital do framework HALE + HPG.
+Ele executa o pipeline matemático implementado nos módulos Python do
+repositório: endereçamento harmônico, Omnigrid, composição de sinal,
+transformada rápida de Fourier (FFT) e verificações espectrais.
 
-## Estrutura
+Os cálculos são reais, mas as entradas e os dados apresentados são simulados.
+O dashboard não se conecta a rádios, sensores ou outro hardware. O estágio de
+maturidade é TRL 3: prova de conceito analítica e experimental em software.
 
-```
-iot-protocol-hubstry/          # raiz do repositório (trecho relevante)
-├── hale_core/              # HALE — Harmonic Addressing & Labeling Equation
-│   ├── __init__.py
-│   ├── hale_equation.py    # Pipeline: f0 → H → h → ψ → c → M → g
-│   └── psi_functions.py     # 4 funções de endereçamento (ψ1-ψ4)
-├── hpg_core/               # HPG — Harmonic Protocol Grid
-│   ├── __init__.py
-│   ├── omnigrid.py         # Omnigrid 2D: H_N × {-1, +1}
-│   ├── hpm_config.py       # HPM 1.0 (12 canais, f0=16.384 kHz)
-│   ├── signal_processing.py # Sinal composto s(t) + FFT
-│   └── spectral_verification.py # Verificação de integridade espectral
-├── security/               # HPG-Sec — Camada de segurança
-│   ├── __init__.py
-│   ├── hsl_auth.py         # HSL Challenge/Response (~200B)
-│   ├── intrusion_detection.py # Detecção por desvio de fase Δφ > ε
-│   └── key_rotation.py     # LFSR Key Rotation
-├── dashboard.py            # Streamlit dashboard interativo
-├── requirements.txt        # Dependências Python
-└── Dockerfile.dashboard    # Imagem do dashboard (porta 8501)
-```
+## Escopo
 
-## Como Executar
+O dashboard permite explorar parâmetros e observar resultados do modelo sem
+representar uma implementação física do protocolo. Ele é diferente do
+**Nautam Live**, painel servido separadamente em `/live` pela API do projeto.
+O Nautam Live agrega fontes externas de qualidade do ar e energia; o Streamlit
+é uma bancada interativa para o pipeline matemático da prova de conceito.
+
+### Demonstrações experimentais de segurança
+
+As páginas de segurança também pertencem à prova de conceito:
+
+- **HSL:** demonstra o fluxo de challenge/response implementado em Python.
+- **Intrusão:** aplica uma regra de desvio de fase sobre observações simuladas,
+  inclusive com opção de injetar uma anomalia.
+- **LFSR:** demonstra uma sequência de rotação e derivação de chaves.
+
+Essas demonstrações não comprovam segurança criptográfica, monitoramento de
+tráfego real, resistência a ataques ou prontidão para produção.
+
+## Componentes
+
+| Componente | Função no dashboard |
+| --- | --- |
+| `hale_core/` | Pipeline de endereçamento HALE e funções psi |
+| `hpg_core/` | Omnigrid, canais, sinais, FFT e verificação espectral |
+| `security/` | Demonstrações HSL, intrusão e rotação LFSR |
+| `dashboard.py` | Interface Streamlit e geração de entradas simuladas |
+| `requirements.txt` | Dependências Python |
+| `Dockerfile.dashboard` | Imagem local do dashboard na porta 8501 |
+
+## Executar localmente
+
+Na raiz do repositório:
 
 ```bash
-# Na raiz do repo
-cd iot-protocol-hubstry
-
-# Instalar dependências
 pip install -r requirements.txt
-
-# Rodar o dashboard
 streamlit run dashboard.py
 ```
 
-Abre em **http://localhost:8501**
+A interface local fica em <http://localhost:8501>. O endpoint de integridade é
+`GET /_stcore/health` no mesmo endereço.
 
-### Com Docker
+### Executar com Docker
 
 ```bash
 docker build -f Dockerfile.dashboard -t nautam-dashboard .
 docker run --rm -p 8501:8501 nautam-dashboard
 ```
 
-Health check: `GET http://localhost:8501/_stcore/health`
+## Seções
 
-### Publicação
+| Seção | Conteúdo |
+| --- | --- |
+| Visão geral | Métricas da POC, camadas e tabela de canais |
+| HALE Pipeline | Cálculo interativo com seleção da função psi |
+| Omnigrid 2D | Visualização da grade bidimensional |
+| Sinal e FFT | Sinal composto simulado e análise espectral |
+| Segurança HSL | Challenge/response experimental |
+| Detecção de intrusão | Regra experimental de desvio de fase |
+| Rotação de chaves | Sequência experimental baseada em LFSR |
 
-- Streamlit Community Cloud: https://nautam-iot-protocol.streamlit.app/ (branch `main`, arquivo `dashboard.py`)
-- AWS (ECS): planejado em `docs/deploy/aws-plano.md`, sujeito a aprovação de custo
+## Publicação documentada
 
-## Seções do Dashboard
+O repositório registra a URL
+[nautam-iot-protocol.streamlit.app](https://nautam-iot-protocol.streamlit.app/)
+para o Streamlit Community Cloud. O aplicativo foi configurado para ler
+`dashboard.py` na branch `master`.
 
-| Seção | Descrição |
-|-------|-----------|
-| 📊 Visão Geral | Métricas, arquitetura 4 camadas, tabela HPM 1.0 |
-| 🎵 HALE Pipeline | Pipeline interativo com seleção de função ψ |
-| 📟 Omnigrid 2D | Visualização do grid bidimensional |
-| 📡 Sinal + FFT | Geração de sinal composto e decodificação FFT |
-| 🔐 Segurança (HSL) | Simulação do protocolo Challenge/Response |
-| 🛡️ Detecção de Intrusão | Monitoramento de desvio de fase |
-| 🔑 Rotação de Chaves | Geração de chaves via LFSR |
+A branch `main` é a fonte da verdade. O workflow
+`.github/workflows/espelho-master.yml` mantém `master` como espelho somente
+leitura de `main`, por avanço rápido e sem sobrescrita forçada. A URL e essa
+configuração documentam o destino previsto; não constituem verificação de que
+um deploy esteja ativo ou atualizado no momento da leitura.
+
+Uma implantação em AWS permanece planejada e depende de aprovação de custo.
