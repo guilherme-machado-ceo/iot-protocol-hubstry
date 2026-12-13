@@ -1,5 +1,7 @@
 # NAUTAM-DT-04B — Smart Climate: fontes alternativas
 
+**PT** | [English](../en/nautam-live-climate-sources.md)
+
 ## 1. Resultado executivo
 
 Nenhuma das quatro fontes candidatas passou por todos os critérios científicos,

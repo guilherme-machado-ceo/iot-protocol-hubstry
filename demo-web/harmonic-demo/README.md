@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Simulador visual harmônico
 
-## Getting Started
+Esta aplicação Next.js apresenta uma visualização interativa dos conceitos do
+Nautam. Ela anima canais, dispositivos e indicadores para facilitar a
+exploração da proposta em navegador.
 
-First, run the development server:
+A aplicação é um simulador visual. Métricas, atividade, estado e registros são
+gerados localmente com valores aleatórios e atualizados periodicamente. Ela não
+recebe telemetria, não controla dispositivos e não transmite por interfaces de
+rádio.
+
+## O que esta demonstração representa
+
+- Uma interface visual para relações harmônicas e dispositivos simulados.
+- Estados e métricas sintéticos para apoiar apresentação e exploração.
+- Uma aplicação independente, construída com Next.js 15 e React 19.
+
+Ela não implementa nem valida:
+
+- o conjunto matemático H16;
+- o perfil de quadro digital HPM-D48;
+- o painel **Nautam Live** e suas fontes externas de dados;
+- comunicação física, drivers, rádios ou desempenho em campo.
+
+Os nomes e rótulos mostrados na tela são elementos da visualização. Eles não
+atestam suporte a protocolos, interoperabilidade ou conformidade.
+
+## Matriz de interfaces simuladas
+
+| Interface exibida | Representação visual | Integração física |
+| --- | --- | --- |
+| LoRa | Nós simulados e métricas aleatórias | Não |
+| BLE | Sensor simulado e métricas aleatórias | Não |
+| Wi-Fi | Gateway simulado e métricas aleatórias | Não |
+
+A matriz descreve somente os modelos usados pela interface web. Ela não declara
+compatibilidade com LoRaWAN, Bluetooth ou redes Wi-Fi reais.
+
+## Executar localmente
+
+Requer Node.js e npm. No diretório `demo-web/harmonic-demo`:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A aplicação de desenvolvimento fica em <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Validar e gerar a aplicação
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run build
+```
 
-## Learn More
+Para executar localmente o resultado da compilação:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Hospedagem
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A Vercel é uma plataforma externa ao repositório e pode ser usada para publicar
+esta aplicação. Este documento não registra uma URL pública para o simulador e
+não confirma que exista um deploy ativo ou atualizado na Vercel.
 
-## Deploy on Vercel
+## Limites e próximos passos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O simulador não mede latência, alcance, consumo de energia, interferência, taxa
+de erro ou segurança em condições reais. A agenda do projeto prevê validação
+física futura com hardware, transmissão em campo e medições reproduzíveis,
+condicionada à disponibilidade de parceiros e infraestrutura de pesquisa.

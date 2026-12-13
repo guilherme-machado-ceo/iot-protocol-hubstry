@@ -1,122 +1,111 @@
 # Changelog
 
-All notable changes to the Harmonic IoT Protocol project will be documented in this file.
+All notable changes to the Nautam IoT Protocol repository are documented here.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Version labels identify repository milestones; a merged change does not by
+itself prove that a corresponding interface was deployed.
 
 ## [Unreleased]
 
-### Added
-- Repository enhancement with bilingual support (English/Portuguese)
-- Comprehensive contribution guidelines and code of conduct
-- GitHub issue and pull request templates
-- Automated CI/CD workflows
-- Development environment configuration
-- **Interactive web simulator** deployed on Vercel at https://hubstry-harmonic-protocol.vercel.app/
+### Documentation
 
-### Changed
-- License updated to CC BY-NC-SA 4.0 International
-- Documentation restructured with bilingual support
-- Repository structure enhanced for professional development
+- Consolidated the public capability surface in English and Portuguese.
+- Added English counterparts for the Smart Mobility and Smart Climate technical
+  reports.
+- Documented the purpose and maturity of GitHub Pages, Next.js/Vercel,
+  Streamlit, Nautam Live, Swagger/OpenAPI, the Raspberry Pi SDK prototype, the
+  external scientific repository, and the Zenodo publications.
+- Aligned the roadmap, dashboards, implementation inventory, and root READMEs
+  with the digital proof-of-concept stage, TRL 3.
 
-### Security
-- Added security policy and vulnerability reporting guidelines
+## [2026-12-13]
+
+### Smart Climate source qualification
+
+- Recorded the Alerta Rio qualification as `HOLD`: the station source is HTML,
+  its data license was not confirmed, and the public H3 product cannot reliably
+  distinguish an observed zero from missing input.
+- Evaluated CEMADEN, INMET, NOAA MADIS, and NOAA ISD in sequence.
+- Initially classified CEMADEN and INMET as `NOT TESTED` because the sandbox
+  proxy blocked the origin. A later GitHub Codespaces retest reached both
+  origins and moved them to technical and legal `HOLD`: observations require a
+  token and no applicable data license was located.
+- Classified NOAA MADIS as `HOLD` because distribution rights vary by provider
+  and suitable Rio de Janeiro precipitation stations were not confirmed.
+- Classified NOAA ISD as operational `FAIL` and `HISTÓRICA` because the product
+  stopped receiving updates in August 2025.
+- Did not add a climate adapter, map, fixture, frame, or operational integration.
+
+### Smart Mobility
+
+- Added the isolated SMTR adapter for bus line 483, with strict schema
+  validation, deterministic deduplication, temporal checks, source attribution,
+  timeout, pagination limits, and isolated failure handling.
+- Added the experimental `mob-483-v0` map with 12 fixed vehicle identities.
+- Added a separate HPM-D48 mobility frame. A missing or stale vehicle leaves its
+  channel empty; an observed speed of zero remains a valid tone.
+- Added reconstruction, recall, precision, clipping, latency, occupancy, and PCM
+  reproducibility evidence with real minimized fixtures and identified
+  synthetic regression vectors.
+- Added the longitudinal SMTR qualification workflow and offline qualifier.
+  Infrastructure is implemented; the final seven-day evidence and an approved
+  `mob-483-v1` map remain pending.
+- Kept mobility opt-in through `LIVE_MOBILIDADE=1`; merged code is not evidence
+  that the extension is enabled in a deployed task.
+
+### CI and documentation quality
+
+- Restored the strict markdownlint and C++ quality jobs without disabling their
+  checks.
+- Fixed real cppcheck and clang-format findings and documented the narrow,
+  justified informational suppressions.
+- Preserved H16, Omnigrid, server behavior, and existing tests.
+
+## [2026-11-03]
+
+### Digital Nautam Live baseline
+
+- Established the HPM-D48 coherent profile: 48 kHz, 480 samples, 10 ms,
+  `f0 = 6 kHz`, 12 integer-bin channels, 16-bit PCM, and a Goertzel receiver.
+- Integrated real public observations from AirNow via OpenAQ for Smart Air and
+  ONS for Smart Energy.
+- Kept the transport channel emulated in software. Radio performance, physical
+  interference, range, and energy remain on the validation agenda.
+- Corrected H16 to 159 rational ratios and Omnigrid to 318 logical addresses.
+- Adopted Business Source License 1.1 for current source-code versions, with the
+  change terms defined in [LICENSE](LICENSE).
 
 ## [1.0.0] - 2025-10-24
 
 ### Added
-- Initial release of Harmonic IoT Protocol
-- Core C++ implementation with proof-of-concept
-- Mathematical foundation based on harmonic series
-- Product Requirements Document (PRD)
-- Comprehensive test cases and specifications
-- Basic documentation and README
 
-### Features
-- **Fundamental Frequency (f₀) Configuration**: System-wide frequency synchronization
-- **Harmonic Channel Mapping**: Dynamic assignment of devices to harmonic frequencies
-- **Harmonic Encoding/Modulation**: Data transmission on assigned harmonic channels
-- **Harmonic Demultiplexing**: FFT-based signal separation and decoding
-- **Omnichannel Integration**: Unified communication across BLE, LoRa, Wi-Fi
-- **Harmonic Signature Authentication**: Device identification through harmonic patterns
-- **Spectral Intrusion Detection**: Monitoring for unauthorized frequency activity
+- Initial C++ proof of concept.
+- Initial harmonic-series mathematical model and static channel mapping.
+- Product Requirements Document and test-case documents.
+- Initial bilingual repository documentation and contribution templates.
+- Initial visual Next.js demonstration.
 
-### Technical Specifications
-- **Frequency Range**: Configurable fundamental frequency (f₀)
-- **Channel Capacity**: Support for 1000+ harmonic channels
-- **Latency**: <50ms end-to-end for critical applications
-- **Compatibility**: ARM Cortex-M, ESP32, standard radio transceivers
-- **Signal Processing**: FFT-based harmonic analysis and synthesis
+### Historical scope
 
-### Documentation
-- Complete Product Requirements Document
-- Functional and non-functional test cases
-- Implementation guidelines
-- Mathematical foundations
-- Use case examples
+The initial documents described proposed modulation, omnichannel integration,
+security, embedded compatibility, latency, and channel-capacity targets. Those
+items were research goals, not validated production capabilities. The current
+capability baseline is maintained in [README.md](README.md) and
+[ROADMAP.md](ROADMAP.md).
 
-### Copyright
-- Copyright (c) 2025 Guilherme Gonçalves Machado
-- Licensed under CC BY-NC-SA 4.0 International
+## License history
 
----
+- Current versions: Business Source License 1.1, as specified in
+  [LICENSE](LICENSE).
+- Each current version changes to Apache License 2.0 on the change date defined
+  for that version.
+- Versions published before 2026-11-03 remain under the license under which they
+  were published.
+- Scientific artifacts retain their own CC BY 4.0 licenses and do not change the
+  source-code license.
 
-## Version History Summary
+## Maintenance
 
-| Version | Date | Description |
-|---------|------|-------------|
-| 1.0.0 | 2025-10-24 | Initial release with core protocol implementation |
-
-## Upgrade Guide
-
-### From Pre-1.0 to 1.0.0
-This is the initial stable release. No upgrade path required.
-
-### Future Upgrades
-Upgrade guides will be provided for future versions to ensure smooth transitions.
-
-## Breaking Changes
-
-### Version 1.0.0
-- Initial release - no breaking changes from previous versions
-
-## Security Updates
-
-### Version 1.0.0
-- Implemented harmonic signature authentication
-- Added spectral intrusion detection
-- Established security policy framework
-
-## Performance Improvements
-
-### Version 1.0.0
-- Optimized FFT processing for harmonic analysis
-- Efficient channel multiplexing algorithms
-- Low-latency signal processing pipeline
-
-## Bug Fixes
-
-### Version 1.0.0
-- Initial release - no bug fixes from previous versions
-
----
-
-## Contributing to Changelog
-
-When contributing to this project, please:
-
-1. **Follow the format**: Use the established changelog format
-2. **Categorize changes**: Use appropriate sections (Added, Changed, Deprecated, Removed, Fixed, Security)
-3. **Be descriptive**: Provide clear, concise descriptions of changes
-4. **Include version info**: Follow semantic versioning principles
-5. **Update unreleased**: Add new changes to the [Unreleased] section first
-
-## Changelog Maintenance
-
-This changelog is maintained by:
-- **Project Owner**: Guilherme Gonçalves Machado
-- **Contributors**: Community members following contribution guidelines
-- **Automation**: GitHub Actions for release management
-
-For questions about changelog entries, please refer to the [Contributing Guidelines](CONTRIBUTING.md) or create an issue.
+Add repository changes under `Unreleased`. Keep measured results separate from
+research targets, and do not use a merge as evidence of operational deployment.
