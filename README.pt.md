@@ -1,6 +1,7 @@
 # Protocolo IoT Nautam
 
-[![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](README.md) | **PT**
+[![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](README.md) |
+**PT**
 
 [![DOI: HPG 1.0](https://zenodo.org/badge/DOI/10.5281/zenodo.19056387.svg)](https://doi.org/10.5281/zenodo.19056387)
 [![DOI: HALE](https://zenodo.org/badge/DOI/10.5281/zenodo.18901934.svg)](https://doi.org/10.5281/zenodo.18901934)
@@ -9,49 +10,86 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](hale_core/)
 [![Hubstry](https://img.shields.io/badge/by-Hubstry%20Deep%20Tech-0E8A7A.svg)](https://hubstry.dev)
 
-> *Uma abordagem harmônica de comunicação digital para dispositivos conectados — construída sobre a matemática do som.*
+> _Uma abordagem harmônica de comunicação digital para dispositivos conectados —
+> construída sobre a matemática do som._
 
 ---
 
 ## Incrementos Recentes
 
-| Módulo | Arquivo | Descrição |
-|--------|---------|-----------|
-| **Pipeline HALE** | `hale_core/hale_equation.py` | Pipeline: f0 → H → h → ψ → c → M → g |
-| **Funções ψ1-ψ4** | `hale_core/psi_functions.py` | 4 funções de endereçamento selecionáveis |
-| **Omnigrid 2D** | `hpg_core/omnigrid.py` | Grade O_N = H_N × {-1, +1} com Euler |
-| **HPM 1.0** | `hpg_core/hpm_config.py` | 12 canais harmônicos (f0 = 16.384 kHz) |
-| **Sinal s(t) + FFT** | `hpg_core/signal_processing.py` | Sinal composto + decodificação FFT |
-| **Verificação Espectral** | `hpg_core/spectral_verification.py` | Integridade de razões racionais |
-| **HSL Auth** | `security/hsl_auth.py` | H-Challenge/Response 3 etapas (~200B) |
-| **Detecção de Intrusão** | `security/intrusion_detection.py` | Desvio de fase Δφ > ε |
-| **Rotação LFSR** | `security/key_rotation.py` | Rotação de chaves via LFSR |
-| **Demo Web (Next.js 15)** | `demo-web/harmonic-demo/` | Dashboard interativo com React 19 + TailwindCSS 4 |
+- **Módulo:** **Pipeline HALE**
+  - **Arquivo:** `hale_core/hale_equation.py`
+  - **Descrição:** Pipeline: f0 → H → h → ψ → c → M → g
+- **Módulo:** **Funções ψ1-ψ4**
+  - **Arquivo:** `hale_core/psi_functions.py`
+  - **Descrição:** 4 funções de endereçamento selecionáveis
+- **Módulo:** **Omnigrid 2D**
+  - **Arquivo:** `hpg_core/omnigrid.py`
+  - **Descrição:** Grade O_N = H_N × {-1, +1} com Euler
+- **Módulo:** **HPM 1.0**
+  - **Arquivo:** `hpg_core/hpm_config.py`
+  - **Descrição:** 12 canais harmônicos (f0 = 16.384 kHz)
+- **Módulo:** **Sinal s(t) + FFT**
+  - **Arquivo:** `hpg_core/signal_processing.py`
+  - **Descrição:** Sinal composto + decodificação FFT
+- **Módulo:** **Verificação Espectral**
+  - **Arquivo:** `hpg_core/spectral_verification.py`
+  - **Descrição:** Integridade de razões racionais
+- **Módulo:** **HSL Auth**
+  - **Arquivo:** `security/hsl_auth.py`
+  - **Descrição:** H-Challenge/Response 3 etapas (~200B)
+- **Módulo:** **Detecção de Intrusão**
+  - **Arquivo:** `security/intrusion_detection.py`
+  - **Descrição:** Desvio de fase Δφ > ε
+- **Módulo:** **Rotação LFSR**
+  - **Arquivo:** `security/key_rotation.py`
+  - **Descrição:** Rotação de chaves via LFSR
+- **Módulo:** **Demo Web (Next.js 15)**
+  - **Arquivo:** `demo-web/harmonic-demo/`
+  - **Descrição:** Dashboard interativo com React 19 + TailwindCSS 4
 
 ---
 
 ## Visão Geral
 
-O **Nautam IoT Protocol** (nome comercial do **Framework HALE + HPG**) é uma tecnologia de comunicação digital para IoT em desenvolvimento pela Hubstry, baseada na **série harmônica** — o mesmo princípio matemático que governa como instrumentos musicais produzem som.
+O **Nautam IoT Protocol** (nome comercial do **Framework HALE + HPG**) é uma
+tecnologia de comunicação digital para IoT em desenvolvimento pela Hubstry,
+baseada na **série harmônica** — o mesmo princípio matemático que governa como
+instrumentos musicais produzem som.
 
-Em vez de dispositivos competirem por largura de banda, o Nautam investiga atribuir a cada dispositivo seu próprio slot de comunicação preciso, derivado matematicamente a partir de uma frequência mestra — como uma orquestra onde cada músico toca em relação perfeita com a batida do regente.
+Em vez de dispositivos competirem por largura de banda, o Nautam investiga
+atribuir a cada dispositivo seu próprio slot de comunicação preciso, derivado
+matematicamente a partir de uma frequência mestra — como uma orquestra onde cada
+músico toca em relação perfeita com a batida do regente.
 
-**Estágio atual — prova de conceito digital (TRL 3, Technology Readiness Level, nível de maturidade tecnológica):**
+**Estágio atual — prova de conceito digital (TRL 3, Technology Readiness Level,
+nível de maturidade tecnológica):**
 
-- Modelo matemático implementado: conjunto harmônico H16 (159 razões), Omnigrid (318 endereços) e tabela HPM de 12 canais
-- Quadro digital coerente (perfil HPM-D48: 48 kHz, 480 amostras, PCM de 16 bits): produto interno normalizado entre os tons dos canais abaixo de 10⁻¹⁰ nas condições testadas
-- Receptor Goertzel para os canais conhecidos, caracterizado em varreduras de ruído sintético reproduzíveis
-- Demonstração pública contínua com dados reais de qualidade do ar (AirNow via OpenAQ) e de energia (ONS): painel **Nautam Live** em `/live`
+- Modelo matemático implementado: conjunto harmônico H16 (159 razões), Omnigrid
+  (318 endereços) e tabela HPM de 12 canais
+- Quadro digital coerente (perfil HPM-D48: 48 kHz, 480 amostras, PCM de 16
+  bits): produto interno normalizado entre os tons dos canais abaixo de 10⁻¹⁰
+  nas condições testadas
+- Receptor Goertzel para os canais conhecidos, caracterizado em varreduras de
+  ruído sintético reproduzíveis
+- Demonstração pública contínua com dados reais de qualidade do ar (AirNow via
+  OpenAQ) e de energia (ONS): painel **Nautam Live** em `/live`
 
-**Agenda de validação:** quadro binário completo (preâmbulo, sincronização, verificação de integridade, taxa de erro de bits); artefatos digitais verificáveis (quadros PCM/WAV publicados com hashes); amostras de ruído do mundo real, condicionadas à viabilidade técnica e de licenciamento; transmissão física e desempenho em campo com parceiros de pesquisa e indústria.
+**Agenda de validação:** quadro binário completo (preâmbulo, sincronização,
+verificação de integridade, taxa de erro de bits); artefatos digitais
+verificáveis (quadros PCM/WAV publicados com hashes); amostras de ruído do mundo
+real, condicionadas à viabilidade técnica e de licenciamento; transmissão física
+e desempenho em campo com parceiros de pesquisa e indústria.
 
-O Nautam não se apresenta como substituto de tecnologias de conectividade IoT estabelecidas, como LoRaWAN e NB-IoT. A pesquisa investiga em quais aplicações a organização harmônica dos canais traz ganhos mensuráveis.
+O Nautam não se apresenta como substituto de tecnologias de conectividade IoT
+estabelecidas, como LoRaWAN e NB-IoT. A pesquisa investiga em quais aplicações a
+organização harmônica dos canais traz ganhos mensuráveis.
 
 ---
 
 ## Arquitetura
 
-```
+```text
 iot-protocol-hubstry/
 │
 ├── demo-web/
@@ -91,12 +129,21 @@ iot-protocol-hubstry/
 
 ### Camadas do Protocolo
 
-| Camada | Nome | Descrição |
-|--------|------|-----------|
-| **L1** | HPG Core | Frequência mestra, atribuição de slots harmônicos, motor de ortogonalidade |
-| **L2** | HPG Signal | Sinal composto s(t), decodificação FFT, verificação espectral |
-| **L3** | HALE | Endereçamento de dispositivos, gerenciamento de latência, sincronização via funções ψ |
-| **L4** | HPG-Sec | Autenticação por assinatura timbral, detecção de intrusão espectral, rotação de chaves LFSR |
+- **Camada:** **L1**
+  - **Nome:** HPG Core
+  - **Descrição:** Frequência mestra, atribuição de slots harmônicos, motor de
+    ortogonalidade
+- **Camada:** **L2**
+  - **Nome:** HPG Signal
+  - **Descrição:** Sinal composto s(t), decodificação FFT, verificação espectral
+- **Camada:** **L3**
+  - **Nome:** HALE
+  - **Descrição:** Endereçamento de dispositivos, gerenciamento de latência,
+    sincronização via funções ψ
+- **Camada:** **L4**
+  - **Nome:** HPG-Sec
+  - **Descrição:** Autenticação por assinatura timbral, detecção de intrusão
+    espectral, rotação de chaves LFSR
 
 ---
 
@@ -106,7 +153,8 @@ iot-protocol-hubstry/
 
 H_N = { a/b ∈ Q⁺ : gcd(a, b) = 1, b ≤ N, a ≤ N }
 
-Cardinalidade: |H_N| = 2 · Σ φ(b) − 1 para b = 1 até N (as frações acima e abaixo de 1 se espelham; 1/1 conta uma vez)
+Cardinalidade: |H_N| = 2 · Σ φ(b) − 1 para b = 1 até N (as frações acima e
+abaixo de 1 se espelham; 1/1 conta uma vez)
 
 Onde φ(b) é a função totiente de Euler.
 
@@ -143,13 +191,18 @@ npm install
 npm run dev
 ```
 
-Abre em **http://localhost:3000**
+Abre em **<http://localhost:3000>**
 
 > Requer Node.js 18+ instalado.
 
-**Site Nautam:** [nautam-iot-protocol-site](https://guilherme-machado-ceo.github.io/nautam-iot-protocol-site/)
+**Site Nautam:**
+[nautam-iot-protocol-site](https://guilherme-machado-ceo.github.io/nautam-iot-protocol-site/)
 
-> **Importante:** O dashboard web é uma **simulação visual** do conceito do protocolo harmônico — projetado para demonstração e apresentações a investidores. Exibe dados simulados (métricas, atividade de canais) e não executa o pipeline HALE/HPG real. Para a implementação real do protocolo, veja os **módulos Python** abaixo.
+> **Importante:** O dashboard web é uma **simulação visual** do conceito do
+> protocolo harmônico — projetado para demonstração e apresentações a
+> investidores. Exibe dados simulados (métricas, atividade de canais) e não
+> executa o pipeline HALE/HPG real. Para a implementação real do protocolo, veja
+> os **módulos Python** abaixo.
 
 ### Módulos Python
 
@@ -182,15 +235,21 @@ print(f"Grid size: {result['grid_size']}")
 
 ## Fundamentação Científica
 
-O protocolo Nautam é fundamentado em pesquisa revisada por pares publicada no Zenodo:
+O protocolo Nautam é fundamentado em pesquisa revisada por pares publicada no
+Zenodo:
 
-| Publicação | DOI | Licença | Descrição |
-|---|---|---|---|
-| HALE: Harmonic Addressing & Labeling Equation | [10.5281/zenodo.18901934](https://doi.org/10.5281/zenodo.18901934) | CC BY 4.0 | Framework matemático de propósito geral para sistemas complexos |
-| Harmonic Protocol Grid (HPG 1.0) | [10.5281/zenodo.19056387](https://doi.org/10.5281/zenodo.19056387) | CC BY 4.0 | Especificação fundamental da família de protocolos HPG |
+- **Publicação:** HALE: Harmonic Addressing & Labeling Equation
+  - **DOI:** [10.5281/zenodo.18901934](https://doi.org/10.5281/zenodo.18901934)
+  - **Licença:** CC BY 4.0
+  - **Descrição:** Framework matemático de propósito geral para sistemas
+    complexos
+- **Publicação:** Harmonic Protocol Grid (HPG 1.0)
+  - **DOI:** [10.5281/zenodo.19056387](https://doi.org/10.5281/zenodo.19056387)
+  - **Licença:** CC BY 4.0
+  - **Descrição:** Especificação fundamental da família de protocolos HPG
 
-**Autor:** Guilherme Gonçalves Machado
-**ORCID:** [0009-0008-1083-0784](https://orcid.org/0009-0008-1083-0784)
+**Autor:** Guilherme Gonçalves Machado **ORCID:**
+[0009-0008-1083-0784](https://orcid.org/0009-0008-1083-0784)
 
 ---
 
@@ -198,14 +257,25 @@ O protocolo Nautam é fundamentado em pesquisa revisada por pares publicada no Z
 
 Nautam é a implementação comercial da família HPG (Harmonic Protocol Grid):
 
-| Variante | Foco | Status |
-|---|---|---|
-| **HPG-Core** | Protocolo harmônico base | Ativo |
-| **HPD-T** | Endereçamento derivado de temperamento (12-TET até Carrillo 96 tons) | Pesquisa |
-| **HPG-R** | Robótica humanoide — hierarquia harmônica por subsistema corporal | Pesquisa |
-| **HPG-Sec** | Criptografia acústica — autenticação PUF timbral | Pesquisa |
-| **HPG-P** | Acústica física — assinaturas materiais inarmônicas | Pesquisa |
-| **HPG-D** | Implementação puramente digital / NCO | Ativo |
+- **Variante:** **HPG-Core**
+  - **Foco:** Protocolo harmônico base
+  - **Status:** Ativo
+- **Variante:** **HPD-T**
+  - **Foco:** Endereçamento derivado de temperamento (12-TET até Carrillo 96
+    tons)
+  - **Status:** Pesquisa
+- **Variante:** **HPG-R**
+  - **Foco:** Robótica humanoide — hierarquia harmônica por subsistema corporal
+  - **Status:** Pesquisa
+- **Variante:** **HPG-Sec**
+  - **Foco:** Criptografia acústica — autenticação PUF timbral
+  - **Status:** Pesquisa
+- **Variante:** **HPG-P**
+  - **Foco:** Acústica física — assinaturas materiais inarmônicas
+  - **Status:** Pesquisa
+- **Variante:** **HPG-D**
+  - **Foco:** Implementação puramente digital / NCO
+  - **Status:** Ativo
 
 ---
 
@@ -221,13 +291,12 @@ Nautam é a implementação comercial da família HPG (Harmonic Protocol Grid):
 
 ## Parcerias Institucionais
 
-| Parceiro | Programa |
-|---|---|
-| Microsoft | Microsoft for Startups Founders Hub |
-| Google | Google Cloud for Startups |
-| GitHub / Google | Gemini via GitHub Education |
-| Amazon | AWS Activate |
-| AIIA | International Artificial Intelligence Industry Alliance (membro desde Jul 2025) |
+- **Microsoft:** Microsoft for Startups Founders Hub
+- **Google:** Google Cloud for Startups
+- **GitHub / Google:** Gemini via GitHub Education
+- **Amazon:** AWS Activate
+- **AIIA:** International Artificial Intelligence Industry Alliance (membro
+  desde Jul 2025)
 
 ---
 
@@ -235,42 +304,58 @@ Nautam é a implementação comercial da família HPG (Harmonic Protocol Grid):
 
 Este repositório faz parte do ecossistema Hubstry:
 
-| Repositório | Descrição | Link |
-|---|---|---|
-| **hubstry-security** | Plataforma de cibersegurança com HSL e PQC | [GitHub](https://github.com/guilherme-machado-ceo/hubstry-security) |
-| **hubstry-hale-ecosystem** | Framework matemático HALE | [GitHub](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem) |
-| **iot-protocol-hubstry** | Protocolo IoT / HPG (este repo) | [GitHub](https://github.com/guilherme-machado-ceo/iot-protocol-hubstry) |
-| **qualia-hub-ecosystem** | Plataforma Qualia Hub | [GitHub](https://github.com/guilherme-machado-ceo/qualia-hub-ecosystem) |
+- **Repositório:** **hubstry-security**
+  - **Descrição:** Plataforma de cibersegurança com HSL e PQC
+  - **Link:**
+    [GitHub](https://github.com/guilherme-machado-ceo/hubstry-security)
+- **Repositório:** **hubstry-hale-ecosystem**
+  - **Descrição:** Framework matemático HALE
+  - **Link:**
+    [GitHub](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
+- **Repositório:** **iot-protocol-hubstry**
+  - **Descrição:** Protocolo IoT / HPG (este repo)
+  - **Link:**
+    [GitHub](https://github.com/guilherme-machado-ceo/iot-protocol-hubstry)
+- **Repositório:** **qualia-hub-ecosystem**
+  - **Descrição:** Plataforma Qualia Hub
+  - **Link:**
+    [GitHub](https://github.com/guilherme-machado-ceo/qualia-hub-ecosystem)
 
 ---
 
 ## Licença
 
-O código-fonte deste projeto está licenciado sob a **Business Source License 1.1 (BSL 1.1, licença de código-fonte disponível)**. Veja [LICENSE](LICENSE).
+O código-fonte deste projeto está licenciado sob a **Business Source License 1.1
+(BSL 1.1, licença de código-fonte disponível)**. Veja [LICENSE](LICENSE).
 
-- Livre: ler, modificar, redistribuir, usar fora de produção e usar em pesquisa acadêmica, ensino ou avaliação pessoal sem fins comerciais.
-- Exige licença comercial: qualquer outro uso em produção, inclusive por empresas com fins lucrativos, como serviço hospedado ou embarcado em produtos. Contato: guilhermemachado.ceo@hubstry.dev.
-- Cada versão passa automaticamente para a Apache License 2.0 quatro anos após sua primeira publicação.
-- Versões publicadas antes de 03/11/2026 continuam disponíveis sob a licença com que foram publicadas.
+- Livre: ler, modificar, redistribuir, usar fora de produção e usar em pesquisa
+  acadêmica, ensino ou avaliação pessoal sem fins comerciais.
+- Exige licença comercial: qualquer outro uso em produção, inclusive por
+  empresas com fins lucrativos, como serviço hospedado ou embarcado em produtos.
+  Contato: <guilhermemachado.ceo@hubstry.dev>.
+- Cada versão passa automaticamente para a Apache License 2.0 quatro anos após
+  sua primeira publicação.
+- Versões publicadas antes de 03/11/2026 continuam disponíveis sob a licença com
+  que foram publicadas.
 
 Copyright (c) 2024-2026 Guilherme Gonçalves Machado.
 
-Os papers abaixo mantêm suas próprias licenças (CC BY 4.0), que não alteram a licença do código.
+Os papers abaixo mantêm suas próprias licenças (CC BY 4.0), que não alteram a
+licença do código.
 
-> **Nota sobre Paper 1:** A equação HALE é referenciada do paper
-> DOI: [10.5281/zenodo.18901934](https://doi.org/10.5281/zenodo.18901934) (CC BY 4.0)
-> unicamente como motivação teórica. A implementação é baseada no
-> HPG 1.0 (DOI: [10.5281/zenodo.19056387](https://doi.org/10.5281/zenodo.19056387), CC BY 4.0).
+> **Nota sobre Paper 1:** A equação HALE é referenciada do paper DOI:
+> [10.5281/zenodo.18901934](https://doi.org/10.5281/zenodo.18901934) (CC BY 4.0)
+> unicamente como motivação teórica. A implementação é baseada no HPG 1.0 (DOI:
+> [10.5281/zenodo.19056387](https://doi.org/10.5281/zenodo.19056387),
+> CC BY 4.0).
 
 ---
 
-<div align="center">
-
 **Nautam** por **Hubstry Deep Tech** | Fundada em 2023 | Brasil
 
-Autor: **Guilherme Gonçalves Machado**
-ORCID: [0009-0008-1083-0784](https://orcid.org/0009-0008-1083-0784)
+Autor: **Guilherme Gonçalves Machado** ORCID:
+[0009-0008-1083-0784](https://orcid.org/0009-0008-1083-0784)
 
-[hubstry.dev](https://hubstry.dev) | [Site Nautam](https://guilherme-machado-ceo.github.io/nautam-iot-protocol-site/) | guilhermemachado@hubstry.onmicrosoft.com
-
-</div>
+[hubstry.dev](https://hubstry.dev) |
+[Site Nautam](https://guilherme-machado-ceo.github.io/nautam-iot-protocol-site/)
+| <guilhermemachado@hubstry.onmicrosoft.com>

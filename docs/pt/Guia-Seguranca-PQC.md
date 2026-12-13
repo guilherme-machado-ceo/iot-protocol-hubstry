@@ -1,14 +1,19 @@
 # Guia de Segurança Criptografia Pós-Quântica (PQC)
 
-**PT** | [![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](../en/PQC-Security-Guide.md)
+**PT** |
+[![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](../en/PQC-Security-Guide.md)
 
 ## Visão Geral
 
-Este guia fornece instruções abrangentes para implementar Criptografia Pós-Quântica (PQC) no Protocolo IoT Harmônico, criando uma arquitetura híbrida que combina segurança harmônica inovadora com proteção resistente a computadores quânticos.
+Este guia fornece instruções abrangentes para implementar Criptografia
+Pós-Quântica (PQC) no Protocolo IoT Harmônico, criando uma arquitetura híbrida
+que combina segurança harmônica inovadora com proteção resistente a computadores
+quânticos.
 
 ## 1. Quando Usar PQC?
 
 ### Dados Sensíveis que Requerem PQC
+
 - **Credenciais de usuário**: Senhas, tokens de autenticação
 - **Chaves mestras**: Chaves de criptografia principais do sistema
 - **Dados pessoais**: Informações PII sob regulamentação GDPR
@@ -16,6 +21,7 @@ Este guia fornece instruções abrangentes para implementar Criptografia Pós-Qu
 - **Comunicações administrativas**: Comandos de controle e configuração
 
 ### Dados que Usam Apenas Segurança Harmônica
+
 - **Dados de sensores**: Leituras de temperatura, umidade, pressão
 - **Telemetria de dispositivos**: Status operacional, métricas de performance
 - **Dados de localização generalizados**: Coordenadas aproximadas
@@ -24,22 +30,24 @@ Este guia fornece instruções abrangentes para implementar Criptografia Pós-Qu
 ## 2. Algoritmos NIST Aprovados
 
 ### Algoritmos Recomendados
+
 ```yaml
 # Configuração PQC Recomendada
 encryption:
-  primary: "CRYSTALS-Kyber-768"    # Criptografia de chave pública
-  backup: "CRYSTALS-Kyber-1024"   # Para dados ultra-sensíveis
+  primary: "CRYSTALS-Kyber-768" # Criptografia de chave pública
+  backup: "CRYSTALS-Kyber-1024" # Para dados ultra-sensíveis
 
 digital_signatures:
-  primary: "CRYSTALS-Dilithium3"   # Assinaturas digitais
-  backup: "SPHINCS+-SHA256-128s"  # Backup para casos críticos
+  primary: "CRYSTALS-Dilithium3" # Assinaturas digitais
+  backup: "SPHINCS+-SHA256-128s" # Backup para casos críticos
 
 key_exchange:
-  primary: "Kyber768"              # Troca de chaves
-  classical_hybrid: "X25519+Kyber768"  # Híbrido clássico+PQC
+  primary: "Kyber768" # Troca de chaves
+  classical_hybrid: "X25519+Kyber768" # Híbrido clássico+PQC
 ```
 
 ### Níveis de Segurança
+
 - **Nível 1**: Equivalente a AES-128 (dispositivos IoT básicos)
 - **Nível 3**: Equivalente a AES-192 (aplicações empresariais)
 - **Nível 5**: Equivalente a AES-256 (dados ultra-críticos)
@@ -47,6 +55,7 @@ key_exchange:
 ## 3. Integração com Assinaturas Harmônicas
 
 ### Arquitetura Híbrida
+
 ```python
 # Exemplo de Implementação Híbrida
 class HybridHarmonicSecurity:
@@ -82,6 +91,7 @@ class HybridHarmonicSecurity:
 ```
 
 ### Fluxo de Autenticação Híbrida
+
 ```mermaid
 graph TD
     A[Dispositivo IoT] --> B[Gerar Assinatura Harmônica]
@@ -98,6 +108,7 @@ graph TD
 ## 4. Implementação Prática
 
 ### Configuração de Dispositivo ESP32
+
 ```cpp
 // ESP32 com Segurança Híbrida
 #include <HarmonicIoT.h>
@@ -140,6 +151,7 @@ public:
 ```
 
 ### Configuração de Gateway Raspberry Pi
+
 ```python
 # Raspberry Pi Gateway com Validação Híbrida
 from harmonic_iot import HarmonicDevice
@@ -172,6 +184,7 @@ class HybridGateway:
 ## 5. Detecção de Anomalias Quânticas
 
 ### Padrões de Ataque a Detectar
+
 ```python
 class QuantumAnomalyDetector:
     def __init__(self):
@@ -210,6 +223,7 @@ class QuantumAnomalyDetector:
 ## 6. Otimização para Dispositivos IoT
 
 ### Estratégias de Performance
+
 ```python
 # Otimizações para Baixa Potência
 class OptimizedPQC:
@@ -241,6 +255,7 @@ class OptimizedPQC:
 ```
 
 ### Configuração por Tipo de Dispositivo
+
 ```yaml
 # Configuração Adaptativa PQC
 device_profiles:
@@ -263,6 +278,7 @@ device_profiles:
 ## 7. Monitoramento e Alertas
 
 ### Dashboard de Segurança Híbrida
+
 ```python
 class HybridSecurityDashboard:
     def get_security_metrics(self):
@@ -299,6 +315,7 @@ class HybridSecurityDashboard:
 ## 8. Melhores Práticas
 
 ### Implementação Segura
+
 1. **Rotação de Chaves**: Rotacionar chaves PQC a cada 30 dias
 2. **Monitoramento Contínuo**: Alertas em tempo real para anomalias
 3. **Testes Regulares**: Validar resistência quântica mensalmente
@@ -306,6 +323,7 @@ class HybridSecurityDashboard:
 5. **Auditoria de Segurança**: Revisão trimestral da implementação híbrida
 
 ### Checklist de Implementação
+
 - [ ] Algoritmos NIST-aprovados implementados
 - [ ] Integração harmônica-PQC funcionando
 - [ ] Detecção de anomalias ativa
@@ -317,6 +335,7 @@ class HybridSecurityDashboard:
 ## 9. Troubleshooting
 
 ### Problemas Comuns
+
 ```python
 # Diagnóstico de Problemas PQC
 def diagnose_pqc_issues():
@@ -340,6 +359,7 @@ def diagnose_pqc_issues():
 ## 10. Roadmap Futuro
 
 ### Próximas Implementações
+
 - **Q1 2026**: Algoritmos PQC de próxima geração
 - **Q2 2026**: Otimizações específicas para ARM Cortex-M
 - **Q3 2026**: Integração com hardware de segurança (HSM)
@@ -347,6 +367,5 @@ def diagnose_pqc_issues():
 
 ---
 
-**Contato para Suporte PQC**: guilherme.ceo@hubstry.com
-**Documentação Técnica**: [docs/pt/](../pt/)
-**Última Atualização**: Outubro 2025
+**Contato para Suporte PQC**: <guilherme.ceo@hubstry.com> **Documentação
+Técnica**: [docs/pt/](../pt/) **Última Atualização**: Outubro 2025

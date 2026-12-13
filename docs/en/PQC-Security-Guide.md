@@ -1,14 +1,18 @@
 # Post-Quantum Cryptography (PQC) Security Guide
 
-**EN** | [![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](../pt/Guia-Seguranca-PQC.md)
+**EN** |
+[![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](../pt/Guia-Seguranca-PQC.md)
 
 ## Overview
 
-This guide provides comprehensive instructions for implementing Post-Quantum Cryptography (PQC) in the Harmonic IoT Protocol, creating a hybrid architecture that combines innovative harmonic security with quantum-resistant protection.
+This guide provides comprehensive instructions for implementing Post-Quantum
+Cryptography (PQC) in the Harmonic IoT Protocol, creating a hybrid architecture
+that combines innovative harmonic security with quantum-resistant protection.
 
 ## 1. When to Use PQC?
 
 ### Sensitive Data Requiring PQC
+
 - **User credentials**: Passwords, authentication tokens
 - **Master keys**: Primary system encryption keys
 - **Personal data**: PII information under GDPR regulation
@@ -16,6 +20,7 @@ This guide provides comprehensive instructions for implementing Post-Quantum Cry
 - **Administrative communications**: Control and configuration commands
 
 ### Data Using Only Harmonic Security
+
 - **Sensor data**: Temperature, humidity, pressure readings
 - **Device telemetry**: Operational status, performance metrics
 - **Generalized location data**: Approximate coordinates
@@ -24,22 +29,24 @@ This guide provides comprehensive instructions for implementing Post-Quantum Cry
 ## 2. NIST Approved Algorithms
 
 ### Recommended Algorithms
+
 ```yaml
 # Recommended PQC Configuration
 encryption:
-  primary: "CRYSTALS-Kyber-768"    # Public key encryption
-  backup: "CRYSTALS-Kyber-1024"   # For ultra-sensitive data
+  primary: "CRYSTALS-Kyber-768" # Public key encryption
+  backup: "CRYSTALS-Kyber-1024" # For ultra-sensitive data
 
 digital_signatures:
-  primary: "CRYSTALS-Dilithium3"   # Digital signatures
-  backup: "SPHINCS+-SHA256-128s"  # Backup for critical cases
+  primary: "CRYSTALS-Dilithium3" # Digital signatures
+  backup: "SPHINCS+-SHA256-128s" # Backup for critical cases
 
 key_exchange:
-  primary: "Kyber768"              # Key exchange
-  classical_hybrid: "X25519+Kyber768"  # Classical+PQC hybrid
+  primary: "Kyber768" # Key exchange
+  classical_hybrid: "X25519+Kyber768" # Classical+PQC hybrid
 ```
 
 ### Security Levels
+
 - **Level 1**: Equivalent to AES-128 (basic IoT devices)
 - **Level 3**: Equivalent to AES-192 (enterprise applications)
 - **Level 5**: Equivalent to AES-256 (ultra-critical data)
@@ -47,6 +54,7 @@ key_exchange:
 ## 3. Integration with Harmonic Signatures
 
 ### Hybrid Architecture
+
 ```python
 # Hybrid Implementation Example
 class HybridHarmonicSecurity:
@@ -82,6 +90,7 @@ class HybridHarmonicSecurity:
 ```
 
 ### Hybrid Authentication Flow
+
 ```mermaid
 graph TD
     A[IoT Device] --> B[Generate Harmonic Signature]
@@ -98,6 +107,7 @@ graph TD
 ## 4. Practical Implementation
 
 ### ESP32 Device Configuration
+
 ```cpp
 // ESP32 with Hybrid Security
 #include <HarmonicIoT.h>
@@ -140,6 +150,7 @@ public:
 ```
 
 ### Raspberry Pi Gateway Configuration
+
 ```python
 # Raspberry Pi Gateway with Hybrid Validation
 from harmonic_iot import HarmonicDevice
@@ -172,6 +183,7 @@ class HybridGateway:
 ## 5. Quantum Anomaly Detection
 
 ### Attack Patterns to Detect
+
 ```python
 class QuantumAnomalyDetector:
     def __init__(self):
@@ -210,6 +222,7 @@ class QuantumAnomalyDetector:
 ## 6. IoT Device Optimization
 
 ### Performance Strategies
+
 ```python
 # Low Power Optimizations
 class OptimizedPQC:
@@ -370,18 +383,21 @@ public:
         auto& profile = getDeviceProfile(device_id, fundamental_frequency);
 
         // Check frequency drift
-        double frequency_error = std::abs(fundamental_frequency - profile.expected_frequency);
+        double frequency_error =
+            std::abs(fundamental_frequency - profile.expected_frequency);
         if (frequency_error > profile.tolerance) {
             result.anomaly_detected = true;
             result.type = AnomalyType::FREQUENCY_DRIFT;
-            result.confidence_score = std::min(frequency_error / profile.tolerance, 1.0);
+            result.confidence_score =
+                std::min(frequency_error / profile.tolerance, 1.0);
             result.description = "Fundamental frequency drift detected";
             return result;
         }
 
         // Check harmonic ratios
         auto harmonic_ratios = extractHarmonicRatios(frequency_spectrum);
-        double harmonic_deviation = calculateHarmonicDeviation(harmonic_ratios, profile.harmonic_ratios);
+        double harmonic_deviation = calculateHarmonicDeviation(
+            harmonic_ratios, profile.harmonic_ratios);
 
         if (harmonic_deviation > 0.1) { // 10% threshold
             result.anomaly_detected = true;
@@ -426,23 +442,45 @@ private:
 
 ### Algorithm Performance on IoT Devices
 
-| Algorithm | ESP32 (240MHz) | Raspberry Pi 4 | Desktop CPU |
-|-----------|----------------|----------------|-------------|
-| **Kyber-768 KeyGen** | 45ms | 8ms | 0.5ms |
-| **Kyber-768 Encaps** | 52ms | 9ms | 0.6ms |
-| **Kyber-768 Decaps** | 48ms | 8ms | 0.5ms |
-| **Dilithium-3 Sign** | 180ms | 25ms | 2ms |
-| **Dilithium-3 Verify** | 95ms | 12ms | 1ms |
-| **Harmonic Auth** | 5ms | 1ms | 0.1ms |
+- **Algorithm:** **Kyber-768 KeyGen**
+  - **ESP32 (240MHz):** 45ms
+  - **Raspberry Pi 4:** 8ms
+  - **Desktop CPU:** 0.5ms
+- **Algorithm:** **Kyber-768 Encaps**
+  - **ESP32 (240MHz):** 52ms
+  - **Raspberry Pi 4:** 9ms
+  - **Desktop CPU:** 0.6ms
+- **Algorithm:** **Kyber-768 Decaps**
+  - **ESP32 (240MHz):** 48ms
+  - **Raspberry Pi 4:** 8ms
+  - **Desktop CPU:** 0.5ms
+- **Algorithm:** **Dilithium-3 Sign**
+  - **ESP32 (240MHz):** 180ms
+  - **Raspberry Pi 4:** 25ms
+  - **Desktop CPU:** 2ms
+- **Algorithm:** **Dilithium-3 Verify**
+  - **ESP32 (240MHz):** 95ms
+  - **Raspberry Pi 4:** 12ms
+  - **Desktop CPU:** 1ms
+- **Algorithm:** **Harmonic Auth**
+  - **ESP32 (240MHz):** 5ms
+  - **Raspberry Pi 4:** 1ms
+  - **Desktop CPU:** 0.1ms
 
 ### Memory Requirements
 
-| Component | RAM Usage | Flash Usage |
-|-----------|-----------|-------------|
-| **Kyber-768** | 12KB | 45KB |
-| **Dilithium-3** | 8KB | 35KB |
-| **Harmonic Auth** | 2KB | 8KB |
-| **Combined System** | 22KB | 88KB |
+- **Component:** **Kyber-768**
+  - **RAM Usage:** 12KB
+  - **Flash Usage:** 45KB
+- **Component:** **Dilithium-3**
+  - **RAM Usage:** 8KB
+  - **Flash Usage:** 35KB
+- **Component:** **Harmonic Auth**
+  - **RAM Usage:** 2KB
+  - **Flash Usage:** 8KB
+- **Component:** **Combined System**
+  - **RAM Usage:** 22KB
+  - **Flash Usage:** 88KB
 
 ## 🛠️ Implementation Examples
 
@@ -498,8 +536,8 @@ private:
 # security_config.yaml
 pqc_security:
   # Algorithm selection
-  key_encapsulation: "kyber-768"  # Balance of security/performance
-  digital_signature: "dilithium-3"  # NIST recommended
+  key_encapsulation: "kyber-768" # Balance of security/performance
+  digital_signature: "dilithium-3" # NIST recommended
 
   # Sensitivity classification
   sensitive_data_types:
@@ -523,13 +561,13 @@ pqc_security:
 
     gateway:
       enable_pqc: true
-      cache_keys: false  # Always use fresh keys
+      cache_keys: false # Always use fresh keys
       max_signature_operations_per_minute: 1000
 
 # Anomaly detection thresholds
 anomaly_detection:
-  frequency_drift_tolerance: 0.1  # 0.1% tolerance
-  harmonic_deviation_threshold: 0.05  # 5% threshold
+  frequency_drift_tolerance: 0.1 # 0.1% tolerance
+  harmonic_deviation_threshold: 0.05 # 5% threshold
   jamming_detection_sensitivity: 0.8
 
 # Performance optimization
@@ -550,12 +588,22 @@ performance:
 
 ### Compatibility Matrix
 
-| Device Type | Harmonic Auth | PQC Support | Recommended Config |
-|-------------|---------------|-------------|-------------------|
-| **ESP32** | ✅ Full | ⚠️ Limited | Harmonic + selective PQC |
-| **Raspberry Pi** | ✅ Full | ✅ Full | Full hybrid security |
-| **Gateway** | ✅ Full | ✅ Full | Full hybrid + anomaly detection |
-| **Legacy IoT** | ✅ Full | ❌ None | Harmonic only (still secure) |
+- **Device Type:** **ESP32**
+  - **Harmonic Auth:** ✅ Full
+  - **PQC Support:** ⚠️ Limited
+  - **Recommended Config:** Harmonic + selective PQC
+- **Device Type:** **Raspberry Pi**
+  - **Harmonic Auth:** ✅ Full
+  - **PQC Support:** ✅ Full
+  - **Recommended Config:** Full hybrid security
+- **Device Type:** **Gateway**
+  - **Harmonic Auth:** ✅ Full
+  - **PQC Support:** ✅ Full
+  - **Recommended Config:** Full hybrid + anomaly detection
+- **Device Type:** **Legacy IoT**
+  - **Harmonic Auth:** ✅ Full
+  - **PQC Support:** ❌ None
+  - **Recommended Config:** Harmonic only (still secure)
 
 ## 📚 Additional Resources
 
@@ -566,4 +614,6 @@ performance:
 
 ---
 
-**Next Steps**: Implement the hybrid security architecture in your specific use case, starting with harmonic authentication and gradually adding PQC for sensitive operations.
+**Next Steps**: Implement the hybrid security architecture in your specific use
+case, starting with harmonic authentication and gradually adding PQC for
+sensitive operations.
