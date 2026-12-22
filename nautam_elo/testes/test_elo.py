@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from hpg_core.omnigrid import compute_hn
-from nautam_elo import arvore, comparar, energia, metar, modem
+from nautam_elo import arvore, comparar, energia, experimentos, metar, modem
 from nautam_elo import formato as fm
 from nautam_elo.conferir import diferencas
 from nautam_elo.receber import receber
@@ -201,6 +201,38 @@ class Energia(unittest.TestCase):
             self.assertEqual((r["sensor"], r["valor"]), (100.0, 100.0), nome)
 
 
+class Experimentos(unittest.TestCase):
+    def test_energias_medidas_cumprem_cada_criterio(self):
+        e = {n: v["harmonica"] for n, v in experimentos.energias().items()}
+        campos = ("tom_de_valor", "endereco", "horario", "valor")
+        self.assertAlmostEqual(e["E0_original"]["tom_de_valor"], 5.416, delta=0.01)
+        for nome in ("E1a_por_simbolo_200_ms", "E1b_por_simbolo_40_ms"):
+            self.assertAlmostEqual(e[nome]["tom_de_valor"], e[nome]["simbolo_medio"], places=2)
+        por_campo = [e["E2_por_campo"][c] for c in campos]
+        self.assertAlmostEqual(max(por_campo), min(por_campo), places=2)
+        self.assertAlmostEqual(e["E2_por_campo"]["quadro_inteiro"],
+                               e["E0_original"]["quadro_inteiro"], places=2)
+        cinco = e["E3a_mesma_informacao_5_tons"]
+        self.assertAlmostEqual(cinco["endereco"] + cinco["valor"], cinco["tom_de_valor"], places=1)
+        self.assertAlmostEqual(e["E3b_mesma_informacao_3_tons"]["tom_de_valor"],
+                               e["E0_original"]["tom_de_valor"], places=2)
+
+    def test_E0_reproduz_o_ensaio_publicado(self):
+        boas = comparar.leituras_reais()
+        for nome, grade in comparar.grades().items():
+            antes = comparar.ensaio(grade, boas, 3, comparar.Canal(snr_db=-20))
+            _, notas = experimentos.rodar(("E0_original", nome, -20, 3))
+            agora = experimentos.resumir(notas)["todas"]
+            self.assertEqual({n: agora[n]["pct"] for n in comparar.NIVEIS},
+                             antes["recuperado_pct"])
+
+    def test_intervalos_de_confianca(self):
+        self.assertEqual(experimentos.wilson(50, 100)["ic95"], [40.4, 59.6])
+        self.assertEqual(experimentos.wilson(0, 0)["pct"], None)
+        x = [{"sensor_id": 0, "v": True}] * 4
+        self.assertEqual(experimentos.diferenca_pareada(x, x, "v"), {"pontos": 0.0, "ic95": [0.0, 0.0]})
+
+
 class Fonte(unittest.TestCase):
     def validar(self, muda):
         regs = copy.deepcopy([r for r in GRAVADO["registros"] if r["icaoId"] == "SBRJ"])
@@ -232,6 +264,26 @@ class Fonte(unittest.TestCase):
             boas, recusas = self.validar(muda)
             self.assertEqual(boas, {}, motivo)
             self.assertIn(motivo, recusas["SBRJ"])
+
+    def test_vento_fracionario_nao_e_truncado(self):
+        boas, recusas = self.validar(lambda r: r[0].update(wspd=2.9))
+        self.assertEqual(boas, {})
+        self.assertIn("não batem", recusas["SBRJ"])
+
+    def test_registro_malformado_nao_derruba_as_outras_estacoes(self):
+        bons = [r for r in GRAVADO["registros"] if r["icaoId"] != "SBRJ"]
+        rio = next(r for r in GRAVADO["registros"] if r["icaoId"] == "SBRJ")
+        ruins = [{"obsTime": x} for x in ("xx", str(rio["obsTime"]), [1], None, True, 1e20, -1e20,
+                                          10 ** 400, float("nan"))]
+        ruins += [{"icaoId": ["SBRJ"]}, {"icaoId": None}, {"temp": "28"}, {"wspd": {}}]
+        for ruim in ruins:
+            boas, recusas = metar.validar([{**rio, **ruim}, *bons], ESTACOES, AGORA)
+            self.assertEqual((len(boas), "SBRJ" in recusas), (8, True), ruim)
+
+    def test_sem_horario_nao_substitui_registro_valido(self):
+        for ordem in (0, 1):
+            boas, _ = self.validar(lambda r: r.insert(ordem, {**r[0], "obsTime": "xx"}))
+            self.assertIn("SBRJ", boas)
 
     def test_duplicada_vale_a_mais_recente(self):
         def muda(r):

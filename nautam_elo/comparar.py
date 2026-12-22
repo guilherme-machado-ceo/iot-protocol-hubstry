@@ -103,7 +103,7 @@ def _niveis_do_tom(razao: float, s: fm.Sensor, valor: int, sensores: List[fm.Sen
     return nota
 
 
-def _avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: modem.Grade) -> dict:
+def avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: modem.Grade) -> dict:
     """O que o receptor concluiu de um quadro, confrontado com o que foi enviado."""
     sensores = grade.sensores
     valor = leitura[s.grandeza.nome]
@@ -117,7 +117,8 @@ def _avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: modem.Grade)
     igual = lambda parte: medida["simbolos"][parte] == enviados[parte]  # noqa: E731
     nota["horario"] = igual(SIMBOLOS_HORARIO)
     nota["sensor_nos_dados"] = igual(SIMBOLOS_ENDERECO)
-    nota["endereco_e_valor_nos_dados"] = igual(SIMBOLOS_ENDERECO) and igual(SIMBOLOS_VALOR)
+    nota["valor_nos_dados"] = igual(SIMBOLOS_VALOR)
+    nota["endereco_e_valor_nos_dados"] = nota["sensor_nos_dados"] and nota["valor_nos_dados"]
     try:
         interpretar(medida, sensores)
     except ValueError:
@@ -138,7 +139,7 @@ def ensaio(grade: modem.Grade, boas: Dict[str, dict], repeticoes: int,
     ativos = [(i, s) for i, s in enumerate(grade.sensores) if s.estacao in boas]
     for i, s in ativos:
         onda = onda_do_quadro(s, boas[s.estacao], grade, canal.relogio)
-        notas += [_avaliar(com_ruido(onda, canal.snr_db, [i, rep]), s, boas[s.estacao], grade)
+        notas += [avaliar(com_ruido(onda, canal.snr_db, [i, rep]), s, boas[s.estacao], grade)
                   for rep in range(repeticoes)]
     return {"quadros": len(notas),
             "recuperado_pct": {n: round(100 * sum(x.get(n, False) for x in notas) / len(notas), 1)
