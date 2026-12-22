@@ -69,23 +69,31 @@ def _conferir_idade(idade: float) -> None:
         raise ValueError(f"observação de {idade / 3600:.1f} h atrás")
 
 
-def _ler(reg: dict, agora: float) -> dict:
-    """Uma leitura válida, ou ValueError com o motivo da recusa."""
+def _campos(reg: dict) -> Tuple[float, float, int, str]:
     try:
-        observado, temp_campo = float(reg["obsTime"]), float(reg["temp"])
-        vento_campo, boletim = int(reg["wspd"]), reg["rawOb"]
+        campos = float(reg["obsTime"]), float(reg["temp"]), int(reg["wspd"]), reg["rawOb"]
     except (KeyError, TypeError) as erro:
         raise ValueError(f"registro incompleto: {erro}") from erro
-    if not isinstance(boletim, str):
+    if not isinstance(campos[3], str):
         raise ValueError("registro incompleto: boletim ausente")
+    return campos
+
+
+def _conferir_faixa(temp: int, vento: int) -> None:
+    for grandeza, valor in ((TEMPERATURA, temp), (VENTO, vento)):
+        if not grandeza.minimo <= valor <= grandeza.maximo:
+            raise ValueError(f"{grandeza.nome} {valor} fora da faixa do plano")
+
+
+def _ler(reg: dict, agora: float) -> dict:
+    """Uma leitura válida, ou ValueError com o motivo da recusa."""
+    observado, temp_campo, vento_campo, boletim = _campos(reg)
     _conferir_origem(boletim, reg["icaoId"], observado)
     _conferir_idade(agora - observado)
     temp, vento = _do_boletim(boletim)
     if abs(temp_campo - temp) > 0.51 or vento_campo != vento:
         raise ValueError("campos não batem com o boletim original")
-    for grandeza, valor in ((TEMPERATURA, temp), (VENTO, vento)):
-        if not grandeza.minimo <= valor <= grandeza.maximo:
-            raise ValueError(f"{grandeza.nome} {valor} fora da faixa do plano")
+    _conferir_faixa(temp, vento)
     return {"minuto_unix": int(observado) // 60, "temperatura": temp, "vento": vento}
 
 
