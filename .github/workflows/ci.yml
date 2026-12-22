@@ -113,6 +113,10 @@ jobs:
   security-scan:
     name: Security Scan
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write   # exigido para enviar o SARIF à aba Security
     
     steps:
     - name: Checkout code

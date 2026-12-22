@@ -12,6 +12,10 @@ jobs:
   dependency-scan:
     name: Dependency Vulnerability Scan
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write   # exigido para enviar o SARIF à aba Security
     
     steps:
     - name: Checkout code
@@ -95,8 +99,10 @@ jobs:
       uses: trufflesecurity/trufflehog@main
       with:
         path: ./
-        base: main
-        head: HEAD
+        # PR: só os commits do PR. Push e agenda: base vazia varre a branch inteira
+        # (com base = main e head = HEAD na própria main, a ação aborta sem varrer).
+        base: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        head: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref_name }}
         extra_args: --debug --only-verified
         
   license-compliance:
