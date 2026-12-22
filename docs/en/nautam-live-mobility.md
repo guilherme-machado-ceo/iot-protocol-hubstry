@@ -324,6 +324,17 @@ power and, with it, absolute noise. This is consistent with section 6 and
 
 ## 8. Longitudinal qualification (M07; NAUTAM-DT-03 protocol)
 
+**Block collection (December 2026).** In the first round (T0 =
+`2026-12-15T12:00:00Z`), the GitHub Actions scheduler delivered 29 of 672 nominal
+collections. Each run now covers **22 slots of 15 minutes** (5h30), retries an
+unusable reading once, and records source URL, license, attribution, and the
+SHA-256 of the response. Nothing is filled in. Without T0, or outside
+[T0, T0+168h), a run does not read the source. Manual runs with `acao=coletar`
+count toward the sample; `acao=amostra` does not. The acceptance criteria are
+unchanged, and the cron rules below describe the first round. The slot, the actual
+time, and the queried minute must fall in the same window. The fleet is frozen after
+T0+78h, and validation only uses that frozen map.
+
 **Priority option:** the `.github/workflows/qualificacao-smtr.yml` workflow.
 
 - It is read-only, uses no secrets, performs no deployment, and does not touch

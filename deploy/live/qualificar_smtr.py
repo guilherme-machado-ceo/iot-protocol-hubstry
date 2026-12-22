@@ -9,6 +9,8 @@ Protocolo temporal (NAUTAM-DT-03): T0 é uma hora cheia UTC, definida depois da
 ativação efetiva do cron. Seleção = [T0, T0+72h); validação = [T0+72h, T0+168h).
 Cada execução agendada é atribuída a um slot nominal do cron (minutos 7, 22, 37, 52).
 Execuções manuais, novas tentativas e duplicatas no mesmo slot não contam como slots.
+O cron do GitHub mostrou-se irregular (29 de 672 coletas em 7 dias); por isso cada
+execução coleta vários slots seguidos (evento "ciclo").
 
 Subcomandos:
   janela      --evento E --inicio ISO --t0 ISO|""
@@ -17,11 +19,14 @@ Subcomandos:
   coletar     --servico 483 --saida DIR [--minutos 1]
       Lê os minutos UTC fechados mais recentes (defasagem de 2 min) e grava um
       resumo agregado e minimizado em DIR/coleta-<minuto>.json.
+  ciclo       --saida DIR --t0 ISO|"" [--slots 22]
+      Coleta slots consecutivos na mesma execução, esperando o horário de cada um.
+      Um slot por pasta. Fora de [T0, T0+168h) não coleta.
   registrar   --saida DIR --evento E --inicio ISO ... (ver --help)
       Grava DIR/execucao.json: slot nominal, início, instantes de coleta e término.
   selecionar  --entrada DIR --t0 ISO --saida selecao.json [--n 12]
       Escolhe a frota só com a JANELA DE SELEÇÃO e congela o resultado em arquivo
-      (não sobrescreve). Recusa rodar antes de T0+72h.
+      (não sobrescreve). Recusa rodar antes de T0+78h (72h + 6h para os últimos artefatos).
   validar     --entrada DIR --selecao selecao.json
       Mede, só na JANELA DE VALIDAÇÃO, cobertura, presença e idade da frota
       congelada, e aplica os critérios de aceite. Não altera a seleção.
@@ -47,6 +52,9 @@ TIMEOUT_S = 15
 DEFASAGEM_MIN = 2          # minuto consultado = minuto UTC atual - 2 (SLA da fonte: até 60 s)
 IDADE_MAXIMA_S = 240       # mesma regra do adaptador (server/src/live/config.ts)
 FUTURO_TOLERANCIA_S = 10
+FICHA = 'https://www.data.rio/documents/bc16ed45dda5434999ed3e4e9dbee56f'
+LICENCA = 'CC BY 4.0'
+ATRIBUICAO = 'Secretaria Municipal de Transportes — SMTR, Prefeitura da Cidade do Rio de Janeiro — PCRJ'
 BBOX_RIO = (-23.10, -22.73, -43.81, -43.08)  # lat_min, lat_max, lon_min, lon_max (município, com folga de ~1 km)
 
 # Protocolo temporal NAUTAM-DT-03 (cron '7,22,37,52 * * * *').
@@ -54,6 +62,11 @@ CRON_PASSO = timedelta(minutes=15)
 CRON_DESLOCAMENTO_MIN = 7
 SELECAO = timedelta(hours=72)
 TOTAL = timedelta(hours=168)
+# Uma execução iniciada antes de T0+72h pode entregar seu artefato até 6 h depois (limite do GitHub).
+CONGELAR_APOS = SELECAO + timedelta(hours=6)
+EVENTOS_DA_AMOSTRA = ('schedule', 'ciclo')
+SLOTS_POR_CICLO = 22        # 5h30 por execução; o limite do GitHub é de 6 h
+REPETIR_APOS_S = 60         # uma nova leitura no mesmo slot se a primeira não for utilizável
 ATRASO_LIMIAR_S = 300       # acima disso o slot conta como coberto, mas atrasado
 SEM_DADO_MAXIMO = 0.10      # ausentes + indisponíveis abaixo de 10% dos slots nominais
 CANAIS_MINIMOS = 8          # mediana mínima de canais atuais (de 12) no horário de operação
@@ -79,7 +92,7 @@ def pedir(params):
         corpo = r.read()
         if r.headers.get('Content-Encoding') == 'gzip':
             corpo = gzip.decompress(corpo)
-        return json.loads(corpo), r.status, time.monotonic() - t0
+        return json.loads(corpo), r.status, time.monotonic() - t0, hashlib.sha256(corpo).hexdigest()
 
 
 class RespostaInvalida(ValueError):
@@ -95,12 +108,13 @@ def validar_envelope(d):
 
 
 def coletar_minuto(servico, minuto):
-    registros, paginas, cursor, status, latencias, provedores = [], 0, None, None, [], {}
+    registros, paginas, cursor, status, latencias, provedores, hashes = [], 0, None, None, [], {}, []
     while True:
         p = {'sistema': 'sppo', 'servico': servico, 'minuto_utc': iso(minuto), 'limit': 5000}
         if cursor:
             p['cursor'] = cursor
-        d, status, dt = pedir(p)
+        d, status, dt, sha = pedir(p)
+        hashes.append(sha)
         validar_envelope(d)
         paginas += 1
         latencias.append(round(dt, 3))
@@ -111,7 +125,8 @@ def coletar_minuto(servico, minuto):
             break
         time.sleep(0.25)  # bem abaixo de 5 req/s
     return registros, {'paginas': paginas, 'latenciasS': latencias, 'http': status, 'provedores': provedores,
-                       'paginacaoIncompleta': bool(cursor)}
+                       'paginacaoIncompleta': bool(cursor), 'respostaSha256': hashes,
+                       'fonte': {'url': BASE, 'ficha': FICHA, 'licenca': LICENCA, 'atribuicao': ATRIBUICAO}}
 
 
 def interpretar(r):
@@ -192,22 +207,35 @@ def tipo_de_falha(e):
     return 'indisponivel' if isinstance(e, OSError) else 'resposta_invalida'
 
 
+def agora_utc():
+    return datetime.now(timezone.utc)
+
+
+def ler_minuto(servico, minuto):
+    """Resumo de um minuto. A falha vira evidência; nunca é preenchida com outro valor."""
+    try:
+        regs, meta = coletar_minuto(servico, minuto)
+        return {**resumir(regs, servico, minuto, agora_utc()), **meta}
+    except Exception as e:
+        return {'minutoConsultado': iso(minuto), 'coletadoEm': iso(agora_utc()), 'servico': servico,
+                'erro': f'{type(e).__name__}: {e}'[:300], 'falha': tipo_de_falha(e)}
+
+
+def gravar_coleta(saida, res):
+    with open(os.path.join(saida, f"coleta-{res['minutoConsultado'].replace(':', '')}.json"), 'w') as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    print(json.dumps({k: res.get(k) for k in ('minutoConsultado', 'registros', 'rejeitados', 'erro')}, ensure_ascii=False))
+
+
+def minuto_fechado(agora):
+    return agora.replace(second=0, microsecond=0) - timedelta(minutes=DEFASAGEM_MIN)
+
+
 def cmd_coletar(a):
     os.makedirs(a.saida, exist_ok=True)
-    agora = datetime.now(timezone.utc).replace(microsecond=0)
-    base = agora.replace(second=0) - timedelta(minutes=DEFASAGEM_MIN)
+    base = minuto_fechado(agora_utc())
     for k in range(a.minutos - 1, -1, -1):
-        minuto = base - timedelta(minutes=k)
-        try:
-            regs, meta = coletar_minuto(a.servico, minuto)
-            res = resumir(regs, a.servico, minuto, datetime.now(timezone.utc))
-            res.update(meta)
-        except Exception as e:  # registra a falha como evidência; não aborta as outras
-            res = {'minutoConsultado': iso(minuto), 'coletadoEm': iso(datetime.now(timezone.utc)), 'servico': a.servico,
-                   'erro': f'{type(e).__name__}: {e}'[:300], 'falha': tipo_de_falha(e)}
-        with open(os.path.join(a.saida, f"coleta-{iso(minuto).replace(':', '')}.json"), 'w') as f:
-            json.dump(res, f, ensure_ascii=False, indent=1)
-        print(json.dumps({k: res.get(k) for k in ('minutoConsultado', 'registros', 'rejeitados', 'erro')}, ensure_ascii=False))
+        gravar_coleta(a.saida, ler_minuto(a.servico, base - timedelta(minutes=k)))
         time.sleep(0.25)
 
 
@@ -236,6 +264,25 @@ def ler_t0(txt):
     return t
 
 
+def limites(janela, t0):
+    return (t0, t0 + SELECAO) if janela == 'selecao' else (t0 + SELECAO, t0 + TOTAL)
+
+
+def dentro(janela, t0, *instantes):
+    ini, fim = limites(janela, t0)
+    return all(ini <= x < fim for x in instantes)
+
+
+def leitura_autorizada(slot, agora, t0):
+    """Slot, horário real e minuto consultado precisam cair na mesma janela.
+
+    Sem isso, uma execução às 12h04 leria um minuto posterior a um encerramento às
+    12h00 e o contaria no slot das 11h52.
+    """
+    janela, _ = janela_de(slot, t0)
+    return janela is not None and dentro(janela, t0, slot, agora, minuto_fechado(agora))
+
+
 def janela_de(slot, t0):
     if slot < t0:
         return None, 'antes_de_t0'
@@ -257,6 +304,8 @@ def decidir(evento, inicio, t0_txt):
     except ValueError:
         return {**nao, 'motivo': 't0_invalido'}
     janela, motivo = janela_de(slot, t0)
+    if janela and not leitura_autorizada(slot, inicio, t0):
+        janela, motivo = None, 'fora_da_janela_do_slot'
     return {**nao, 'coletar': 'true' if janela else 'false', 'janela': janela or '', 'motivo': motivo}
 
 
@@ -265,18 +314,71 @@ def cmd_janela(a):
         print(f'{k}={v}')
 
 
-def cmd_registrar(a):
-    coletas = [ler_coleta(c) for c in glob.glob(os.path.join(a.saida, 'coleta-*.json'))]
-    inicio = ler(a.inicio)
-    reg = {'versao': 2, 'evento': a.evento, 'cron': a.cron, 'runId': a.run_id, 'tentativa': int(a.tentativa),
-           't0': a.t0 or None, 'janela': a.janela, 'slotNominal': a.slot or None,
-           'slotNominalOrigem': 'estimativa_pelo_inicio' if a.slot else None, 'inicio': a.inicio,
-           'instantesColeta': sorted(c['coletadoEm'] for c in coletas),
-           'termino': iso(datetime.now(timezone.utc)),
-           'atrasoEstimadoS': (inicio - ler(a.slot)).total_seconds() if a.slot else None}
-    with open(os.path.join(a.saida, 'execucao.json'), 'w') as f:
+def plano_do_ciclo(agora, t0, n):
+    """Slots que esta execução deve coletar.
+
+    T0 é a autorização do fundador: sem ele, antes dele ou depois de T0+168h, a lista é vazia.
+    """
+    if t0 is None:
+        return []
+    primeiro = slot_de(agora)
+    return [s for s in (primeiro + k * CRON_PASSO for k in range(n)) if t0 <= s < t0 + TOTAL]
+
+
+def esperar_ate(instante, dormir):
+    falta = (instante - agora_utc()).total_seconds()
+    if falta > 0:
+        dormir(falta)
+
+
+def coletar_slot(a, slot, t0, dormir):
+    """Lê o slot só se o horário real ainda pertence à janela dele. Devolve se houve leitura."""
+    inicio = agora_utc()
+    if not leitura_autorizada(slot, inicio, t0):
+        return False
+    pasta = os.path.join(a.saida, iso(slot).replace(':', ''))
+    os.makedirs(pasta, exist_ok=True)
+    res = ler_minuto(a.servico, minuto_fechado(inicio))
+    gravar_coleta(pasta, res)
+    if qualidade(res) != 'utilizavel':
+        dormir(REPETIR_APOS_S)
+        agora = agora_utc()
+        if leitura_autorizada(slot, agora, t0):  # a repetição também respeita o encerramento
+            gravar_coleta(pasta, ler_minuto(a.servico, minuto_fechado(agora)))
+    gravar_execucao(pasta, {
+        'evento': 'ciclo', 'cron': '', 'runId': a.run_id, 'tentativa': int(a.tentativa), 't0': iso(t0),
+        'janela': janela_de(slot, t0)[0], 'slotNominal': iso(slot), 'slotNominalOrigem': 'grade_de_15_min',
+        'inicio': iso(inicio), 'atrasoEstimadoS': round((inicio - slot).total_seconds(), 1)})
+    return True
+
+
+def cmd_ciclo(a, dormir=time.sleep):
+    try:
+        t0 = ler_t0(a.t0.strip()) if a.t0.strip() else None
+    except ValueError:
+        t0 = None
+    lidos = []
+    for s in plano_do_ciclo(agora_utc(), t0, a.slots):
+        esperar_ate(s, dormir)
+        if coletar_slot(a, s, t0, dormir):
+            lidos.append(s)
+    print(json.dumps({'t0': a.t0, 'slotsColetados': [iso(s) for s in lidos]}))
+
+
+def gravar_execucao(pasta, dados):
+    coletas = [ler_coleta(c) for c in glob.glob(os.path.join(pasta, 'coleta-*.json'))]
+    reg = {'versao': 3, **dados, 'instantesColeta': sorted(c['coletadoEm'] for c in coletas), 'termino': iso(agora_utc())}
+    with open(os.path.join(pasta, 'execucao.json'), 'w') as f:
         json.dump(reg, f, ensure_ascii=False, indent=1)
     print(json.dumps(reg, ensure_ascii=False))
+
+
+def cmd_registrar(a):
+    gravar_execucao(a.saida, {
+        'evento': a.evento, 'cron': a.cron, 'runId': a.run_id, 'tentativa': int(a.tentativa),
+        't0': a.t0 or None, 'janela': a.janela, 'slotNominal': a.slot or None,
+        'slotNominalOrigem': 'estimativa_pelo_inicio' if a.slot else None, 'inicio': a.inicio,
+        'atrasoEstimadoS': (ler(a.inicio) - ler(a.slot)).total_seconds() if a.slot else None})
 
 
 def ler_coleta(caminho):
@@ -300,7 +402,7 @@ def quantil(xs, p):
 
 def motivo_exclusao(e, t0):
     """Por que uma execução não conta como slot agendado (None se conta)."""
-    if e.get('evento') != 'schedule' or not e.get('slotNominal'):
+    if e.get('evento') not in EVENTOS_DA_AMOSTRA or not e.get('slotNominal'):
         return 'manuais'
     if e.get('t0') != iso(t0):
         return 'outroT0'
@@ -353,6 +455,13 @@ def coletas_utilizaveis(x):
     return [c for c in x['coletas'] if qualidade(c) == 'utilizavel']
 
 
+def so_da_janela(x, t0, ini):
+    """Defesa na análise: descarta leitura cujo minuto ou horário real cai fora da janela do slot."""
+    janela = 'selecao' if ini == t0 else 'validacao'
+    boas = [c for c in x['coletas'] if dentro(janela, t0, ler(c['minutoConsultado']), ler(c['coletadoEm']))]
+    return {**x, 'coletas': boas}, len(x['coletas']) - len(boas)
+
+
 def qualidade_do_slot(x):
     qs = [qualidade(c) for c in x['coletas']] or ['indisponivel']
     return 'utilizavel' if 'utilizavel' in qs else qs[-1]
@@ -366,6 +475,9 @@ def cobertura(execs, t0, ini, fim):
     """Cobertura efetiva da janela contra os slots nominais (estimados) do cron."""
     nominais = len(slots(ini, fim))
     escolhidas, excluidas = por_slot(execs, t0, ini, fim)
+    filtradas = {s: so_da_janela(x, t0, ini) for s, x in escolhidas.items()}
+    fora = sum(n for _, n in filtradas.values())
+    escolhidas = {s: x for s, (x, _) in filtradas.items() if x['coletas']}
     atrasos = [x['execucao']['atrasoEstimadoS'] for x in escolhidas.values()]
     quals = collections.Counter(qualidade_do_slot(x) for x in escolhidas.values())
     com_dado = quals['utilizavel']
@@ -375,7 +487,8 @@ def cobertura(execs, t0, ini, fim):
            'atribuicaoSlot': 'estimada pelo início efetivo; atraso > 15 min não é identificável',
            'atrasadasEstimadas': sum(1 for s in atrasos if s > ATRASO_LIMIAR_S), 'limiarAtrasoS': ATRASO_LIMIAR_S,
            'atrasoEstimadoS': resumo_atrasos(atrasos),
-           'naoContam': {k: excluidas.get(k, 0) for k in ('manuais', 'novasTentativas', 'duplicadas', 'outroT0')}}
+           'naoContam': {k: excluidas.get(k, 0) for k in ('manuais', 'novasTentativas', 'duplicadas', 'outroT0')},
+           'leiturasForaDaJanela': fora}
     cols = [c for x in escolhidas.values() for c in coletas_utilizaveis(x)]
     return cob, sorted(cols, key=lambda c: c['minutoConsultado'])
 
@@ -392,10 +505,20 @@ def agora_de(a):
     return ler(a.agora) if a.agora else datetime.now(timezone.utc)
 
 
+def cmd_pode_congelar(a):
+    """sim entre T0+78h e T0+168h; depois do fim, congelar deixaria de ser anterior ao resultado."""
+    try:
+        t0 = ler_t0(a.t0.strip())
+    except ValueError:
+        print('nao')
+        return
+    print('sim' if t0 + CONGELAR_APOS <= agora_de(a) < t0 + TOTAL else 'nao')
+
+
 def cmd_selecionar(a):
     t0 = ler_t0(a.t0)
-    if agora_de(a) < t0 + SELECAO:
-        sys.exit(f'janela de seleção incompleta: aguarde {iso(t0 + SELECAO)}')
+    if agora_de(a) < t0 + CONGELAR_APOS:
+        sys.exit(f'seleção ainda não pode ser congelada: aguarde {iso(t0 + CONGELAR_APOS)}')
     cob, cols = cobertura(carregar_execucoes(a.entrada), t0, t0, t0 + SELECAO)
     if not cols:
         sys.exit('nenhuma coleta válida na janela de seleção')
@@ -478,6 +601,11 @@ def resultado(crit, parcial):
 
 def cmd_validar(a):
     sel, t0 = ler_selecao(a.selecao)
+    if a.t0 and ler_t0(a.t0) != t0:
+        sys.exit('seleção congelada para outro T0')
+    congelada = ler(sel['congeladaEm'])
+    if not t0 + CONGELAR_APOS <= congelada < t0 + TOTAL:
+        sys.exit('seleção congelada fora do prazo: [T0+78h, T0+168h)')
     mapa = sel['mapa']
     ini, fim = t0 + SELECAO, t0 + TOTAL
     cob, cols = cobertura(carregar_execucoes(a.entrada), t0, ini, fim)
@@ -486,7 +614,7 @@ def cmd_validar(a):
     crit = criterios(cob, oper, quantil(idades, 0.95), sel)
     print(json.dumps({
         'protocolo': 'NAUTAM-DT-03', 't0': iso(t0), 'janelaValidacao': [iso(ini), iso(fim)],
-        'mapa': mapa, 'mapaSha256': sel['mapaSha256'], 'cobertura': cob,
+        'mapa': mapa, 'mapaSha256': sel['mapaSha256'], 'frotaCongeladaEm': sel['congeladaEm'], 'cobertura': cob,
         'canaisPresentes': canais_presentes(cols, mapa), 'canaisPresentesEmOperacao': oper,
         'presencaPorVeiculo': {v: sum(1 for c in cols if atual(c, v)) for v in mapa},
         'idadeIngestaoS': {'p50': quantil(idades, 0.5), 'p95': quantil(idades, 0.95)},
@@ -503,13 +631,16 @@ def main():
     r = sub.add_parser('registrar'); r.add_argument('--saida', required=True); r.add_argument('--evento', required=True); r.add_argument('--inicio', required=True)
     r.add_argument('--cron', default=''); r.add_argument('--run-id', default=''); r.add_argument('--tentativa', default='1')
     r.add_argument('--t0', default=''); r.add_argument('--janela', default=''); r.add_argument('--slot', default='')
+    y = sub.add_parser('ciclo'); y.add_argument('--servico', default='483'); y.add_argument('--saida', required=True); y.add_argument('--t0', default='')
+    y.add_argument('--slots', type=int, default=SLOTS_POR_CICLO); y.add_argument('--run-id', default=''); y.add_argument('--tentativa', default='1')
     s = sub.add_parser('selecionar'); s.add_argument('--entrada', required=True); s.add_argument('--t0', required=True); s.add_argument('--saida', required=True); s.add_argument('--n', type=int, default=12)
     s.add_argument('--agora', help='só para testes')
-    v = sub.add_parser('validar'); v.add_argument('--entrada', required=True); v.add_argument('--selecao', required=True)
+    v = sub.add_parser('validar'); v.add_argument('--entrada', required=True); v.add_argument('--selecao', required=True); v.add_argument('--t0', default='')
+    k = sub.add_parser('pode-congelar'); k.add_argument('--t0', required=True); k.add_argument('--agora', help='só para testes')
     v.add_argument('--agora', help='só para testes')
     a = ap.parse_args()
-    {'janela': cmd_janela, 'coletar': cmd_coletar, 'registrar': cmd_registrar,
-     'selecionar': cmd_selecionar, 'validar': cmd_validar}[a.cmd](a)
+    {'janela': cmd_janela, 'coletar': cmd_coletar, 'registrar': cmd_registrar, 'ciclo': cmd_ciclo,
+     'pode-congelar': cmd_pode_congelar, 'selecionar': cmd_selecionar, 'validar': cmd_validar}[a.cmd](a)
 
 
 if __name__ == '__main__':

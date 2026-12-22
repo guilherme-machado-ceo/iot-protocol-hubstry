@@ -322,6 +322,35 @@ permite generalizar para linhas mais rápidas.
 
 ## 8. Qualificação longitudinal (M07; protocolo NAUTAM-DT-03)
 
+**Coleta em blocos (dezembro de 2026).** Na primeira rodada (T0 =
+`2026-12-15T12:00:00Z`), o agendador do GitHub Actions entregou 29 das 672
+coletas nominais. O método passou a ser este:
+
+- Cada execução cobre **22 slots de 15 minutos** (5h30). O slot é o horário da
+  grade (`slotNominalOrigem: grade_de_15_min`), e não mais uma estimativa.
+- Leitura não utilizável é repetida uma vez, 60 segundos depois. As duas
+  tentativas ficam gravadas; nada é preenchido.
+- Cada coleta grava URL, ficha, licença, atribuição e o SHA-256 da resposta.
+- Sem T0, ou fora de [T0, T0+168h), a execução não lê a fonte.
+- Slot, horário real e minuto consultado precisam cair na mesma janela, inclusive
+  na repetição. A análise descarta leituras fora dela (`leiturasForaDaJanela`).
+
+**Operação, em Actions → "Qualificação SMTR (só leitura)" → Run workflow:**
+
+1. Definir a variável `QUALIFICACAO_SMTR_T0` com uma hora cheia UTC futura.
+2. Rodar com `acao=coletar` logo antes de T0. A projeção reproduzível
+   (`python3 -I deploy/live/projetar_cobertura.py`), com as partidas reais da
+   primeira rodada, dá 67,0% na seleção só com o agendador e 96,9% com nove
+   partidas manuais. O mínimo é acima de 90%.
+3. A frota é congelada sozinha na primeira partida agendada depois de T0+78h (72
+   h mais 6 h para os últimos artefatos). Depois de T0+168h, `acao=avaliar` usa
+   só esse mapa, com SHA-256 conferido.
+4. Para parar antes, apagar a variável e cancelar a execução em andamento.
+
+Os critérios de aceite da seção 8.4 não mudaram. As regras de cron das seções 8.1,
+8.2 e 8.5 descrevem a primeira rodada. Slots de `acao=coletar` contam na amostra;
+os de `acao=amostra` não contam.
+
 **Opção prioritária:** o workflow `.github/workflows/qualificacao-smtr.yml`.
 
 - Faz só leitura, não usa segredos, não faz deploy e não toca na AWS (Amazon Web
