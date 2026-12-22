@@ -25,58 +25,82 @@ export const SMTR_LINHA = '483';
 const SMTR_IDADE_MAXIMA_MS = 240_000;
 const SMTR_FUTURO_MS = 10_000;
 
-export function interpretarOns(texto: string, agora: Date): Leitura[] {
+function linhaDoSin(texto: string): string[] {
   const linha = texto.split('\n').map((l) => l.replace(/\r$/, '').split(';'))
     .filter((c) => c.length === 9 && c[0].trim() === 'SIN').at(-1);
+  if (!linha) throw new Error('ONS: arquivo sem linha do SIN');
+  return linha;
+}
+
+const numeroOuNulo = (s: string) => (s.trim() !== '' && Number.isFinite(Number(s)) ? Number(s) : null);
+
+export function interpretarOns(texto: string, agora: Date): Leitura[] {
+  const linha = linhaDoSin(texto);
   // din_instante vem no horário de Brasília (UTC-3, sem horário de verão desde 2019).
-  const quando = linha ? new Date(`${linha[2].trim().replace(' ', 'T')}-03:00`) : null;
-  if (!linha || !quando || Number.isNaN(quando.getTime())) throw new Error('ONS: arquivo sem linha válida do SIN');
-  if (agora.getTime() - quando.getTime() > ONS_IDADE_MAXIMA_MS) throw new Error('ONS: última leitura é antiga');
-  const leituras = ONS_SERIES.filter((s) => linha[s.coluna].trim() !== '' && Number.isFinite(Number(linha[s.coluna])))
-    .map((s) => ({ nome: s.nome, valor: Number(linha[s.coluna]), unidade: 'MWmed', maximo: s.maximo, observadoEm: quando.toISOString() }));
+  const quando = new Date(`${linha[2].trim().replace(' ', 'T')}-03:00`);
+  // A comparação também recusa data inválida (NaN).
+  if (!(agora.getTime() - quando.getTime() <= ONS_IDADE_MAXIMA_MS)) throw new Error('ONS: última leitura é antiga ou sem data');
+  const leituras = ONS_SERIES.flatMap((s) => {
+    const valor = numeroOuNulo(linha[s.coluna]);
+    return valor === null ? [] : [{ nome: s.nome, valor, unidade: 'MWmed', maximo: s.maximo, observadoEm: quando.toISOString() }];
+  });
   if (!leituras.length) throw new Error('ONS: linha sem valores numéricos');
   return leituras;
 }
 
-async function lerOns(): Promise<Leitura[]> {
-  const agora = new Date();
-  const pedir = (url: string) => fetch(url, {
-    headers: { Range: 'bytes=-8192', 'User-Agent': UA }, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  // Na virada do ano o arquivo novo pode ainda não existir: tenta o ano anterior.
-  for (const ano of [agora.getUTCFullYear(), agora.getUTCFullYear() - 1]) {
-    const caminho = `${ONS_PREFIXO}/BALANCO_ENERGIA_SUBSISTEMA_${ano}.csv`;
-    let r = await pedir(`https://${ONS_BUCKET}.s3.amazonaws.com/${caminho}`);
-    // O S3 responde 301 sem Location; a região certa vem no cabeçalho.
-    const regiao = r.headers.get('x-amz-bucket-region');
-    if ((r.status === 301 || r.status === 307) && regiao) r = await pedir(`https://${ONS_BUCKET}.s3.${regiao}.amazonaws.com/${caminho}`);
-    if (r.status === 404 || r.status === 403) continue;
-    if (!r.ok) throw new Error(`ONS: HTTP ${r.status}`);
-    return interpretarOns(await r.text(), agora);
-  }
-  throw new Error('ONS: nenhum arquivo disponível');
+const pedirOns = (url: string) => fetch(url, {
+  headers: { Range: 'bytes=-8192', 'User-Agent': UA }, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
+});
+
+async function baixarOns(ano: number): Promise<Response> {
+  const caminho = `${ONS_PREFIXO}/BALANCO_ENERGIA_SUBSISTEMA_${ano}.csv`;
+  const r = await pedirOns(`https://${ONS_BUCKET}.s3.amazonaws.com/${caminho}`);
+  // O S3 responde 301 sem Location; a região certa vem no cabeçalho.
+  const regiao = r.headers.get('x-amz-bucket-region');
+  return [301, 307].includes(r.status) && regiao ? pedirOns(`https://${ONS_BUCKET}.s3.${regiao}.amazonaws.com/${caminho}`) : r;
 }
 
-type Registro = { id_veiculo?: unknown; fornecedor?: unknown; servico?: unknown; velocidade?: unknown; datetime?: unknown };
+async function lerOns(): Promise<Leitura[]> {
+  const agora = new Date();
+  const ano = agora.getUTCFullYear();
+  let r = await baixarOns(ano);
+  // Na virada do ano o arquivo novo pode ainda não existir: tenta o ano anterior.
+  if ([403, 404].includes(r.status)) r = await baixarOns(ano - 1);
+  if (!r.ok) throw new Error(`ONS: HTTP ${r.status}`);
+  return interpretarOns(await r.text(), agora);
+}
 
-// Um registro por ônibus: o mais recente; em empate, fornecedor em ordem alfabética e menor velocidade.
-export function interpretarSmtr(envelope: unknown, agora: Date): Leitura[] {
+type Posicao = { id: string; t: number; v: number; f: string };
+
+function registrosDe(envelope: unknown): unknown[] {
   const e = envelope as { data?: unknown; next_cursor?: unknown } | null;
-  if (!e || !Array.isArray(e.data)) throw new Error('SMTR: resposta fora do formato esperado');
+  if (!Array.isArray(e?.data)) throw new Error('SMTR: resposta fora do formato esperado');
   if (e.next_cursor) throw new Error('SMTR: resposta incompleta');
-  const melhor = new Map<string, { t: number; f: string; v: number }>();
-  for (const r of e.data as Registro[]) {
-    if (!r || typeof r.id_veiculo !== 'string' || typeof r.velocidade !== 'number' || typeof r.datetime !== 'string') continue;
-    const t = new Date(r.datetime).getTime();
-    const idade = agora.getTime() - t;
-    if (r.servico !== SMTR_LINHA || !(r.velocidade >= 0) || !(idade <= SMTR_IDADE_MAXIMA_MS && idade >= -SMTR_FUTURO_MS)) continue;
-    const novo = { t, f: String(r.fornecedor ?? ''), v: r.velocidade };
-    const m = melhor.get(r.id_veiculo);
-    if (!m || novo.t > m.t || (novo.t === m.t && (novo.f < m.f || (novo.f === m.f && novo.v < m.v)))) melhor.set(r.id_veiculo, novo);
-  }
-  if (!melhor.size) throw new Error('SMTR: nenhum ônibus com telemetria atual na linha');
-  return [...melhor].sort(([a], [b]) => (a < b ? -1 : 1)).slice(0, 12)
-    .map(([id, m]) => ({ nome: `Ônibus ${id}`, valor: m.v, unidade: 'km/h', maximo: 100, observadoEm: new Date(m.t).toISOString() }));
+  return e.data;
+}
+
+function posicaoDe(bruto: unknown): Posicao[] {
+  const r = (bruto ?? {}) as Record<string, unknown>;
+  const tipos = [typeof r.id_veiculo, typeof r.datetime, typeof r.velocidade].join();
+  if (tipos !== 'string,string,number' || r.servico !== SMTR_LINHA) return [];
+  return [{ id: r.id_veiculo as string, t: Date.parse(r.datetime as string), v: r.velocidade as number, f: String(r.fornecedor ?? '') }];
+}
+
+const texto = (a: string, b: string) => Number(a > b) - Number(a < b);
+// Mais recente primeiro; em empate, fornecedor em ordem alfabética e menor velocidade.
+const melhorPrimeiro = (a: Posicao, b: Posicao) => b.t - a.t || texto(a.f, b.f) || a.v - b.v;
+
+export function interpretarSmtr(envelope: unknown, agora: Date): Leitura[] {
+  const atualEValida = (p: Posicao) => {
+    const idade = agora.getTime() - p.t;
+    return p.v >= 0 && idade <= SMTR_IDADE_MAXIMA_MS && idade >= -SMTR_FUTURO_MS;
+  };
+  const posicoes = registrosDe(envelope).flatMap(posicaoDe).filter(atualEValida).sort(melhorPrimeiro);
+  if (!posicoes.length) throw new Error('SMTR: nenhum ônibus com telemetria atual na linha');
+  const vistos = new Set<string>();
+  const umPorOnibus = posicoes.filter((p) => !vistos.has(p.id) && vistos.add(p.id));
+  return umPorOnibus.sort((a, b) => texto(a.id, b.id)).slice(0, 12)
+    .map((p) => ({ nome: `Ônibus ${p.id}`, valor: p.v, unidade: 'km/h', maximo: 100, observadoEm: new Date(p.t).toISOString() }));
 }
 
 async function lerSmtr(): Promise<Leitura[]> {

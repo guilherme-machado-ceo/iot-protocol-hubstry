@@ -65,25 +65,31 @@ def _abrir(url, cabecalhos=None):
         return gzip.decompress(corpo) if r.headers.get("Content-Encoding") == "gzip" else corpo
 
 
-def interpretar_ons(texto: str, agora: datetime) -> list[Leitura]:
-    """Última hora completa do SIN (Sistema Interligado Nacional) na cauda do CSV."""
-    linhas = [l.rstrip("\r").split(";") for l in texto.split("\n")]
+def _linha_do_sin(texto: str) -> dict:
+    """Última linha completa do SIN (Sistema Interligado Nacional) na cauda do CSV."""
+    linhas = [linha.rstrip("\r").split(";") for linha in texto.split("\n")]
     sin = [c for c in linhas if len(c) == len(ONS_CAMPOS) and c[0].strip() == "SIN"]
     if not sin:
         raise FonteIndisponivel("ONS: nenhuma linha do SIN no arquivo")
-    c = dict(zip(ONS_CAMPOS, sin[-1]))
+    return dict(zip(ONS_CAMPOS, sin[-1]))
+
+
+def _numero(v) -> float | None:
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def interpretar_ons(texto: str, agora: datetime) -> list[Leitura]:
+    c = _linha_do_sin(texto)
     # din_instante vem no horário de Brasília (UTC-3, sem horário de verão desde 2019).
     quando = datetime.strptime(c["din_instante"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone(timedelta(hours=-3)))
     if agora - quando > ONS_IDADE_MAXIMA:
         raise FonteIndisponivel(f"ONS: última leitura é antiga ({quando:%d/%m/%Y %H:%M}, horário de Brasília)")
-    out = []
-    for coluna, nome, maximo in ONS_SERIES:
-        try:
-            v = float(c[coluna])
-        except ValueError:
-            continue
-        if math.isfinite(v):
-            out.append(Leitura(nome, v, "MWmed", maximo, quando.astimezone(timezone.utc)))
+    valores = [(nome, _numero(c[coluna]), maximo) for coluna, nome, maximo in ONS_SERIES]
+    out = [Leitura(nome, v, "MWmed", maximo, quando.astimezone(timezone.utc)) for nome, v, maximo in valores if v is not None]
     if not out:
         raise FonteIndisponivel("ONS: linha sem valores numéricos")
     return out
@@ -103,45 +109,53 @@ def _cauda_ons(ano: int) -> str:
         raise
 
 
+def _arquivo_ausente(e: Exception) -> bool:
+    return isinstance(e, urllib.error.HTTPError) and e.code in (403, 404)
+
+
 def ler_ons(agora: datetime | None = None) -> list[Leitura]:
     agora = agora or datetime.now(timezone.utc)
     erro = None
     for ano in (agora.year, agora.year - 1):  # na virada do ano o arquivo novo pode não existir
         try:
             return interpretar_ons(_cauda_ons(ano), agora)
-        except FonteIndisponivel:
-            raise
         except (OSError, ValueError) as e:
             erro = e
-            if not (isinstance(e, urllib.error.HTTPError) and e.code in (403, 404)):
+            if not _arquivo_ausente(e):
                 break
     raise FonteIndisponivel(f"ONS: {erro}") from erro
 
 
-def interpretar_smtr(envelope: dict, agora: datetime) -> list[Leitura]:
-    """Velocidade atual de até 12 ônibus da linha, um registro por veículo, em ordem de identificação."""
+def _validar_envelope(envelope) -> list:
     if not isinstance(envelope, dict) or not isinstance(envelope.get("data"), list):
         raise FonteIndisponivel("SMTR: resposta fora do formato esperado")
     if envelope.get("next_cursor"):
         raise FonteIndisponivel("SMTR: resposta incompleta")
-    melhor: dict[str, tuple] = {}
-    for r in envelope["data"]:
-        try:
-            vid, v = str(r["id_veiculo"]), float(r["velocidade"])
-            quando = datetime.fromisoformat(r["datetime"].replace("Z", "+00:00"))
-            if r["servico"] != SMTR_SERVICO or not math.isfinite(v) or v < 0:
-                continue
-            if quando > agora + SMTR_FUTURO or agora - quando > SMTR_IDADE_MAXIMA:
-                continue
-        except (KeyError, TypeError, ValueError, AttributeError):
-            continue
-        # Mais recente vence; em empate, fornecedor em ordem alfabética e menor velocidade.
-        chave = (-quando.timestamp(), str(r.get("fornecedor") or ""), v)
-        if vid not in melhor or chave < melhor[vid][0]:
-            melhor[vid] = (chave, v, quando)
-    if not melhor:
+    return envelope["data"]
+
+
+def _posicao(r) -> tuple | None:
+    """(ônibus, instante, velocidade, fornecedor), ou None se o registro é inválido."""
+    try:
+        quando = datetime.fromisoformat(r["datetime"].replace("Z", "+00:00"))
+        v = _numero(r["velocidade"])
+        valido = r["servico"] == SMTR_SERVICO and v is not None and v >= 0
+        return (str(r["id_veiculo"]), quando, v, str(r.get("fornecedor") or "")) if valido else None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
+def interpretar_smtr(envelope: dict, agora: datetime) -> list[Leitura]:
+    """Velocidade atual de até 12 ônibus da linha, um registro por veículo, em ordem de identificação."""
+    posicoes = [p for p in map(_posicao, _validar_envelope(envelope))
+                if p is not None and -SMTR_FUTURO <= agora - p[1] <= SMTR_IDADE_MAXIMA]
+    if not posicoes:
         raise FonteIndisponivel("SMTR: nenhum ônibus com telemetria atual na linha")
-    return [Leitura(f"Ônibus {vid}", melhor[vid][1], "km/h", SMTR_VELOCIDADE_MAXIMA, melhor[vid][2])
+    # Mais recente vence; em empate, fornecedor em ordem alfabética e menor velocidade.
+    # Ordena do pior para o melhor: o último de cada ônibus é o que fica no dicionário.
+    posicoes.sort(key=lambda p: (-p[1].timestamp(), p[3], p[2]), reverse=True)
+    melhor = {vid: (v, quando) for vid, quando, v, _ in posicoes}
+    return [Leitura(f"Ônibus {vid}", melhor[vid][0], "km/h", SMTR_VELOCIDADE_MAXIMA, melhor[vid][1])
             for vid in sorted(melhor)[:CANAIS]]
 
 
