@@ -5,10 +5,10 @@ name: Nautam Elo
 on:
   pull_request:
     branches: [ main ]
-    paths: [ 'nautam_elo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
   push:
     branches: [ main ]
-    paths: [ 'nautam_elo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
 
 permissions:
   contents: read
@@ -24,6 +24,20 @@ jobs:
       - run: pip install -q numpy -c constraints-dashboard.txt
       - name: Testes (leituras reais gravadas, canal emulado, sem rede)
         run: python3 -m unittest discover -s nautam_elo/testes -t . -v
+
+  paridade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: pip install -q numpy -c constraints-dashboard.txt
+      - uses: actions/setup-node@v7
+        with: { node-version: '24' }
+      - name: Receptor do navegador e receptor Python entendem os mesmos áudios
+        run: npm test
+        working-directory: demo-web/harmonic-demo
 
   transmissor:
     needs: testes

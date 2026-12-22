@@ -166,12 +166,11 @@ st.markdown(
     "<strong>Contexto:</strong> Este dashboard é um <strong>POC (Proof of Concept)</strong> "
     "que executa a <strong>matemática real</strong> do protocolo Nautam — as mesmas fórmulas "
     "publicadas nos papers científicos (DOI: 18901934, 19056387). As leituras da "
-    "seção de sinal são reais, publicadas pelo ONS e pela SMTR. O canal é emulado em software; "
-    "rádio, alcance e energia não foram medidos. / "
+    "seção de sinal são reais, publicadas pelo ONS e pela SMTR. O canal é emulado em software. / "
     "This dashboard is a <strong>POC (Proof of Concept)</strong> that executes the "
     "<strong>real mathematics</strong> of the Nautam protocol — the same formulas published "
     "in the scientific papers deposited on Zenodo (DOI: 18901934, 19056387). Readings in the signal section "
-    "are real, published by ONS and SMTR. The channel is emulated in software; radio, range and energy were not measured."
+    "are real, published by ONS and SMTR. The channel is emulated in software."
     "</div>",
     unsafe_allow_html=True,
 )
@@ -187,14 +186,14 @@ def mostrar_metricas():
         st.markdown(
             """
 **PT-BR:** Visão geral do protocolo Nautam. As métricas mostram a capacidade
-de endereçamento e comunicação do protocolo. **Canais H_N** são as
+de endereçamento do protocolo. **Canais H_N** são as
 razões harmônicas disponíveis para endereçamento.
 **Endereços O_N** dobram essa capacidade usando polaridade (+/-).
 **Canais HPM 1.0** são os 12 canais-padrão para implantação inicial.
 **f₀** é a frequência mestra que sincroniza toda a rede.
 
-**EN:** Overview of the Nautam protocol. The metrics show the addressing and
-communication capacity. **H_N Channels** are the
+**EN:** Overview of the Nautam protocol. The metrics show the addressing
+capacity. **H_N Channels** are the
 harmonic ratios available for addressing. **O_N Addresses** double the capacity using polarity.
 **HPM 1.0 Channels** are the 12 standard channels for initial deployment.
 **f₀** is the master frequency that synchronizes the entire network.
@@ -208,10 +207,10 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
 
     with col1:
         st.metric("Canais H_N", cardinality)
-        st.caption("Slots de comunicação únicos")
+        st.caption("Razões harmônicas únicas")
     with col2:
         st.metric("Endereços O_N", cardinality * 2)
-        st.caption("Capacidade dobrada (polaridade)")
+        st.caption("Cada razão nas polaridades + e −")
     with col3:
         st.metric("Canais HPM 1.0", len(table))
         st.caption("Canais padrão de implantação")
@@ -229,20 +228,20 @@ def mostrar_arquitetura():
             """
 **PT-BR:** O protocolo opera em 4 camadas sobrepostas:
 - **L1 — Grid:** Base matemática que gera os endereços para cada dispositivo.
-- **L2 — Sinal:** Transforma endereços em sinais físicos (ondas harmônicas).
+- **L2 — Sinal:** Transforma endereços em sinais digitais (ondas harmônicas).
 - **L3 — Endereçamento (HALE):** Pipeline completa de atribuição automática de endereço.
-- **L4 — Segurança:** Módulos experimentais no repositório, sem uso neste painel.
+- **L4 — Segurança:** Módulos experimentais de pesquisa, disponíveis no repositório.
 
 **EN:** The protocol operates in 4 stacked layers:
 - **L1 — Grid:** Mathematical base generating addresses for each device.
-- **L2 — Signal:** Transforms addresses into physical signals (harmonic waves).
+- **L2 — Signal:** Transforms addresses into digital signals (harmonic waves).
 - **L3 — Addressing (HALE):** Full automatic address assignment pipeline.
-- **L4 — Security:** Experimental modules in the repository, not used in this dashboard.
+- **L4 — Security:** Experimental research modules, available in the repository.
             """
         )
 
     layers = [
-        {"camada": "L4: HPG-Sec", "nome": "Segurança / Security", "desc": "Módulos experimentais, fora deste painel", "cor": "#ff4444"},
+        {"camada": "L4: HPG-Sec", "nome": "Segurança / Security", "desc": "Módulos experimentais de pesquisa", "cor": "#ff4444"},
         {"camada": "L3: HALE", "nome": "Endereçamento / Addressing", "desc": "Pipeline f₀ → H → h → ψ → c → M → g", "cor": "#44ff44"},
         {"camada": "L2: HPG Signal", "nome": "Sinal / Signal", "desc": "Sinal Composto s(t), Decodificação FFT, Verificação Espectral", "cor": "#4488ff"},
         {"camada": "L1: HPG Core", "nome": "Grid", "desc": "H_N, O_N, Totiente de Euler, HPM 1.0", "cor": "#ffaa00"},
@@ -298,9 +297,9 @@ def mostrar_formulas():
             """
 **PT-BR:**
 - **H_N:** O conjunto de todas as frequências harmônicas disponíveis.
-  Cada fração a/b representa um slot de comunicação único.
-- **|H_N|:** Quantidade total de slots (determinada pela função totiente de Euler).
-- **O_N:** Espaço de endereços bidimensional — cada slot tem polaridade positiva
+  Cada fração a/b representa uma posição única na grade.
+- **|H_N|:** Quantidade total de razões (determinada pela função totiente de Euler).
+- **O_N:** Espaço de endereços bidimensional — cada razão tem polaridade positiva
   e negativa, dobrando a capacidade.
 - **s(t):** O sinal digital composto — várias leituras representadas ao mesmo
   tempo, uma por canal.
@@ -309,9 +308,9 @@ def mostrar_formulas():
 
 **EN:**
 - **H_N:** The set of all available harmonic frequencies.
-  Each fraction a/b represents a unique communication slot.
-- **|H_N|:** Total number of slots (determined by Euler's totient function).
-- **O_N:** 2D address space — each slot has positive and negative polarity,
+  Each fraction a/b represents a unique position in the grid.
+- **|H_N|:** Total number of ratios (determined by Euler's totient function).
+- **O_N:** 2D address space — each ratio has positive and negative polarity,
   doubling the capacity.
 - **s(t):** The composite digital signal — several readings represented at the
   same time, one per channel.
@@ -352,7 +351,7 @@ def mostrar_etapas_hale(result, psi_name):
     st.subheader("Etapas do Pipeline / Pipeline Steps")
     steps = [
         ("f₀", f"Frequência Fundamental: {result.f0:,.1f} Hz — o pulso da rede", "#ffaa00"),
-        ("H", f"Conjunto H_{global_N}: {result.grid_size} razões racionais únicas — os slots", "#4488ff"),
+        ("H", f"Conjunto H_{global_N}: {result.grid_size} razões racionais únicas — as posições da grade", "#4488ff"),
         ("h", f"Cardinalidade: |H_{global_N}| = {result.cardinality} — total de endereços calculado", "#44ff88"),
         ("ψ", f"Função {psi_name}: mapeamento para endereços numéricos", "#ff44ff"),
         ("c", f"Frequências absolutas: Hz reais de cada canal + prioridades", "#ff8844"),
@@ -408,16 +407,14 @@ def pagina_hale():
         "<div class='exec-box'>"
         "<strong>Em termos simples / In simple terms:</strong><br>"
         "A Pipeline HALE é o processo de <strong>atribuir automaticamente</strong> "
-        "um endereço exclusivo a cada dispositivo IoT conectado. "
+        "um endereço a cada razão harmônica da grade. "
         "A frequência mestra (f₀) é dividida matematicamente em subfrequências "
-        "harmônicas, cada uma se tornando um canal de comunicação único. "
-        "O resultado é um endereço determinístico para cada razão. A coexistência em "
-        "rádio ainda não foi medida.<br><br>"
+        "harmônicas, e cada uma recebe um endereço determinístico: os mesmos "
+        "parâmetros sempre geram o mesmo resultado.<br><br>"
         "The HALE Pipeline is the process of <strong>automatically assigning</strong> "
-        "a unique address to every connected IoT device. The master frequency (f₀) "
-        "is mathematically divided into harmonic subfrequencies, each becoming a "
-        "unique communication channel. Result: a deterministic address "
-        "for each ratio. Radio coexistence has not been measured."
+        "an address to every harmonic ratio in the grid. The master frequency (f₀) "
+        "is mathematically divided into harmonic subfrequencies, and each one gets a "
+        "deterministic address: the same parameters always give the same result."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -472,15 +469,12 @@ def pagina_omnigrid():
         "O Omnigrid é o espaço de endereços completo do protocolo. "
         "Se H_N tem 159 razões, o Omnigrid tem 318 — cada razão ganha "
         "uma polaridade positiva (+) e uma negativa (-), como os polos "
-        "de um imã. Isso amplia o espaço teórico de endereçamento para 318 "
-        "combinações. Essa cardinalidade descreve o espaço matemático de "
-        "endereços; não representa, por si só, capacidade simultânea de "
-        "comunicação nem quantidade validada de dispositivos.<br><br>"
+        "de um imã. Isso amplia o espaço matemático de endereços para 318 "
+        "combinações.<br><br>"
         "The Omnigrid is the full address space. If H_N has 159 ratios, "
         "O_N has 318 — each ratio gets a positive (+) and negative (-) "
-        "polarity. This expands the theoretical address space to 318 "
-        "combinations; it does not, by itself, represent simultaneous "
-        "communication capacity or a validated number of devices."
+        "polarity. This expands the mathematical address space to 318 "
+        "combinations."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -498,7 +492,7 @@ def pagina_omnigrid():
         st.metric("Endereços -1", len([g for g in grid if g["polarity"] == -1]))
         st.caption("Endereços com polaridade negativa")
         st.metric("Total O_N", len(grid))
-        st.caption("Capacidade total de endereçamento")
+        st.caption("Total de combinações de endereço")
 
         st.markdown("---")
         st.subheader("Amostra / Sample")
@@ -591,7 +585,7 @@ def mostrar_tabela(linhas, leituras, fonte):
     )
     st.caption(f"Fonte: {dados_reais.ATRIBUICAO[FONTES[fonte][0]]}.")
     if any(map(dados_reais.saturada, leituras)):
-        st.warning("Há leitura acima da faixa de transmissão. O excesso não foi transmitido e não pode ser recuperado.")
+        st.warning("Há leitura acima da faixa de transmissão. Foi transmitido o valor máximo da faixa.")
 
 
 def mostrar_graficos(linhas, t, recebido, amplitudes):
@@ -614,12 +608,12 @@ def pagina_sinal():
         "<strong>Em termos simples / In simple terms:</strong><br>"
         "Cada leitura pública vira a intensidade de um tom. Os tons são somados num "
         "único sinal digital de 10 ms, e o receptor recupera cada valor a partir dele. "
-        "As leituras são reais; o canal é emulado em software.<br><br>"
+        "Ajuste o ruído emulado e acompanhe o comportamento do sinal e a precisão da "
+        "reconstrução. As leituras são reais; o canal é emulado em software.<br><br>"
         "Each public reading becomes the strength of one tone. The tones are added into a "
         "single 10 ms digital signal, and the receiver recovers each value from it. "
-        "Readings are real; the channel is emulated in software. "
-        "Isto demonstra a codificação dos valores; ainda não é um protocolo completo, "
-        "nem há vantagem demonstrada sobre técnicas existentes."
+        "Adjust the emulated noise and follow the signal and the accuracy of the "
+        "reconstruction. Readings are real; the channel is emulated in software."
         "</div>",
         unsafe_allow_html=True,
     )

@@ -10,6 +10,8 @@ itself prove that a corresponding interface was deployed.
 
 ### Changed
 
+- Revised the Streamlit dashboard copy in Portuguese and English. Methodology,
+  scope, and pending measurements stay in the technical documentation.
 - Replaced all invented values in the web demo and the Streamlit dashboard with
   real public readings from ONS and SMTR. No substitute value is shown when a
   source fails. The emulated channel stays, always labeled as such.
@@ -28,6 +30,9 @@ itself prove that a corresponding interface was deployed.
   from version 1. Same duration and energy, with a longer sync sweep, compact
   data, and single-symbol error correction. Under emulated Gaussian noise at
   -20 dB, it recovers 98.8% of full messages versus 41.2% for version 1.
+- Nautam LATAM page (`/latam`, in Portuguese, Spanish, and English): map of 12
+  ports, address tree, audio, spectrum, and a receiver that runs in the browser
+  and labels partial versus CRC-verified information.
 - `nautam_elo/`: audio link with separate transmitter and receiver programs.
   The receiver gets only a WAV file and recovers address, value, time, and
   CRC check, using real weather readings near Latin American ports. The H16
