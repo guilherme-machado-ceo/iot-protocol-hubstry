@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { energia, onibus, SMTR_LINHA, type Fonte } from '@/lib/fontes';
 import { transmitir, type Canal } from '@/lib/quadro';
 
@@ -93,6 +94,7 @@ export default async function Home() {
       </main>
       <footer className="border-t border-purple-500/20 bg-black/20 mt-10">
         <div className="container mx-auto px-5 py-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-purple-300">
+          <Link className="underline" href="/latam">Nautam LATAM: clima de 12 portos em áudio</Link>
           <a className="underline" href={REPOSITORIO}>Código e documentação</a>
           <a className="underline" href="mailto:guilhermemachado.ceo@hubstry.dev">Contato</a>
         </div>
