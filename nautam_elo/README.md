@@ -59,11 +59,29 @@ Erro mediano do tom de valor, a −20 dB:
 - **Desempenho semelhante na recuperação da mensagem sob ruído gaussiano
   emulado, e pior na precisão do valor.** Não há vantagem demonstrada da série
   harmônica neste ensaio. O ensaio não mede distância de transmissão.
-- **Parte da informação sobrevive quando a mensagem integral se perde.** Isso
-  vale para as duas grades. O tom de valor dura 200 ms e cada tom de dados dura
-  40 ms: ele leva cinco vezes mais energia, e isso pode explicar parte ou toda a
-  diferença. Falta repetir o ensaio com energia igual.
 - Nenhum quadro errado foi aceito nesses ensaios.
+
+### O tom de valor resiste mais por ter mais energia
+
+O tom de valor dura 200 ms, e cada tom de dados, 40 ms. Com a energia igualada,
+endereço e valor recuperados na grade harmônica foram:
+
+| Sinal/ruído | Tom de valor (até 1 °C ou 1 nó) | Dados, 5 tons (exato) | Dados compactos, 3 tons (exato) |
+|---|---|---|---|
+| −18 dB | 98,1% | 98,4% | 100,0% |
+| −20 dB | 90,7% | 77,3% | 94,4% |
+| −22 dB | 51,8% | 22,3% | 52,6% |
+
+- **Com um código de dados bem compactado, a vantagem do tom desaparece.** A
+  grade uniforme leva à mesma conclusão.
+- Reduzido a 40 ms, o tom de valor acerta sensor e valor em só 6,2% dos quadros
+  a −20 dB (8,7% na grade uniforme).
+- O que o tom tem de próprio é a forma: um som só diz quem fala e quanto mede.
+  Isso é uma escolha de desenho, não um ganho de resistência ao ruído.
+- A −20 dB e abaixo, boa parte das perdas vem de não achar o início do quadro.
+
+Números em `resultado-energia.json`, refeitos com `python3 -m nautam_elo.energia`
+(cerca de 10 minutos).
 
 ## Limites
 

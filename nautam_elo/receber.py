@@ -67,7 +67,7 @@ def receber(audio: np.ndarray, sensores: List[fm.Sensor] | None = None) -> Dict[
     leituras, rejeitados = [], []
     for inicio in modem.localizar(audio):
         try:
-            medida = modem.demodular(audio, inicio, sensores, fm.ALFABETO)
+            medida = modem.demodular(audio, inicio, modem.Grade(sensores, fm.ALFABETO))
             leituras.append(interpretar(medida, sensores))
         except ValueError as erro:
             rejeitados.append({"segundo": round(inicio / fm.TAXA, 3), "motivo": str(erro)})
