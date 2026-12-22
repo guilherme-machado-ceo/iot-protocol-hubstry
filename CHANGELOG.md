@@ -10,6 +10,8 @@ itself prove that a corresponding interface was deployed.
 
 ### Changed
 
+- Revised the Streamlit dashboard copy in Portuguese and English. Methodology,
+  scope, and pending measurements stay in the technical documentation.
 - Replaced all invented values in the web demo and the Streamlit dashboard with
   real public readings from ONS and SMTR. No substitute value is shown when a
   source fails. The emulated channel stays, always labeled as such.
