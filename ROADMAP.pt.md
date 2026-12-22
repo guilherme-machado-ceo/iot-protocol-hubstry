@@ -43,7 +43,10 @@ comunicação não foi validada em um meio físico de transmissão.
 
 - O Nautam Live processa observações públicas elegíveis pelo caminho digital de
   sinal e por um canal emulado.
-- A [demo web](https://hubstry-harmonic-protocol.vercel.app/) lê dados públicos
+- O [Nautam LATAM](https://iot-protocol-hubstry.vercel.app/latam) transforma em
+  áudio o clima real da região de 12 portos latino-americanos e recupera a
+  mensagem no navegador.
+- A [demo web](https://iot-protocol-hubstry.vercel.app/) lê dados públicos
   reais do ONS e da SMTR.
 
 ## Estado das aplicações

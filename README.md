@@ -280,4 +280,4 @@ license of this repository's source code.
 [nautam-repository]: https://github.com/guilherme-machado-ceo/iot-protocol-hubstry
 [nautam-site]: https://guilherme-machado-ceo.github.io/nautam-iot-protocol-site/
 [streamlit-app]: https://nautam-iot-protocol.streamlit.app/
-[vercel-demo]: https://hubstry-harmonic-protocol.vercel.app/
+[vercel-demo]: https://iot-protocol-hubstry.vercel.app/
