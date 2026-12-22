@@ -20,7 +20,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v7
       with:
-        node-version: '18'
+        node-version: '22'   # sharp (via Next.js) exige Node >= 20.9; mesma versão do amplify.yml
         cache: 'npm'
         cache-dependency-path: demo-web/harmonic-demo/package-lock.json
         

@@ -1,8 +1,10 @@
 version: 2
 updates:
-  # Enable version updates for npm (if package.json exists)
+  # Enable version updates for npm (API and web demo; there is no package.json at the root)
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/server"
+      - "/demo-web/harmonic-demo"
     schedule:
       interval: "weekly"
       day: "monday"

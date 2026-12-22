@@ -2,12 +2,16 @@
 Harmonic IoT Protocol SDK for Raspberry Pi
 ==========================================
 
-Official Python SDK for integrating Raspberry Pi devices with the Harmonic IoT Protocol.
+Early software prototype for integrating Raspberry Pi devices with the Harmonic IoT Protocol.
 
-Copyright (c) 2025 Guilherme Gonçalves Machado
-Licensed under CC BY-NC-SA 4.0
+STATUS: INCOMPLETE. This package cannot be imported yet: the ``sensors``,
+``communication`` and ``utils`` modules referenced below are not implemented.
+No hardware test has been performed.
 
-Example usage:
+Copyright (c) 2024-2026 Guilherme Gonçalves Machado
+Licensed under the Business Source License 1.1 (see the LICENSE file at the repository root)
+
+Intended usage (not functional yet):
     from harmonic_iot import HarmonicDevice, SensorManager
 
     device = HarmonicDevice(fundamental_freq=1000)
@@ -18,7 +22,7 @@ Example usage:
 __version__ = "1.0.0"
 __author__ = "Guilherme Gonçalves Machado"
 __email__ = "guilherme.ceo@hubstry.com"
-__license__ = "CC BY-NC-SA 4.0"
+__license__ = "BUSL-1.1"
 
 from .device import HarmonicDevice
 from .sensors import SensorManager, TemperatureSensor, HumiditySensor, PressureSensor

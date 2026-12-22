@@ -13,7 +13,7 @@ import time
 import json
 import logging
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Callable
+from typing import Any, Dict, List, Optional, Callable
 from dataclasses import dataclass
 from enum import Enum
 import requests

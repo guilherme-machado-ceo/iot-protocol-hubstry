@@ -176,7 +176,7 @@ st.markdown(
     "que será utilizado em implantações reais com dispositivos IoT. / "
     "This dashboard is a <strong>POC (Proof of Concept)</strong> that executes the "
     "<strong>real mathematics</strong> of the Nautam protocol — the same formulas published "
-    "in peer-reviewed papers (DOI: 18901934, 19056387). Data is simulated, without real devices. "
+    "in the scientific papers deposited on Zenodo (DOI: 18901934, 19056387). Data is simulated, without real devices. "
     "The pipeline demonstrated is the same that will be used in real IoT deployments."
     "</div>",
     unsafe_allow_html=True,
