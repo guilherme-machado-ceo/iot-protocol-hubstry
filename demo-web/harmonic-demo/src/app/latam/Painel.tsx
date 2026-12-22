@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { escrever, F0, SENSORES, valorDe, valorParaRazao, type NomeGrandeza, type Sensor } from '@/lib/elo/formato';
 import { receber, type Quadro } from '@/lib/elo/receptor';
 import { comRuido, gravarWav, modular, type Mensagem } from '@/lib/elo/transmissor';
-import type { Situacao } from '@/lib/elo/validacao';
+import { vigente, type Situacao } from '@/lib/elo/validacao';
 import { Arvore, Regua } from './Enderecos';
 import Espectro from './Espectro';
 import css from './latam.module.css';
@@ -18,6 +18,26 @@ const sensorDe = (estacao: string, g: NomeGrandeza) => SENSORES.find((s) => s.es
 
 type Portos = Record<string, Situacao> | null;
 type Envio = { mensagem: Mensagem; wav: ArrayBuffer; url: string; quadro: Quadro | null };
+
+// Hora do servidor mais o tempo passado desde que a página abriu: não depende de o
+// relógio do aparelho estar certo e continua valendo depois de a tela dormir.
+function useRelogio(inicialMs: number): [number, () => number] {
+  const [agora, setAgora] = useState(inicialMs);
+  const aberto = useRef<number | null>(null);
+  const conferir = useCallback(() => {
+    aberto.current ??= Date.now();
+    const atual = inicialMs + Math.max(0, Date.now() - aberto.current);
+    setAgora(atual);
+    return atual;
+  }, [inicialMs]);
+  useEffect(() => {
+    conferir();
+    const id = setInterval(conferir, 30_000);
+    document.addEventListener('visibilitychange', conferir);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', conferir); };
+  }, [conferir]);
+  return [agora, conferir];
+}
 
 function primeira(portos: Portos): string {
   return ['SBST', 'SBRJ', ...PORTOS.map((p) => p.estacao)].find((e) => portos?.[e]?.ok) ?? 'SBST';
@@ -51,7 +71,8 @@ function Leitura({ idioma, sensor, situacao, agoraMs, escolher }: LeituraProps) 
           <p className={css.boletim}><span>{t.boletim}</span> {situacao.leitura.boletim}</p>
         </>
       ) : (
-        <p className={css.alerta}><b>{t.semLeitura}.</b> {situacao ? t.recusa[situacao.recusa] : ''} {minuto ? `${t.ultima}: ${f.hora(minuto)}.` : ''}</p>
+        <p className={css.alerta}><b>{t.semLeitura}.</b> {situacao ? t.recusa[situacao.recusa] : ''} {minuto ? `${t.ultima}: ${f.hora(minuto)}.` : ''}{' '}
+          <button type="button" className={css.recarregar} onClick={() => window.location.reload()}>{t.recarregar}</button></p>
       )}
     </div>
   );
@@ -93,7 +114,7 @@ function Resultado({ idioma, envio }: { idioma: Idioma; envio: Envio }) {
 }
 
 // Trocar de porto ou de sensor remonta este bloco (key) e apaga o resultado anterior.
-function Transmissao({ idioma, mensagem }: { idioma: Idioma; mensagem: Mensagem }) {
+function Transmissao({ idioma, mensagem, aindaVale }: { idioma: Idioma; mensagem: Mensagem; aindaVale: () => boolean }) {
   const t = TEXTOS[idioma];
   const [ruido, setRuido] = useState('');
   const [envio, setEnvio] = useState<Envio | null>(null);
@@ -106,7 +127,7 @@ function Transmissao({ idioma, mensagem }: { idioma: Idioma; mensagem: Mensagem 
             {RUIDOS.map((r) => <option key={r} value={r}>{t.ruidoForte[r]}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => setEnvio(enviar(mensagem, ruido ? Number(ruido) : null))}>{t.transmitir}</button>
+        <button type="button" onClick={() => { if (aindaVale()) setEnvio(enviar(mensagem, ruido ? Number(ruido) : null)); }}>{t.transmitir}</button>
         <p className={css.nota}>{t.notaRuido} {t.volume}</p>
       </div>
       <div aria-live="polite">{envio && <Resultado idioma={idioma} envio={envio} />}</div>
@@ -117,8 +138,10 @@ function Transmissao({ idioma, mensagem }: { idioma: Idioma; mensagem: Mensagem 
 const mensagemDe = (sensor: Sensor, situacao: Situacao | undefined): Mensagem | null =>
   situacao?.ok ? { sensor, valor: situacao.leitura[sensor.grandeza], minutoUnix: situacao.leitura.minutoUnix } : null;
 
-export default function Painel({ idioma, portos, agoraMs }: { idioma: Idioma; portos: Portos; agoraMs: number }) {
+export default function Painel({ idioma, portos: recebidos, agoraMs }: { idioma: Idioma; portos: Portos; agoraMs: number }) {
   const t = TEXTOS[idioma];
+  const [agora, conferirHora] = useRelogio(agoraMs);
+  const portos = recebidos && Object.fromEntries(Object.entries(recebidos).map(([e, s]) => [e, vigente(s, agora / 1000)]));
   const [sensor, setSensor] = useState(() => sensorDe(primeira(portos), 'temperatura'));
   const situacao = portos?.[sensor.estacao];
   const mensagem = mensagemDe(sensor, situacao);
@@ -135,8 +158,9 @@ export default function Painel({ idioma, portos, agoraMs }: { idioma: Idioma; po
             pontos={PORTOS.map((p) => ({ estacao: p.estacao, porto: p.porto, temLeitura: comLeitura.has(p.estacao) }))} />
         </div>
         <div className={css.lado}>
-          <Leitura idioma={idioma} sensor={sensor} situacao={situacao} agoraMs={agoraMs} escolher={(g) => escolher(sensor.estacao, g)} />
-          {mensagem && <Transmissao key={escrever(sensor.razao)} idioma={idioma} mensagem={mensagem} />}
+          <Leitura idioma={idioma} sensor={sensor} situacao={situacao} agoraMs={agora} escolher={(g) => escolher(sensor.estacao, g)} />
+          {mensagem && <Transmissao key={escrever(sensor.razao)} idioma={idioma} mensagem={mensagem}
+            aindaVale={() => !!situacao && vigente(situacao, conferirHora() / 1000).ok} />}
         </div>
       </div>
       <div className={css.dupla}>

@@ -36,7 +36,7 @@ const pt = {
   mapa: 'Mapa dos 12 portos em 8 países da América Latina', notaMapa: 'O ponto marca o aeroporto que mede o clima, não o cais.',
   estacao: 'Aeroporto', observado: 'Observado em', idade: (min: number) => `há ${min} min`,
   boletim: 'Boletim original', temperatura: 'Temperatura', vento: 'Vento', nos: 'nós',
-  semLeitura: 'Sem leitura para transmitir', ultima: 'Último boletim',
+  semLeitura: 'Sem leitura para transmitir', recarregar: 'Buscar leituras novas', ultima: 'Último boletim',
   recusa: {
     ausente: 'A fonte não trouxe boletim desta estação.', antiga: 'O boletim mais novo tem mais de 2 horas.',
     futura: 'O boletim tem data adiante do relógio.', incompleta: 'O boletim veio incompleto.',
@@ -85,7 +85,7 @@ const es: Textos = {
   mapa: 'Mapa de los 12 puertos en 8 países de América Latina', notaMapa: 'El punto marca el aeropuerto que mide el clima, no el muelle.',
   estacao: 'Aeropuerto', observado: 'Observado el', idade: (min) => `hace ${min} min`,
   boletim: 'Informe original', temperatura: 'Temperatura', vento: 'Viento', nos: 'nudos',
-  semLeitura: 'Sin lectura para transmitir', ultima: 'Último informe',
+  semLeitura: 'Sin lectura para transmitir', recarregar: 'Buscar lecturas nuevas', ultima: 'Último informe',
   recusa: {
     ausente: 'La fuente no trajo un informe de esta estación.', antiga: 'El informe más nuevo tiene más de 2 horas.',
     futura: 'El informe tiene una fecha posterior al reloj.', incompleta: 'El informe llegó incompleto.',
@@ -133,7 +133,7 @@ const en: Textos = {
   mapa: 'Map of the 12 ports in 8 Latin American countries', notaMapa: 'The dot marks the airport that measures the weather, not the dock.',
   estacao: 'Airport', observado: 'Observed at', idade: (min) => `${min} min ago`,
   boletim: 'Original report', temperatura: 'Temperature', vento: 'Wind', nos: 'knots',
-  semLeitura: 'No reading to transmit', ultima: 'Latest report',
+  semLeitura: 'No reading to transmit', recarregar: 'Get new readings', ultima: 'Latest report',
   recusa: {
     ausente: 'The source returned no report for this station.', antiga: 'The newest report is more than 2 hours old.',
     futura: 'The report is dated ahead of the clock.', incompleta: 'The report arrived incomplete.',

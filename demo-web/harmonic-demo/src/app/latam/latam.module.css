@@ -36,6 +36,7 @@
 .amostraCheia { background: var(--magenta); }
 
 .leitura > p { margin-top: .25rem; }
+.pagina .recarregar { display: block; min-height: 2.75rem; margin-top: .25rem; padding: 0; background: none; border: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .valores { display: grid; grid-template-columns: 1fr 1fr; margin-block: .875rem .75rem; border: 1px solid var(--tinta); }
 .valores button { text-align: left; padding: .625rem .875rem; background: #fff; border: 0; border-bottom: 5px solid transparent; }
 .valores button + button { border-left: 1px solid var(--tinta); }

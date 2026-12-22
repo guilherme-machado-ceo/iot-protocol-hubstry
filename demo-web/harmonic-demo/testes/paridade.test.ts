@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { codificar, escrever, NOS, SENSORES, valorDe, valorParaRazao, type Sensor } from '../src/lib/elo/formato.ts';
 import { receber } from '../src/lib/elo/receptor.ts';
 import { comRuido, gravarWav, modular } from '../src/lib/elo/transmissor.ts';
-import { validar, type Registro } from '../src/lib/elo/validacao.ts';
+import { validar, vigente, type Registro } from '../src/lib/elo/validacao.ts';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
 const AMOSTRA = join(RAIZ, 'nautam_elo/amostras/metar-2026-12-22.json');
@@ -94,6 +94,39 @@ test('fonte: mesmas decisões do Python e boletim trocado recusado', () => {
   assert.equal(recusa({ obsTime: rio.obsTime - 86400, rawOb: rio.rawOb.replace('221000Z', '211000Z') }), 'antiga');
   const ausente = validar([], ['SBRJ'], AGORA).SBRJ;
   assert.equal(ausente.ok || ausente.recusa, 'ausente');
+});
+
+test('fonte malformada: Python e navegador tomam a mesma decisão, e só a estação afetada cai', () => {
+  const rio = gravado.registros.find((r) => r.icaoId === 'SBRJ') as Registro;
+  const bs = gravado.registros.find((r) => r.icaoId === 'SABE') as Registro;
+  const ruins: Record<string, unknown>[] = [
+    { wspd: 2.9 }, { wspd: '2' }, { wspd: null }, { wspd: -2 }, { temp: 28.4 }, { temp: 28.6 }, { temp: '28' }, { temp: {} },
+    { obsTime: 'xx' }, { obsTime: String(rio.obsTime) }, { obsTime: [1] }, { obsTime: null }, { obsTime: true }, { obsTime: 1e20 }, { obsTime: 1e15 },
+    { obsTime: -1e15 }, { obsTime: rio.obsTime + 0.5 }, { obsTime: rio.obsTime + 60 }, { icaoId: null }, { icaoId: ['SBRJ'] }, { rawOb: null }, { rawOb: '' },
+    { rawOb: rio.rawOb.replace('VRB02KT', '/////KT') }, { rawOb: rio.rawOb.replace('SBRJ', 'SPJC') }, { rawOb: rio.rawOb.replace('2210', '2110') },
+  ];
+  const casos = [[rio], ...ruins.flatMap((m) => [[{ ...rio, ...m }], [{ ...rio, ...m }, rio], [rio, { ...rio, ...m }]])].map((c) => [...c, bs]);
+  const doPython = JSON.parse(execFileSync(process.env.PYTHON ?? 'python3', ['-c', `import json, sys
+from nautam_elo import metar
+print(json.dumps([metar.validar(c, ["SBRJ", "SABE"], ${AGORA})[0] for c in json.load(sys.stdin)]))`], { cwd: RAIZ, encoding: 'utf8', input: JSON.stringify(casos) }));
+  let recusados = 0;
+  casos.forEach((c, i) => {
+    const s = validar(c as Registro[], ['SBRJ', 'SABE'], AGORA);
+    const daqui = Object.fromEntries(Object.entries(s).flatMap(([e, x]) => (x.ok
+      ? [[e, { minuto_unix: x.leitura.minutoUnix, temperatura: x.leitura.temperatura, vento: x.leitura.vento }]] : [])));
+    assert.deepEqual(daqui, doPython[i], JSON.stringify(c[0]));
+    assert.ok(s.SABE.ok);
+    recusados += Number(!s.SBRJ.ok);
+  });
+  assert.ok(recusados > 25);
+});
+
+test('leitura vence com a página aberta', () => {
+  const s = validar(gravado.registros, ['SBRJ', 'SBST'], AGORA);
+  const observado = 29965560 * 60;
+  assert.ok(vigente(s.SBRJ, observado + 7200).ok);
+  assert.deepEqual(vigente(s.SBRJ, observado + 7201), { ok: false, recusa: 'antiga', minutoUnix: 29965560 });
+  assert.deepEqual(vigente(s.SBST, AGORA), s.SBST);
 });
 
 test('virada de ano: 23:50 de 31/12 lido em 01/01', () => {
