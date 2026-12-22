@@ -26,6 +26,10 @@ itself prove that a corresponding interface was deployed.
 
 ### Added
 
+- `nautam_elo/v2/`: experimental second version of the audio link, kept apart
+  from version 1. Same duration and energy, with a longer sync sweep, compact
+  data, and single-symbol error correction. Under emulated Gaussian noise at
+  -20 dB, it recovers 98.8% of full messages versus 41.2% for version 1.
 - Nautam LATAM page (`/latam`, in Portuguese, Spanish, and English): map of 12
   ports, address tree, audio, spectrum, and a receiver that runs in the browser
   and labels partial versus CRC-verified information.

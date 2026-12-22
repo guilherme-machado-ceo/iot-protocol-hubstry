@@ -1,0 +1,911 @@
+{
+ "canal": "emulado em software",
+ "leituras": "reais (NOAA, METAR)",
+ "quadro": {
+  "v1": {
+   "segundos": 1.2,
+   "energia": 0.13808
+  },
+  "v2": {
+   "segundos": 1.2,
+   "energia": 0.13808
+  },
+  "v2_com_tom": {
+   "segundos": 1.2,
+   "energia": 0.13808
+  }
+ },
+ "resultados": {
+  "-14 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 899,
+     "n": 900,
+     "pct": 99.9,
+     "ic95": [
+      99.4,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 0.1,
+     "ic95": [
+      -0.1,
+      0.3
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 0.1,
+     "ic95": [
+      -0.1,
+      0.3
+     ]
+    }
+   }
+  },
+  "-16 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 889,
+     "n": 900,
+     "pct": 98.8,
+     "ic95": [
+      97.8,
+      99.3
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 1.2,
+     "ic95": [
+      0.5,
+      1.9
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 1.2,
+     "ic95": [
+      0.5,
+      1.9
+     ]
+    }
+   }
+  },
+  "-18 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 832,
+     "n": 900,
+     "pct": 92.4,
+     "ic95": [
+      90.5,
+      94.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 7.6,
+     "ic95": [
+      5.8,
+      9.3
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 7.6,
+     "ic95": [
+      5.8,
+      9.3
+     ]
+    }
+   }
+  },
+  "-20 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 854,
+     "n": 900,
+     "pct": 94.9,
+     "ic95": [
+      93.2,
+      96.1
+     ]
+    },
+    "mensagem": {
+     "certos": 371,
+     "n": 900,
+     "pct": 41.2,
+     "ic95": [
+      38.1,
+      44.5
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 889,
+     "n": 900,
+     "pct": 98.8,
+     "ic95": [
+      97.8,
+      99.3
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 846,
+     "n": 900,
+     "pct": 94.0,
+     "ic95": [
+      92.3,
+      95.4
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 57.6,
+     "ic95": [
+      54.3,
+      60.8
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 52.8,
+     "ic95": [
+      49.2,
+      56.3
+     ]
+    }
+   }
+  },
+  "-22 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 514,
+     "n": 900,
+     "pct": 57.1,
+     "ic95": [
+      53.9,
+      60.3
+     ]
+    },
+    "mensagem": {
+     "certos": 24,
+     "n": 900,
+     "pct": 2.7,
+     "ic95": [
+      1.8,
+      3.9
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 895,
+     "n": 900,
+     "pct": 99.4,
+     "ic95": [
+      98.7,
+      99.8
+     ]
+    },
+    "mensagem": {
+     "certos": 676,
+     "n": 900,
+     "pct": 75.1,
+     "ic95": [
+      72.2,
+      77.8
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 895,
+     "n": 900,
+     "pct": 99.4,
+     "ic95": [
+      98.7,
+      99.8
+     ]
+    },
+    "mensagem": {
+     "certos": 319,
+     "n": 900,
+     "pct": 35.4,
+     "ic95": [
+      32.4,
+      38.6
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 72.4,
+     "ic95": [
+      69.4,
+      75.4
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 32.8,
+     "ic95": [
+      29.4,
+      36.1
+     ]
+    }
+   }
+  },
+  "-24 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 154,
+     "n": 900,
+     "pct": 17.1,
+     "ic95": [
+      14.8,
+      19.7
+     ]
+    },
+    "mensagem": {
+     "certos": 0,
+     "n": 900,
+     "pct": 0.0,
+     "ic95": [
+      0.0,
+      0.4
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 775,
+     "n": 900,
+     "pct": 86.1,
+     "ic95": [
+      83.7,
+      88.2
+     ]
+    },
+    "mensagem": {
+     "certos": 111,
+     "n": 900,
+     "pct": 12.3,
+     "ic95": [
+      10.3,
+      14.6
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 782,
+     "n": 900,
+     "pct": 86.9,
+     "ic95": [
+      84.5,
+      88.9
+     ]
+    },
+    "mensagem": {
+     "certos": 19,
+     "n": 900,
+     "pct": 2.1,
+     "ic95": [
+      1.4,
+      3.3
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 12.3,
+     "ic95": [
+      10.2,
+      14.5
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 2.1,
+     "ic95": [
+      1.2,
+      3.1
+     ]
+    }
+   }
+  },
+  "-26 dB, relogio +0.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 26,
+     "n": 900,
+     "pct": 2.9,
+     "ic95": [
+      2.0,
+      4.2
+     ]
+    },
+    "mensagem": {
+     "certos": 0,
+     "n": 900,
+     "pct": 0.0,
+     "ic95": [
+      0.0,
+      0.4
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 350,
+     "n": 900,
+     "pct": 38.9,
+     "ic95": [
+      35.8,
+      42.1
+     ]
+    },
+    "mensagem": {
+     "certos": 0,
+     "n": 900,
+     "pct": 0.0,
+     "ic95": [
+      0.0,
+      0.4
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 351,
+     "n": 900,
+     "pct": 39.0,
+     "ic95": [
+      35.9,
+      42.2
+     ]
+    },
+    "mensagem": {
+     "certos": 1,
+     "n": 900,
+     "pct": 0.1,
+     "ic95": [
+      0.0,
+      0.6
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 0.1,
+     "ic95": [
+      -0.1,
+      0.3
+     ]
+    }
+   }
+  },
+  "-20 dB, relogio -1.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 7,
+     "n": 900,
+     "pct": 0.8,
+     "ic95": [
+      0.4,
+      1.6
+     ]
+    },
+    "mensagem": {
+     "certos": 11,
+     "n": 900,
+     "pct": 1.2,
+     "ic95": [
+      0.7,
+      2.2
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 897,
+     "n": 900,
+     "pct": 99.7,
+     "ic95": [
+      99.0,
+      99.9
+     ]
+    },
+    "mensagem": {
+     "certos": 888,
+     "n": 900,
+     "pct": 98.7,
+     "ic95": [
+      97.7,
+      99.2
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 897,
+     "n": 900,
+     "pct": 99.7,
+     "ic95": [
+      99.0,
+      99.9
+     ]
+    },
+    "mensagem": {
+     "certos": 830,
+     "n": 900,
+     "pct": 92.2,
+     "ic95": [
+      90.3,
+      93.8
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 97.4,
+     "ic95": [
+      96.4,
+      98.5
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 91.0,
+     "ic95": [
+      89.1,
+      92.9
+     ]
+    }
+   }
+  },
+  "-20 dB, relogio -0.3%": {
+   "v1": {
+    "inicio": {
+     "certos": 668,
+     "n": 900,
+     "pct": 74.2,
+     "ic95": [
+      71.3,
+      77.0
+     ]
+    },
+    "mensagem": {
+     "certos": 290,
+     "n": 900,
+     "pct": 32.2,
+     "ic95": [
+      29.3,
+      35.3
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 884,
+     "n": 900,
+     "pct": 98.2,
+     "ic95": [
+      97.1,
+      98.9
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 830,
+     "n": 900,
+     "pct": 92.2,
+     "ic95": [
+      90.3,
+      93.8
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 66.0,
+     "ic95": [
+      62.8,
+      69.2
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 60.0,
+     "ic95": [
+      56.4,
+      63.6
+     ]
+    }
+   }
+  },
+  "-20 dB, relogio +0.3%": {
+   "v1": {
+    "inicio": {
+     "certos": 676,
+     "n": 900,
+     "pct": 75.1,
+     "ic95": [
+      72.2,
+      77.8
+     ]
+    },
+    "mensagem": {
+     "certos": 292,
+     "n": 900,
+     "pct": 32.4,
+     "ic95": [
+      29.5,
+      35.6
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 896,
+     "n": 900,
+     "pct": 99.6,
+     "ic95": [
+      98.9,
+      99.8
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 900,
+     "n": 900,
+     "pct": 100.0,
+     "ic95": [
+      99.6,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 841,
+     "n": 900,
+     "pct": 93.4,
+     "ic95": [
+      91.6,
+      94.9
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 67.1,
+     "ic95": [
+      64.0,
+      70.2
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 61.0,
+     "ic95": [
+      57.5,
+      64.5
+     ]
+    }
+   }
+  },
+  "-20 dB, relogio +1.0%": {
+   "v1": {
+    "inicio": {
+     "certos": 7,
+     "n": 900,
+     "pct": 0.8,
+     "ic95": [
+      0.4,
+      1.6
+     ]
+    },
+    "mensagem": {
+     "certos": 15,
+     "n": 900,
+     "pct": 1.7,
+     "ic95": [
+      1.0,
+      2.7
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2": {
+    "inicio": {
+     "certos": 899,
+     "n": 900,
+     "pct": 99.9,
+     "ic95": [
+      99.4,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 893,
+     "n": 900,
+     "pct": 99.2,
+     "ic95": [
+      98.4,
+      99.6
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "v2_com_tom": {
+    "inicio": {
+     "certos": 899,
+     "n": 900,
+     "pct": 99.9,
+     "ic95": [
+      99.4,
+      100.0
+     ]
+    },
+    "mensagem": {
+     "certos": 837,
+     "n": 900,
+     "pct": 93.0,
+     "ic95": [
+      91.1,
+      94.5
+     ]
+    },
+    "aceitas_erradas": 0
+   },
+   "ganho_sobre_v1": {
+    "v2": {
+     "pontos": 97.6,
+     "ic95": [
+      96.5,
+      98.6
+     ]
+    },
+    "v2_com_tom": {
+     "pontos": 91.3,
+     "ic95": [
+      89.4,
+      93.2
+     ]
+    }
+   }
+  }
+ }
+}
