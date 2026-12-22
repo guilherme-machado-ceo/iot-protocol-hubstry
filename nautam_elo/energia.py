@@ -11,6 +11,10 @@ Três confrontos com energia igual, no mesmo receptor e com o mesmo ruído:
 3. mesmo tom: o tom de valor reduzido a 40 ms, a duração de um tom de dados.
 
 No tom, "valor" aceita erro de até 1 °C ou 1 nó; nos dados, o valor é exato.
+Aqui a DURAÇÃO é igual, mas as rampas de cada tom fazem o tom único levar cerca
+de 8% mais energia que cinco tons curtos. experimentos.py refaz o confronto com a
+energia medida e igualada; este arquivo fica como registro do primeiro ensaio.
+
 Leituras reais; canal emulado em software. Nenhum dos lados tem verificação de
 erro aqui: conta-se o que chegou certo, conferindo com o que foi enviado.
 """
@@ -51,7 +55,7 @@ def _trecho(k: int, piloto: float) -> tuple:
     return int(ini * fm.TAXA), int((ini + (dur - 0.006) * escala) * fm.TAXA)
 
 
-def _onda_compacta(onda: np.ndarray, codigo: List[int], grade: modem.Grade) -> np.ndarray:
+def onda_compacta(onda: np.ndarray, codigo: List[int], grade: modem.Grade) -> np.ndarray:
     """Troca o tom de valor pelos três tons, sem mexer no resto do quadro."""
     tons = np.concatenate([modem.tom(fm.F0 * grade.alfabeto[c], fm.DUR_VALOR / TONS_COMPACTOS)
                            for c in codigo])
@@ -61,7 +65,7 @@ def _onda_compacta(onda: np.ndarray, codigo: List[int], grade: modem.Grade) -> n
     return onda
 
 
-def _ler_compacto(sinal: np.ndarray, grade: modem.Grade) -> List[int]:
+def ler_compacto(sinal: np.ndarray, grade: modem.Grade) -> List[int]:
     inicios = modem.localizar(sinal)
     if not inicios:
         return []
@@ -81,8 +85,8 @@ def ensaio_compacto(grade: modem.Grade, boas: Dict[str, dict], repeticoes: int,
     for i, s in ativos:
         leitura = boas[s.estacao]
         codigo = codigo_compacto(i, s, leitura[s.grandeza.nome])
-        onda = _onda_compacta(onda_do_quadro(s, leitura, grade, 1.0), codigo, grade)
-        certos += [_ler_compacto(com_ruido(onda, snr_db, [i, rep]), grade) == codigo
+        onda = onda_compacta(onda_do_quadro(s, leitura, grade, 1.0), codigo, grade)
+        certos += [ler_compacto(com_ruido(onda, snr_db, [i, rep]), grade) == codigo
                    for rep in range(repeticoes)]
     return round(100 * sum(certos) / len(certos), 1)
 
