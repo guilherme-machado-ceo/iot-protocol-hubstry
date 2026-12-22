@@ -77,8 +77,11 @@ confiança de 95%:
 | E3a, mesma informação, 5 símbolos | 94,9% (93,2–96,1) | 90,7% (88,6–92,4) | 82,0% (79,4–84,4) |
 | E3b, mesma informação, 3 tons compactos | não se aplica | não se aplica | 94,3% (92,6–95,7) |
 
-- **A grade harmônica não venceu a uniforme em nenhuma medida com significância.**
-  No valor pelo tom, em E0 a −20 dB, perde por 3,7 pontos (2,4 a 5,0).
+- **Não há vantagem consistente da grade harmônica.** Em 230 comparações, a
+  uniforme venceu em 44 e a harmônica em 3, com intervalo de 95% fora do zero. As
+  3 são o endereço nos dados a −18 dB, por até 1,0 ponto, em quadros quase iguais;
+  não se repetem nos outros níveis de ruído e podem ser acaso. No valor pelo tom,
+  em E0 a −20 dB, a harmônica perde por 3,7 pontos (2,4 a 5,0).
 - **O tom com significado vence o formato atual de dados, mas não um código
   compacto.** Com a mesma energia a −20 dB, na grade harmônica: 8,7 pontos acima
   de 5 símbolos e 3,7 abaixo de 3 tons. Na uniforme, empata com os 3 tons a
