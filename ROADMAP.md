@@ -41,7 +41,9 @@ a physical transmission path.
 
 - Nautam Live processes eligible public observations through the digital signal
   path and an emulated channel.
-- The [web demo](https://hubstry-harmonic-protocol.vercel.app/) reads real public
+- [Nautam LATAM](https://iot-protocol-hubstry.vercel.app/latam) turns real weather
+  near 12 Latin American ports into audio and decodes it in the browser.
+- The [web demo](https://iot-protocol-hubstry.vercel.app/) reads real public
   data from ONS and SMTR.
 
 ## Application status
