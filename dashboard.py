@@ -180,7 +180,7 @@ st.markdown(
 # PAGE 0: Overview
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def pagina_visao_geral():
+def mostrar_metricas():
     st.header("Visão Geral do Protocolo / Protocol Overview")
 
     with st.expander("📖 O que esta seção mostra? / What does this section show?"):
@@ -205,7 +205,6 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
     col1, col2, col3, col4 = st.columns(4)
     cardinality = cardinality_hn(global_N)
     table = get_channel_table()
-    t_sync = global_f0 / cardinality if cardinality > 0 else 0
 
     with col1:
         st.metric("Canais H_N", cardinality)
@@ -220,9 +219,9 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
         st.metric("f₀ (Hz)", f"{global_f0:,.0f}")
         st.caption("Frequência mestra da rede")
 
-    st.markdown("---")
 
-    # Architecture diagram
+
+def mostrar_arquitetura():
     st.subheader("Arquitetura — 4 Camadas / Architecture — 4 Layers")
 
     with st.expander("📖 Como funciona a arquitetura? / How does the architecture work?"):
@@ -273,9 +272,10 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
     )
     st.plotly_chart(fig_arch, use_container_width=True)
 
-    st.markdown("---")
 
-    # HPM 1.0 Channel Table
+
+def mostrar_canais_hpm():
+    table = get_channel_table()
     st.subheader("Tabela de Canais HPM 1.0 / Channel Table")
     st.dataframe(
         table,
@@ -290,8 +290,8 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
         use_container_width=True,
     )
 
-    # Mathematical formulas
-    st.markdown("---")
+
+def mostrar_formulas():
     st.subheader("Fórmulas Fundamentais / Core Formulas")
     with st.expander("📖 O que essas fórmulas significam? / What do these formulas mean?"):
         st.markdown(
@@ -323,7 +323,7 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
     col1, col2 = st.columns(2)
     with col1:
         st.code("H_N = { a/b ∈ Q⁺ : gcd(a,b)=1, b≤N, a≤N }", language="text")
-        st.code("|H_N| = Σ φ(b)  para b=1..N", language="text")
+        st.code("|H_N| = 2·Σ φ(b) − 1  para b=1..N", language="text")
         st.code("O_N = H_N × {-1, +1}", language="text")
     with col2:
         st.code("s(t) = Σ Aₖ sin(2π(aₖ/bₖ)f₀t + φₖ)", language="text")
@@ -333,6 +333,73 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PAGE 1: HALE Pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
+
+def mostrar_etapas_hale(result, psi_name):
+    # Metrics
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("H_N |Canais|", result.grid_size)
+    c2.metric("O_N |Endereços|", result.omnigrid_size)
+    c3.metric("T_sync (ms)", f"{result.resync_period * 1000:.4f}")
+    c4.metric("Cardinalidade", result.cardinality)
+
+    st.caption(
+        "Canais = razões harmônicas do conjunto. "
+        "Endereços = total de posições únicas na grade. "
+        "T_sync = tempo de alinhamento periódico."
+    )
+
+    # Pipeline steps visualization
+    st.subheader("Etapas do Pipeline / Pipeline Steps")
+    steps = [
+        ("f₀", f"Frequência Fundamental: {result.f0:,.1f} Hz — o pulso da rede", "#ffaa00"),
+        ("H", f"Conjunto H_{global_N}: {result.grid_size} razões racionais únicas — os slots", "#4488ff"),
+        ("h", f"Cardinalidade: |H_{global_N}| = {result.cardinality} — total de endereços calculado", "#44ff88"),
+        ("ψ", f"Função {psi_name}: mapeamento para endereços numéricos", "#ff44ff"),
+        ("c", f"Frequências absolutas: Hz reais de cada canal + prioridades", "#ff8844"),
+        ("M", f"Códigos de endereço: hash SHA-256 truncado para identificação", "#88ff44"),
+        ("g", f"Grid final: {result.omnigrid_size} endereços bidimensionais prontos", "#00ffff"),
+    ]
+
+    for step_id, step_desc, color in steps:
+        st.markdown(
+            f"<div style='border-left: 4px solid {color}; "
+            f"padding: 8px 16px; margin: 4px 0; border-radius: 0 8px 8px 0; "
+            f"background: rgba(255,255,255,0.05);'>"
+            f"<strong>{step_id}</strong> → {step_desc}</div>",
+            unsafe_allow_html=True,
+        )
+
+
+def mostrar_grid_hale(result):
+    # Channel grid table
+    st.subheader(f"Grid de Canais ({len(result.grid)} canais) / Channel Grid")
+    grid_data = [
+        {
+            "Razão a/b": str(ch.ratio),
+            "f (Hz)": f"{ch.frequency_hz:,.1f}",
+            "Prioridade": f"{ch.priority:.4f}",
+            "ψ(a/b)": f"{ch.psi_value:.6f}",
+            "Endereço": ch.address_code,
+        }
+        for ch in result.grid
+    ]
+    st.dataframe(grid_data, hide_index=True, use_container_width=True)
+
+    # Frequency distribution chart
+    if result.grid:
+        freqs = [ch.frequency_hz for ch in result.grid]
+        ratios = [str(ch.ratio) for ch in result.grid]
+
+        fig = px.bar(
+            x=ratios,
+            y=freqs,
+            title="Distribuição de Frequências por Canal / Frequency Distribution",
+            labels={"x": "Razão a/b", "y": "Frequência (Hz)"},
+        )
+        fig.update_traces(marker_color="#00ffff")
+        fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig, use_container_width=True)
+
 
 def pagina_hale():
     st.header("Pipeline HALE: f₀ → H → h → ψ → c → M → g")
@@ -388,70 +455,9 @@ def pagina_hale():
         result = pipeline.execute(divisors=divisors if divisors else None)
 
         with col2:
-            # Metrics
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric("H_N |Canais|", result.grid_size)
-            c2.metric("O_N |Endereços|", result.omnigrid_size)
-            c3.metric("T_sync (ms)", f"{result.resync_period * 1000:.4f}")
-            c4.metric("Cardinalidade", result.cardinality)
-
-            st.caption(
-                "Canais = razões harmônicas do conjunto. "
-                "Endereços = total de posições únicas na grade. "
-                "T_sync = tempo de alinhamento periódico."
-            )
-
-            # Pipeline steps visualization
-            st.subheader("Etapas do Pipeline / Pipeline Steps")
-            steps = [
-                ("f₀", f"Frequência Fundamental: {result.f0:,.1f} Hz — o pulso da rede", "#ffaa00"),
-                ("H", f"Conjunto H_{global_N}: {result.grid_size} razões racionais únicas — os slots", "#4488ff"),
-                ("h", f"Cardinalidade: |H_{global_N}| = {result.cardinality} — total de endereços calculado", "#44ff88"),
-                ("ψ", f"Função {psi_name}: mapeamento para endereços numéricos", "#ff44ff"),
-                ("c", f"Frequências absolutas: Hz reais de cada canal + prioridades", "#ff8844"),
-                ("M", f"Códigos de endereço: hash SHA-256 truncado para identificação", "#88ff44"),
-                ("g", f"Grid final: {result.omnigrid_size} endereços bidimensionais prontos", "#00ffff"),
-            ]
-
-            for step_id, step_desc, color in steps:
-                st.markdown(
-                    f"<div style='border-left: 4px solid {color}; "
-                    f"padding: 8px 16px; margin: 4px 0; border-radius: 0 8px 8px 0; "
-                    f"background: rgba(255,255,255,0.05);'>"
-                    f"<strong>{step_id}</strong> → {step_desc}</div>",
-                    unsafe_allow_html=True,
-                )
-
+            mostrar_etapas_hale(result, psi_name)
             st.markdown("---")
-
-            # Channel grid table
-            st.subheader(f"Grid de Canais ({len(result.grid)} canais) / Channel Grid")
-            grid_data = [
-                {
-                    "Razão a/b": str(ch.ratio),
-                    "f (Hz)": f"{ch.frequency_hz:,.1f}",
-                    "Prioridade": f"{ch.priority:.4f}",
-                    "ψ(a/b)": f"{ch.psi_value:.6f}",
-                    "Endereço": ch.address_code,
-                }
-                for ch in result.grid
-            ]
-            st.dataframe(grid_data, hide_index=True, use_container_width=True)
-
-            # Frequency distribution chart
-            if result.grid:
-                freqs = [ch.frequency_hz for ch in result.grid]
-                ratios = [str(ch.ratio) for ch in result.grid]
-
-                fig = px.bar(
-                    x=ratios,
-                    y=freqs,
-                    title="Distribuição de Frequências por Canal / Frequency Distribution",
-                    labels={"x": "Razão a/b", "y": "Frequência (Hz)"},
-                )
-                fig.update_traces(marker_color="#00ffff")
-                fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-                st.plotly_chart(fig, use_container_width=True)
+            mostrar_grid_hale(result)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PAGE 2: Omnigrid 2D
@@ -638,6 +644,16 @@ def pagina_sinal():
         st.caption(f"Canal emulado em software, com ruído gaussiano: SNR de {snr_db} dB, semente fixa 483."
                    if com_ruido else "Canal emulado em software, sem ruído.")
         mostrar_graficos(linhas, t, recebido, amplitudes)
+
+
+def pagina_visao_geral():
+    mostrar_metricas()
+    st.markdown("---")
+    mostrar_arquitetura()
+    st.markdown("---")
+    mostrar_canais_hpm()
+    st.markdown("---")
+    mostrar_formulas()
 
 
 PAGINAS = {

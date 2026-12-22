@@ -86,16 +86,21 @@ def _numero(v) -> float | None:
     return n if math.isfinite(n) else None
 
 
-def interpretar_ons(texto: str, agora: datetime) -> list[Leitura]:
-    c = _linha_do_sin(texto)
+def _instante_ons(c: dict, agora: datetime) -> datetime:
     # din_instante vem no horário de Brasília (UTC-3, sem horário de verão desde 2019).
     quando = datetime.strptime(c["din_instante"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone(timedelta(hours=-3)))
     if quando > agora:
         raise FonteIndisponivel(f"ONS: leitura com data futura ({quando:%d/%m/%Y %H:%M}, horário de Brasília)")
     if agora - quando > ONS_IDADE_MAXIMA:
         raise FonteIndisponivel(f"ONS: última leitura é antiga ({quando:%d/%m/%Y %H:%M}, horário de Brasília)")
+    return quando.astimezone(timezone.utc)
+
+
+def interpretar_ons(texto: str, agora: datetime) -> list[Leitura]:
+    c = _linha_do_sin(texto)
+    quando = _instante_ons(c, agora)
     valores = [(nome, _numero(c[coluna]), maximo) for coluna, nome, maximo in ONS_SERIES]
-    out = [Leitura(nome, v, "MWmed", maximo, quando.astimezone(timezone.utc)) for nome, v, maximo in valores if v is not None]
+    out = [Leitura(nome, v, "MWmed", maximo, quando) for nome, v, maximo in valores if v is not None]
     if not out:
         raise FonteIndisponivel("ONS: linha sem valores numéricos")
     return out

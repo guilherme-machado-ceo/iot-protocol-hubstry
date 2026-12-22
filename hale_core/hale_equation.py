@@ -58,7 +58,7 @@ class HALEPipelineResult:
         grid_size: Number of channels in H_N.
         omnigrid_size: Number of addresses in O_N (2 × grid_size).
         resync_period: T_sync = lcm(b1, b2, ...) / f0.
-        cardinality: |H_N| = Σ φ(b).
+        cardinality: |H_N| = 2·Σ φ(b) − 1.
     """
 
     f0: float
@@ -76,7 +76,7 @@ class HALEPipeline:
     Steps:
         1. f0: Fundamental frequency (master frequency).
         2. H: Compute H_N = {a/b : gcd(a,b)=1, b<=N, a<=N}.
-        3. h: Compute cardinality |H_N| = Σ φ(b).
+        3. h: Compute cardinality |H_N| = 2·Σ φ(b) − 1.
         4. ψ: Apply addressing function to each ratio.
         5. c: Compute absolute frequencies and priorities.
         6. M: Generate address codes.
@@ -122,8 +122,8 @@ class HALEPipeline:
         return sorted(ratios, key=lambda x: Fraction(x[0], x[1]))
 
     def compute_cardinality(self) -> int:
-        """Step 3: Compute |H_N| = Σ φ(b) for b=1..N."""
-        return sum(euler_totient(b) for b in range(1, self.max_denominator + 1))
+        """Step 3: Compute |H_N| = 2·Σ φ(b) − 1 for b=1..N."""
+        return 2 * sum(euler_totient(b) for b in range(1, self.max_denominator + 1)) - 1
 
     def execute(
         self,
