@@ -61,27 +61,45 @@ Erro mediano do tom de valor, a −20 dB:
   harmônica neste ensaio. O ensaio não mede distância de transmissão.
 - Nenhum quadro errado foi aceito nesses ensaios.
 
-### O tom de valor resiste mais por ter mais energia
+### De onde vem a resistência do tom de valor
 
-O tom de valor dura 200 ms, e cada tom de dados, 40 ms. Com a energia igualada,
-endereço e valor recuperados na grade harmônica foram:
+O tom de valor leva 5,42 vezes a energia de um símbolo de dados, medida nas
+amostras. Os experimentos E0 a E3 separam energia, duração, quantidade de bits e
+grade, com a potência do ruído fixa. Grade harmônica a −20 dB, com intervalo de
+confiança de 95%:
 
-| Sinal/ruído | Tom de valor (até 1 °C ou 1 nó) | Dados, 5 tons (exato) | Dados compactos, 3 tons (exato) |
+| Condição | Sensor pelo tom | Valor pelo tom (até 1 °C ou 1 nó) | Endereço e valor nos dados (exato) |
 |---|---|---|---|
-| −18 dB | 98,1% | 98,4% | 100,0% |
-| −20 dB | 90,7% | 77,3% | 94,4% |
-| −22 dB | 51,8% | 22,3% | 52,6% |
+| E0, original | 94,9% (93,2–96,1) | 90,7% (88,6–92,4) | 77,3% (74,5–79,9) |
+| E1a, energia de um símbolo, 200 ms | 29,8% (26,9–32,8) | 24,7% (22,0–27,6) | 77,3% (74,5–79,9) |
+| E1b, energia de um símbolo, 40 ms | 28,6% (25,7–31,6) | 6,2% (4,8–8,0) | 73,4% (70,5–76,2) |
+| E2, energia igual por campo | 94,8% (93,1–96,1) | 89,6% (87,4–91,4) | 93,0% (91,1–94,5) |
+| E3a, mesma informação, 5 símbolos | 94,9% (93,2–96,1) | 90,7% (88,6–92,4) | 82,0% (79,4–84,4) |
+| E3b, mesma informação, 3 tons compactos | não se aplica | não se aplica | 94,3% (92,6–95,7) |
 
-- **Com um código de dados bem compactado, a vantagem do tom desaparece.** A
-  grade uniforme leva à mesma conclusão.
-- Reduzido a 40 ms, o tom de valor acerta sensor e valor em só 6,2% dos quadros
-  a −20 dB (8,7% na grade uniforme).
-- O que o tom tem de próprio é a forma: um som só diz quem fala e quanto mede.
-  Isso é uma escolha de desenho, não um ganho de resistência ao ruído.
-- A −20 dB e abaixo, boa parte das perdas vem de não achar o início do quadro.
+- **A grade harmônica não venceu a uniforme em nenhuma medida com significância.**
+  No valor pelo tom, em E0 a −20 dB, perde por 3,7 pontos (2,4 a 5,0).
+- **O tom com significado vence o formato atual de dados, mas não um código
+  compacto.** Com a mesma energia a −20 dB, na grade harmônica: 8,7 pontos acima
+  de 5 símbolos e 3,7 abaixo de 3 tons. Na uniforme, empata com os 3 tons a
+  −20 dB e fica 2,8 pontos acima a −22 dB, com a folga de 1 °C ou 1 nó.
+- **A energia sustenta a identificação do sensor; a duração, a precisão do
+  valor.** É a diferença entre E1a e E1b.
 
-Números em `resultado-energia.json`, refeitos com `python3 -m nautam_elo.energia`
-(cerca de 10 minutos).
+Quando a mensagem integral falha (E0, −20 dB), o que ainda chega, sem garantia:
+
+| Informação | Harmônica (529 falhas) | Uniforme (516 falhas) |
+|---|---|---|
+| Sensor | 91,3% (88,6–93,4) | 91,1% (88,3–93,2) |
+| Valor | 84,1% (80,8–87,0) | 90,1% (87,2–92,4) |
+| Horário | 43,1% (38,9–47,4) | 43,0% (38,8–47,3) |
+
+Os intervalos cobrem a variação do ruído para estas 18 leituras, não outros
+portos ou canais. São muitas comparações, sem correção para isso. Resultados por
+grandeza, energias medidas e demais níveis de ruído estão em
+`resultado-experimentos.json`, refeito com `python3 -m nautam_elo.experimentos`
+(cerca de 13 minutos em 2 núcleos). `resultado-energia.json` guarda o primeiro
+ensaio, que igualou a duração mas deixou o tom com 8% mais energia.
 
 ## Limites
 
