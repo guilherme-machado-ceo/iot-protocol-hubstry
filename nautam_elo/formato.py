@@ -6,8 +6,9 @@ Um quadro leva uma leitura:
 
 * varredura: marca o início e permite achar o quadro no áudio;
 * piloto: a frequência fundamental. O receptor mede tudo em relação a ela;
-* tom de valor: um único tom. O galho em que ele cai diz QUEM fala (país,
-  porto e sensor) e a posição dentro do galho diz QUANTO;
+* tom de valor: um único tom, de frequência contínua. O galho (intervalo entre
+  razões do H16) em que ele cai diz QUEM fala (país, porto e sensor) e a posição
+  dentro do galho diz QUANTO. Em geral não coincide com uma das 159 razões;
 * dados: endereço, hora e valor em 68 bits, com CRC-16 (código de verificação
   de erro), em tons escolhidos no H16. Confirma o que o tom de valor disse.
 """

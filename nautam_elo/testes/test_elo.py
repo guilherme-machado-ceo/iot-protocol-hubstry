@@ -79,6 +79,16 @@ class Quadro(unittest.TestCase):
             fm.valor_para_razao(SENSORES[0], 61)
 
 
+class TomDeValor(unittest.TestCase):
+    def test_tom_e_continuo_dentro_do_galho_e_nao_uma_das_159_razoes(self):
+        boas, _ = metar.validar(GRAVADO["registros"], ESTACOES, AGORA)
+        razoes = np.array([float(r) for r in arvore.NOS])
+        for s in (s for s in SENSORES if s.estacao in boas):
+            r = fm.valor_para_razao(s, boas[s.estacao][s.grandeza.nome])
+            self.assertTrue(s.faixa[0] < r < s.faixa[1])
+            self.assertGreater(np.abs(razoes - r).min(), 1e-6)
+
+
 class SoPeloAudio(unittest.TestCase):
     """O critério principal: outro processo recebe apenas o WAV."""
 
@@ -157,7 +167,9 @@ class Defeitos(unittest.TestCase):
     def test_ruido_moderado(self):
         r = comparar.ensaio(comparar.grades()["harmonica"], self.boas, 5,
                             comparar.Canal(snr_db=-6))
-        self.assertEqual((r["completos_pct"], r["aceitos_errados"]), (100.0, 0))
+        self.assertEqual((r["recuperado_pct"]["mensagem_integral"], r["aceitos_errados"]),
+                         (100.0, 0))
+        self.assertEqual(set(r["erro_mediano_do_tom"]), {"temperatura_c", "vento_nos"})
 
 
 class Fonte(unittest.TestCase):
@@ -173,7 +185,13 @@ class Fonte(unittest.TestCase):
 
     def test_recusas(self):
         casos = {
-            "futuro": lambda r: r[0].update(obsTime=int(AGORA) + 3600),
+            "futuro": lambda r: r[0].update(
+                obsTime=1797939000, rawOb=r[0]["rawOb"].replace("221000Z", "221130Z")),
+            "estação SPJC": lambda r: r[0].update(rawOb=r[0]["rawOb"].replace("SBRJ", "SPJC")),
+            "horário do boletim": lambda r: r[0].update(
+                rawOb=r[0]["rawOb"].replace("221000Z", "211000Z")),
+            "sem estação": lambda r: r[0].update(rawOb="28/26 VRB02KT "),
+            "boletim ausente": lambda r: r[0].update(rawOb=None),
             "não batem": lambda r: r[0].update(temp=12),
             "sem observação": lambda r: r.clear(),
             "wspd": lambda r: r[0].pop("wspd"),
@@ -187,9 +205,25 @@ class Fonte(unittest.TestCase):
     def test_duplicada_vale_a_mais_recente(self):
         def muda(r):
             r.insert(0, {**r[0], "obsTime": r[0]["obsTime"] + 1800, "temp": 27,
-                         "rawOb": r[0]["rawOb"].replace("28/26", "27/26")})
+                         "rawOb": r[0]["rawOb"].replace("28/26", "27/26")
+                         .replace("221000Z", "221030Z")})
         boas, _ = self.validar(muda)
         self.assertEqual(boas["SBRJ"]["temperatura"], 27)
+
+    def test_virada_de_mes_e_de_ano(self):
+        # 23:50 de 31/12/2026, lido aos 10 minutos de 01/01/2027.
+        observado = datetime(2026, 12, 31, 23, 50, tzinfo=timezone.utc).timestamp()
+        reg = {"icaoId": "SBRJ", "obsTime": observado, "temp": 28, "wspd": 2}
+        for dia, aceito in (("312350", True), ("012350", False), ("302350", False)):
+            bruto = {**reg, "rawOb": f"METAR SBRJ {dia}Z VRB02KT CAVOK 28/26 Q1011"}
+            boas, _ = metar.validar([bruto], ["SBRJ"], observado + 1200)
+            self.assertEqual("SBRJ" in boas, aceito, dia)
+
+    def test_boletim_corrigido_e_especial(self):
+        for inicio in ("METAR COR SBRJ", "SPECI SBRJ", "SBRJ"):
+            boas, _ = self.validar(lambda r: r[0].update(
+                rawOb=r[0]["rawOb"].replace("METAR SBRJ", inicio)))
+            self.assertIn("SBRJ", boas, inicio)
 
     def test_temperatura_negativa_e_rajada(self):
         self.assertEqual(metar._do_boletim("METAR SAWH 221000Z 24025G40KT 9999 M03/M08 Q0990"),

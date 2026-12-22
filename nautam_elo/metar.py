@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
+from datetime import datetime, timezone
 from typing import Dict, List, Sequence, Tuple
 
 URL = "https://aviationweather.gov/api/data/metar"
@@ -44,6 +45,21 @@ def _do_boletim(texto: str) -> Tuple[int, int]:
     return int(temp[2]) * (-1 if temp[1] else 1), int(vento[1])
 
 
+def _conferir_origem(texto: str, estacao: str, observado: float) -> None:
+    """Estação e hora do boletim original têm de ser as dos metadados.
+
+    O boletim traz só dia, hora e minuto (UTC). Comparar com a data completa de
+    obsTime resolve virada de mês e de ano sem adivinhar nada.
+    """
+    cab = re.match(r"(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?([A-Z][A-Z0-9]{3})\s+(\d{6})Z\s", texto)
+    if not cab:
+        raise ValueError("boletim sem estação ou sem horário")
+    if cab[1] != estacao:
+        raise ValueError(f"boletim é da estação {cab[1]}, não de {estacao}")
+    if cab[2] != datetime.fromtimestamp(observado, timezone.utc).strftime("%d%H%M"):
+        raise ValueError("horário do boletim difere do horário do registro")
+
+
 def _conferir_idade(idade: float) -> None:
     if idade < -FUTURO_MAXIMO:
         raise ValueError("data no futuro")
@@ -58,6 +74,9 @@ def _ler(reg: dict, agora: float) -> dict:
         vento_campo, boletim = int(reg["wspd"]), reg["rawOb"]
     except (KeyError, TypeError) as erro:
         raise ValueError(f"registro incompleto: {erro}") from erro
+    if not isinstance(boletim, str):
+        raise ValueError("registro incompleto: boletim ausente")
+    _conferir_origem(boletim, reg["icaoId"], observado)
     _conferir_idade(agora - observado)
     temp, vento = _do_boletim(boletim)
     if abs(temp_campo - temp) > 0.51 or vento_campo != vento:

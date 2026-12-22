@@ -81,44 +81,62 @@ def _com_ruido(onda: np.ndarray, snr_db: float | None, semente: list) -> np.ndar
     return onda + ruido * np.sqrt(np.mean(onda ** 2) / 10 ** (snr_db / 10))
 
 
-def _avaliar(sinal: np.ndarray, s: fm.Sensor, valor: int, grade: tuple) -> dict:
+NIVEIS = ("pais", "porto", "sensor", "valor", "horario", "mensagem_integral")
+SIMBOLOS_HORARIO = slice(3, 10)  # 28 bits do minuto UTC
+TOLERANCIA_VALOR = 1.0           # °C ou nó
+
+
+def _niveis_do_tom(razao: float, s: fm.Sensor, valor: int, sensores: List[fm.Sensor]) -> dict:
+    """O que o tom de valor informa sozinho, sem verificação de erro."""
+    tom = sensor_pelo_tom(razao, sensores)
+    nota = {"pais": getattr(tom, "pais", None) == s.pais,
+            "porto": getattr(tom, "estacao", None) == s.estacao, "sensor": tom is s}
+    if tom is s:
+        nota["erro"] = abs(fm.razao_para_valor(s, razao) - valor)
+        nota["valor"] = nota["erro"] <= TOLERANCIA_VALOR
+    return nota
+
+
+def _avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: tuple) -> dict:
     """O que o receptor concluiu de um quadro, confrontado com o que foi enviado."""
     sensores, alfabeto = grade
-    nota = {"completo": False, "errado": False, "sensor": False, "pais": False, "erro": None}
+    valor = leitura[s.grandeza.nome]
+    nota = {"grandeza": s.grandeza.nome, "errado": False}
     try:
         medida = modem.demodular(sinal, modem.localizar(sinal)[0], sensores, alfabeto)
     except (IndexError, ValueError):
         return nota
-    tom = sensor_pelo_tom(medida["razao_valor"], sensores)
-    nota["pais"] = getattr(tom, "pais", None) == s.pais
-    nota["sensor"] = tom is s
-    if tom is s:
-        nota["erro"] = abs(fm.razao_para_valor(s, medida["razao_valor"]) - valor)
+    nota.update(_niveis_do_tom(medida["razao_valor"], s, valor, sensores))
+    enviados = fm.codificar(s.razao, leitura["minuto_unix"], valor)
+    nota["horario"] = medida["simbolos"][SIMBOLOS_HORARIO] == enviados[SIMBOLOS_HORARIO]
     try:
-        saida = interpretar(medida, sensores)
+        interpretar(medida, sensores)
     except ValueError:
         return nota
-    nota["completo"] = (saida["endereco"], saida["valor"]) == (str(s.razao), valor)
-    nota["errado"] = not nota["completo"]
+    nota["mensagem_integral"] = medida["simbolos"] == enviados
+    nota["errado"] = not nota["mensagem_integral"]
     return nota
 
 
+def _mediana(notas: List[dict], grandeza: str) -> float | None:
+    erros = [n["erro"] for n in notas if n["grandeza"] == grandeza and "erro" in n]
+    return round(float(np.median(erros)), 2) if erros else None
+
+
 def ensaio(grade: tuple, boas: Dict[str, dict], repeticoes: int,
-           canal: Canal) -> Dict[str, float]:
+           canal: Canal) -> Dict[str, object]:
     notas: List[dict] = []
     ativos = [(i, s) for i, s in enumerate(grade[0]) if s.estacao in boas]
     for i, s in ativos:
         onda = _onda(s, boas[s.estacao], grade[1], canal.relogio)
-        valor = boas[s.estacao][s.grandeza.nome]
-        notas += [_avaliar(_com_ruido(onda, canal.snr_db, [i, rep]), s, valor, grade)
+        notas += [_avaliar(_com_ruido(onda, canal.snr_db, [i, rep]), s, boas[s.estacao], grade)
                   for rep in range(repeticoes)]
-    erros = [n["erro"] for n in notas if n["erro"] is not None]
-    pct = {c: round(100 * sum(n[c] for n in notas) / len(notas), 1)
-           for c in ("completo", "sensor", "pais")}
-    return {"quadros": len(notas), "completos_pct": pct["completo"],
-            "aceitos_errados": sum(n["errado"] for n in notas),
-            "so_pelo_tom_sensor_pct": pct["sensor"], "so_pelo_tom_pais_pct": pct["pais"],
-            "erro_mediano_do_tom": round(float(np.median(erros)), 2) if erros else None}
+    return {"quadros": len(notas),
+            "recuperado_pct": {n: round(100 * sum(x.get(n, False) for x in notas) / len(notas), 1)
+                               for n in NIVEIS},
+            "aceitos_errados": sum(x["errado"] for x in notas),
+            "erro_mediano_do_tom": {"temperatura_c": _mediana(notas, "temperatura"),
+                                    "vento_nos": _mediana(notas, "vento")}}
 
 
 def comparar(repeticoes: int = REPETICOES) -> dict:

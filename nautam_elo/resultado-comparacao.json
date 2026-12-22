@@ -5,133 +5,261 @@
     "harmonica": {
       "-6 dB": {
         "quadros": 900,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.04
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.04,
+          "vento_nos": 0.04
+        }
       },
       "-10 dB": {
         "quadros": 900,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.06
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.06,
+          "vento_nos": 0.06
+        }
       },
       "-14 dB": {
         "quadros": 900,
-        "completos_pct": 99.9,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 99.9,
+          "horario": 100.0,
+          "mensagem_integral": 99.9
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.09
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.1,
+          "vento_nos": 0.09
+        }
       },
       "-16 dB": {
         "quadros": 900,
-        "completos_pct": 98.8,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 99.0,
+          "horario": 99.8,
+          "mensagem_integral": 98.8
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.12
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.12,
+          "vento_nos": 0.12
+        }
       },
       "-18 dB": {
         "quadros": 900,
-        "completos_pct": 92.4,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 98.1,
+          "horario": 97.2,
+          "mensagem_integral": 92.4
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.15
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.15,
+          "vento_nos": 0.15
+        }
       },
       "-20 dB": {
         "quadros": 900,
-        "completos_pct": 41.2,
+        "recuperado_pct": {
+          "pais": 94.9,
+          "porto": 94.9,
+          "sensor": 94.9,
+          "valor": 90.7,
+          "horario": 66.6,
+          "mensagem_integral": 41.2
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 94.9,
-        "so_pelo_tom_pais_pct": 94.9,
-        "erro_mediano_do_tom": 0.19
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.19,
+          "vento_nos": 0.2
+        }
       },
       "-22 dB": {
         "quadros": 900,
-        "completos_pct": 2.7,
+        "recuperado_pct": {
+          "pais": 56.6,
+          "porto": 56.6,
+          "sensor": 56.6,
+          "valor": 51.8,
+          "horario": 15.7,
+          "mensagem_integral": 2.7
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 56.6,
-        "so_pelo_tom_pais_pct": 56.6,
-        "erro_mediano_do_tom": 0.25
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.22,
+          "vento_nos": 0.29
+        }
       },
       "-24 dB": {
         "quadros": 900,
-        "completos_pct": 0.0,
+        "recuperado_pct": {
+          "pais": 14.4,
+          "porto": 14.4,
+          "sensor": 14.2,
+          "valor": 11.9,
+          "horario": 0.6,
+          "mensagem_integral": 0.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 14.2,
-        "so_pelo_tom_pais_pct": 14.4,
-        "erro_mediano_do_tom": 0.39
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.3,
+          "vento_nos": 0.44
+        }
       }
     },
     "uniforme": {
       "-6 dB": {
         "quadros": 900,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.03
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.03,
+          "vento_nos": 0.03
+        }
       },
       "-10 dB": {
         "quadros": 900,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.04
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.04,
+          "vento_nos": 0.04
+        }
       },
       "-14 dB": {
         "quadros": 900,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.07
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.07,
+          "vento_nos": 0.07
+        }
       },
       "-16 dB": {
         "quadros": 900,
-        "completos_pct": 99.9,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 99.9
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.08
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.08,
+          "vento_nos": 0.08
+        }
       },
       "-18 dB": {
         "quadros": 900,
-        "completos_pct": 92.2,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 96.9,
+          "mensagem_integral": 92.2
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.11
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.11,
+          "vento_nos": 0.11
+        }
       },
       "-20 dB": {
         "quadros": 900,
-        "completos_pct": 42.7,
+        "recuperado_pct": {
+          "pais": 94.9,
+          "porto": 94.9,
+          "sensor": 94.9,
+          "valor": 94.3,
+          "horario": 67.3,
+          "mensagem_integral": 42.7
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 94.9,
-        "so_pelo_tom_pais_pct": 94.9,
-        "erro_mediano_do_tom": 0.13
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.13,
+          "vento_nos": 0.13
+        }
       },
       "-22 dB": {
         "quadros": 900,
-        "completos_pct": 2.0,
+        "recuperado_pct": {
+          "pais": 56.9,
+          "porto": 56.9,
+          "sensor": 56.9,
+          "valor": 55.8,
+          "horario": 13.4,
+          "mensagem_integral": 2.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 56.9,
-        "so_pelo_tom_pais_pct": 56.9,
-        "erro_mediano_do_tom": 0.17
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.17,
+          "vento_nos": 0.17
+        }
       },
       "-24 dB": {
         "quadros": 900,
-        "completos_pct": 0.0,
+        "recuperado_pct": {
+          "pais": 14.9,
+          "porto": 14.7,
+          "sensor": 14.6,
+          "valor": 13.6,
+          "horario": 0.7,
+          "mensagem_integral": 0.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 14.6,
-        "so_pelo_tom_pais_pct": 14.9,
-        "erro_mediano_do_tom": 0.23
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.21,
+          "vento_nos": 0.26
+        }
       }
     }
   },
@@ -139,69 +267,133 @@
     "harmonica": {
       "-0.3%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "+0.3%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "-1.0%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "+1.0%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       }
     },
     "uniforme": {
       "-0.3%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "+0.3%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "-1.0%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       },
       "+1.0%": {
         "quadros": 18,
-        "completos_pct": 100.0,
+        "recuperado_pct": {
+          "pais": 100.0,
+          "porto": 100.0,
+          "sensor": 100.0,
+          "valor": 100.0,
+          "horario": 100.0,
+          "mensagem_integral": 100.0
+        },
         "aceitos_errados": 0,
-        "so_pelo_tom_sensor_pct": 100.0,
-        "so_pelo_tom_pais_pct": 100.0,
-        "erro_mediano_do_tom": 0.0
+        "erro_mediano_do_tom": {
+          "temperatura_c": 0.0,
+          "vento_nos": 0.0
+        }
       }
     }
   }
