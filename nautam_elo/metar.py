@@ -24,6 +24,11 @@ class FonteIndisponivel(RuntimeError):
     pass
 
 
+def _exigir(condicao: object, motivo: str) -> None:
+    if not condicao:
+        raise ValueError(motivo)
+
+
 def baixar(estacoes: Sequence[str], espera: float = 20) -> List[dict]:
     pedido = urllib.request.Request(f"{URL}?ids={','.join(estacoes)}&format=json",
                                     headers={"User-Agent": AGENTE})
@@ -42,8 +47,7 @@ def _do_boletim(texto: str) -> Tuple[int, int]:
     corpo = texto.split(" RMK")[0]
     vento = re.search(r"\s(?:\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b", corpo)
     temp = re.search(r"\s(M?)(\d{2})/(?:M?\d{2})?(?=\s|$|=)", corpo)
-    if not vento or not temp:
-        raise ValueError("boletim sem vento em nós ou sem temperatura")
+    _exigir(vento and temp, "boletim sem vento em nós ou sem temperatura")
     return int(temp[2]) * (-1 if temp[1] else 1), int(vento[1])
 
 
@@ -54,19 +58,15 @@ def _conferir_origem(texto: str, estacao: str, observado: float) -> None:
     obsTime resolve virada de mês e de ano sem adivinhar nada.
     """
     cab = re.match(r"(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?([A-Z][A-Z0-9]{3})\s+(\d{6})Z\s", texto)
-    if not cab:
-        raise ValueError("boletim sem estação ou sem horário")
-    if cab[1] != estacao:
-        raise ValueError(f"boletim é da estação {cab[1]}, não de {estacao}")
-    if cab[2] != datetime.fromtimestamp(observado, timezone.utc).strftime("%d%H%M"):
-        raise ValueError("horário do boletim difere do horário do registro")
+    _exigir(cab, "boletim sem estação ou sem horário")
+    _exigir(cab[1] == estacao, f"boletim é da estação {cab[1]}, não de {estacao}")
+    _exigir(cab[2] == datetime.fromtimestamp(observado, timezone.utc).strftime("%d%H%M"),
+            "horário do boletim difere do horário do registro")
 
 
 def _conferir_idade(idade: float) -> None:
-    if idade < -FUTURO_MAXIMO:
-        raise ValueError("data no futuro")
-    if idade > IDADE_MAXIMA:
-        raise ValueError(f"observação de {idade / 3600:.1f} h atrás")
+    _exigir(idade >= -FUTURO_MAXIMO, "data no futuro")
+    _exigir(idade <= IDADE_MAXIMA, f"observação de {idade / 3600:.1f} h atrás")
 
 
 def _campos(reg: dict) -> Tuple[float, float, int, str]:
@@ -74,15 +74,14 @@ def _campos(reg: dict) -> Tuple[float, float, int, str]:
         campos = float(reg["obsTime"]), float(reg["temp"]), int(reg["wspd"]), reg["rawOb"]
     except (KeyError, TypeError) as erro:
         raise ValueError(f"registro incompleto: {erro}") from erro
-    if not isinstance(campos[3], str):
-        raise ValueError("registro incompleto: boletim ausente")
+    _exigir(isinstance(campos[3], str), "registro incompleto: boletim ausente")
     return campos
 
 
 def _conferir_faixa(temp: int, vento: int) -> None:
     for grandeza, valor in ((TEMPERATURA, temp), (VENTO, vento)):
-        if not grandeza.minimo <= valor <= grandeza.maximo:
-            raise ValueError(f"{grandeza.nome} {valor} fora da faixa do plano")
+        _exigir(grandeza.minimo <= valor <= grandeza.maximo,
+                f"{grandeza.nome} {valor} fora da faixa do plano")
 
 
 def _ler(reg: dict, agora: float) -> dict:
@@ -91,8 +90,8 @@ def _ler(reg: dict, agora: float) -> dict:
     _conferir_origem(boletim, reg["icaoId"], observado)
     _conferir_idade(agora - observado)
     temp, vento = _do_boletim(boletim)
-    if abs(temp_campo - temp) > 0.51 or vento_campo != vento:
-        raise ValueError("campos não batem com o boletim original")
+    _exigir(abs(temp_campo - temp) <= 0.51 and vento_campo == vento,
+            "campos não batem com o boletim original")
     _conferir_faixa(temp, vento)
     return {"minuto_unix": int(observado) // 60, "temperatura": temp, "vento": vento}
 
@@ -113,10 +112,8 @@ def validar(registros: Sequence[dict], estacoes: Sequence[str],
     recusas: Dict[str, str] = {}
     por_estacao = _mais_recentes(registros)
     for est in estacoes:
-        if est not in por_estacao:
-            recusas[est] = "sem observação na fonte"
-            continue
         try:
+            _exigir(est in por_estacao, "sem observação na fonte")
             boas[est] = _ler(por_estacao[est], agora)
         except ValueError as erro:
             recusas[est] = str(erro)
