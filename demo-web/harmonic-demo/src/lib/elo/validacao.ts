@@ -34,15 +34,18 @@ const foraDaFaixa = (v: { temperatura: number; vento: number }) => v.temperatura
 
 const completo = (r: Registro) => [r.obsTime, r.temp, r.wspd].every((x) => typeof x === 'number' && Number.isFinite(x)) && typeof r.rawOb === 'string';
 
-function examinar(r: Registro | undefined, agoraS: number): Situacao {
-  if (!r) return { ok: false, recusa: 'ausente', minutoUnix: null };
-  if (!completo(r)) return { ok: false, recusa: 'incompleta', minutoUnix: null };
-  const minutoUnix = Math.floor(r.obsTime / 60);
+function conteudo(r: Registro): { temperatura: number; vento: number } | Recusa {
   const lido = doBoletim(r.rawOb);
-  const recusa = origem(r) ?? idade(r, agoraS) ?? (lido ? null : 'incompleta');
-  if (recusa || !lido) return { ok: false, recusa: recusa ?? 'incompleta', minutoUnix };
-  if (Math.abs(r.temp - lido.temperatura) > 0.51 || r.wspd !== lido.vento) return { ok: false, recusa: 'campos', minutoUnix };
-  if (foraDaFaixa(lido)) return { ok: false, recusa: 'faixa', minutoUnix };
+  if (!lido) return 'incompleta';
+  if (Math.abs(r.temp - lido.temperatura) > 0.51 || r.wspd !== lido.vento) return 'campos';
+  return foraDaFaixa(lido) ? 'faixa' : lido;
+}
+
+function examinar(r: Registro | undefined, agoraS: number): Situacao {
+  if (!r || !completo(r)) return { ok: false, recusa: r ? 'incompleta' : 'ausente', minutoUnix: null };
+  const minutoUnix = Math.floor(r.obsTime / 60);
+  const lido = origem(r) ?? idade(r, agoraS) ?? conteudo(r);
+  if (typeof lido === 'string') return { ok: false, recusa: lido, minutoUnix };
   return { ok: true, leitura: { minutoUnix, ...lido, boletim: r.rawOb } };
 }
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Overpass } from 'next/font/google';
+import localFont from 'next/font/local';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { lerPortos } from '@/lib/elo/fonte';
@@ -8,7 +8,15 @@ import css from '../latam.module.css';
 import { IDIOMAS, LOCALE, NOME_IDIOMA, TEXTOS, type Idioma } from '../textos';
 
 export const dynamic = 'force-dynamic';
-const overpass = Overpass({ subsets: ['latin', 'latin-ext'], weight: ['400', '600', '800'], display: 'swap' });
+// Overpass (licença OFL), guardada no projeto para a compilação não depender de rede.
+const overpass = localFont({
+  src: [
+    { path: '../fontes/overpass-latin-400-normal.woff2', weight: '400' },
+    { path: '../fontes/overpass-latin-600-normal.woff2', weight: '600' },
+    { path: '../fontes/overpass-latin-800-normal.woff2', weight: '800' },
+  ],
+  display: 'swap',
+});
 const REPOSITORIO = 'https://github.com/guilherme-machado-ceo/iot-protocol-hubstry';
 const caminho = (i: Idioma) => (i === 'pt' ? '/latam' : `/latam/${i}`);
 

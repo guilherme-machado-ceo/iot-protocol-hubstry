@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { escrever, F0, SENSORES, valorDe, valorParaRazao, type NomeGrandeza, type Sensor } from '@/lib/elo/formato';
 import { receber, type Quadro } from '@/lib/elo/receptor';
-import { comRuido, gravarWav, modular } from '@/lib/elo/transmissor';
+import { comRuido, gravarWav, modular, type Mensagem } from '@/lib/elo/transmissor';
 import type { Situacao } from '@/lib/elo/validacao';
 import { Arvore, Regua } from './Enderecos';
 import Espectro from './Espectro';
 import css from './latam.module.css';
 import Mapa from './Mapa';
-import Recepcao, { formatos, type Mensagem } from './Recepcao';
+import Recepcao, { formatos } from './Recepcao';
 import { ESTACAO, nomePais, nomePorto, TEXTOS, type Idioma } from './textos';
 
 const RUIDOS = ['-14', '-20', '-24'] as const;
@@ -25,7 +25,7 @@ function primeira(portos: Portos): string {
 
 // O receptor ganha só os bytes do arquivo de áudio.
 function enviar(mensagem: Mensagem, snr: number | null): Envio {
-  const wav = gravarWav(comRuido(modular(mensagem.sensor, mensagem.minutoUnix, mensagem.valor), snr));
+  const wav = gravarWav(comRuido(modular(mensagem), snr));
   return { mensagem, wav, url: URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })), quadro: receber(wav)[0] ?? null };
 }
 
@@ -75,64 +75,68 @@ function Frequencias({ idioma, sensor, tomHz }: { idioma: Idioma; sensor: Sensor
   );
 }
 
-export default function Painel({ idioma, portos, agoraMs }: { idioma: Idioma; portos: Portos; agoraMs: number }) {
-  const t = TEXTOS[idioma];
-  const [estacao, setEstacao] = useState(() => primeira(portos));
-  const [grandeza, setGrandeza] = useState<NomeGrandeza>('temperatura');
-  const [ruido, setRuido] = useState('');
-  const [envio, setEnvio] = useState<Envio | null>(null);
+function Resultado({ idioma, envio }: { idioma: Idioma; envio: Envio }) {
+  const t = TEXTOS[idioma], { sensor } = envio.mensagem;
   const audio = useRef<HTMLAudioElement>(null);
-
-  const sensor = sensorDe(estacao, grandeza);
-  const situacao = portos?.[estacao];
-  const valor = situacao?.ok ? situacao.leitura[grandeza] : null;
-  const tomHz = valor === null ? null : F0 * valorParaRazao(sensor, valor);
-  const comLeitura = new Set(PORTOS.map((p) => p.estacao).filter((e) => portos?.[e]?.ok));
-
   useEffect(() => {
-    if (!envio) return;
     if (audio.current) { audio.current.volume = 0.4; audio.current.play().catch(() => {}); }
     return () => URL.revokeObjectURL(envio.url);
   }, [envio]);
+  return (
+    <>
+      <Recepcao idioma={idioma} enviado={envio.mensagem} quadro={envio.quadro} />
+      <Espectro wav={envio.wav} sensor={sensor} titulo={t.espectro} partes={t.partes} audio={audio} />
+      <audio ref={audio} src={envio.url} controls aria-label={t.audio} className={css.audio} />
+      <a className={css.baixar} href={envio.url} download={`nautam-${sensor.estacao}-${sensor.grandeza}.wav`}>{t.baixar}</a>
+    </>
+  );
+}
 
-  // Trocar de porto ou de sensor apaga o resultado: ele não valeria para a nova escolha.
-  const escolher = (e: string, g: NomeGrandeza = grandeza) => { setEstacao(e); setGrandeza(g); setEnvio(null); };
-  const transmitir = () => {
-    if (situacao?.ok && valor !== null) setEnvio(enviar({ sensor, valor, minutoUnix: situacao.leitura.minutoUnix }, ruido ? Number(ruido) : null));
-  };
+// Trocar de porto ou de sensor remonta este bloco (key) e apaga o resultado anterior.
+function Transmissao({ idioma, mensagem }: { idioma: Idioma; mensagem: Mensagem }) {
+  const t = TEXTOS[idioma];
+  const [ruido, setRuido] = useState('');
+  const [envio, setEnvio] = useState<Envio | null>(null);
+  return (
+    <>
+      <div className={css.envio}>
+        <label>{t.ruido}
+          <select value={ruido} onChange={(e) => { setRuido(e.target.value); setEnvio(null); }}>
+            <option value="">{t.semRuido}</option>
+            {RUIDOS.map((r) => <option key={r} value={r}>{t.ruidoForte[r]}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => setEnvio(enviar(mensagem, ruido ? Number(ruido) : null))}>{t.transmitir}</button>
+        <p className={css.nota}>{t.notaRuido} {t.volume}</p>
+      </div>
+      <div aria-live="polite">{envio && <Resultado idioma={idioma} envio={envio} />}</div>
+    </>
+  );
+}
+
+const mensagemDe = (sensor: Sensor, situacao: Situacao | undefined): Mensagem | null =>
+  situacao?.ok ? { sensor, valor: situacao.leitura[sensor.grandeza], minutoUnix: situacao.leitura.minutoUnix } : null;
+
+export default function Painel({ idioma, portos, agoraMs }: { idioma: Idioma; portos: Portos; agoraMs: number }) {
+  const t = TEXTOS[idioma];
+  const [sensor, setSensor] = useState(() => sensorDe(primeira(portos), 'temperatura'));
+  const situacao = portos?.[sensor.estacao];
+  const mensagem = mensagemDe(sensor, situacao);
+  const tomHz = mensagem && F0 * valorParaRazao(sensor, mensagem.valor);
+  const comLeitura = new Set(PORTOS.map((p) => p.estacao).filter((e) => portos?.[e]?.ok));
+  const escolher = (estacao: string, g: NomeGrandeza = sensor.grandeza) => setSensor(sensorDe(estacao, g));
 
   return (
     <>
       <div className={css.mesa}>
         <div>
           <p className={css.contagem}>{t.comLeitura(comLeitura.size)}</p>
-          <Mapa idioma={idioma} escolhida={estacao} escolher={escolher}
+          <Mapa idioma={idioma} escolhida={sensor.estacao} escolher={escolher}
             pontos={PORTOS.map((p) => ({ estacao: p.estacao, porto: p.porto, temLeitura: comLeitura.has(p.estacao) }))} />
         </div>
         <div className={css.lado}>
-          <Leitura idioma={idioma} sensor={sensor} situacao={situacao} agoraMs={agoraMs} escolher={(g) => escolher(estacao, g)} />
-          {valor !== null && (
-            <div className={css.envio}>
-              <label>{t.ruido}
-                <select value={ruido} onChange={(e) => { setRuido(e.target.value); setEnvio(null); }}>
-                  <option value="">{t.semRuido}</option>
-                  {RUIDOS.map((r) => <option key={r} value={r}>{t.ruidoForte[r]}</option>)}
-                </select>
-              </label>
-              <button type="button" onClick={transmitir}>{t.transmitir}</button>
-              <p className={css.nota}>{t.notaRuido} {t.volume}</p>
-            </div>
-          )}
-          <div aria-live="polite">
-            {envio && (
-              <>
-                <Recepcao idioma={idioma} enviado={envio.mensagem} quadro={envio.quadro} />
-                <Espectro wav={envio.wav} sensor={envio.mensagem.sensor} titulo={t.espectro} partes={t.partes} audio={audio} />
-                <audio ref={audio} src={envio.url} controls aria-label={t.audio} className={css.audio} />
-                <a className={css.baixar} href={envio.url} download={`nautam-${estacao}-${grandeza}.wav`}>{t.baixar}</a>
-              </>
-            )}
-          </div>
+          <Leitura idioma={idioma} sensor={sensor} situacao={situacao} agoraMs={agoraMs} escolher={(g) => escolher(sensor.estacao, g)} />
+          {mensagem && <Transmissao key={escrever(sensor.razao)} idioma={idioma} mensagem={mensagem} />}
         </div>
       </div>
       <div className={css.dupla}>

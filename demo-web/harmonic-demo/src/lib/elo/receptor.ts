@@ -21,7 +21,8 @@ export type Quadro = {
 
 export function lerWav(buf: ArrayBuffer): Float64Array {
   const v = new DataView(buf);
-  if (v.getUint16(22, true) !== 1 || v.getUint32(24, true) !== TAXA || v.getUint16(34, true) !== 16) throw new Error('WAV: use 48 kHz, mono, 16 bits');
+  const formato = [v.getUint16(22, true), v.getUint32(24, true), v.getUint16(34, true)].join();
+  if (formato !== `1,${TAXA},16`) throw new Error('WAV: use 48 kHz, mono, 16 bits');
   return Float64Array.from({ length: Math.floor((buf.byteLength - 44) / 2) }, (_, i) => v.getInt16(44 + i * 2, true) / 32768);
 }
 

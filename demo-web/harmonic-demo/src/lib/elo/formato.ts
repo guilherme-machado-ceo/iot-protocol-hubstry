@@ -97,13 +97,13 @@ export function crc16(bits: number[]): number {
   return crc;
 }
 
-export function codificar(razao: Fracao, minutoUnix: number, valor: number): number[] {
+export type Dados = { razao: Fracao; minutoUnix: number; valor: number };
+
+export function codificar({ razao, minutoUnix, valor }: Dados): number[] {
   const corpo = [...bitsDe(VERSAO, 4), ...bitsDe(razao.a - 1, 4), ...bitsDe(razao.b - 1, 4), ...bitsDe(minutoUnix, 28), ...bitsDe(valor + 2048, 12)];
   const todos = [...corpo, ...bitsDe(crc16(corpo), 16)];
   return Array.from({ length: N_SIMBOLOS }, (_, i) => inteiroDe(todos.slice(i * 4, i * 4 + 4)));
 }
-
-export type Dados = { razao: Fracao; minutoUnix: number; valor: number };
 
 // null quando a verificação de erro não confere.
 export function decodificar(simbolos: number[]): Dados | null {

@@ -1,9 +1,8 @@
 import type { Quadro } from '@/lib/elo/receptor';
 import type { NomeGrandeza, Sensor } from '@/lib/elo/formato';
+import type { Mensagem } from '@/lib/elo/transmissor';
 import css from './latam.module.css';
 import { LOCALE, nomePais, nomePorto, TEXTOS, type Idioma } from './textos';
-
-export type Mensagem = { sensor: Sensor; valor: number; minutoUnix: number };
 
 export function formatos(idioma: Idioma) {
   const t = TEXTOS[idioma];

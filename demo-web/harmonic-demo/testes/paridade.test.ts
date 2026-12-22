@@ -19,7 +19,7 @@ const pasta = mkdtempSync(join(tmpdir(), 'elo-'));
 const python = (...args: string[]) => execFileSync(process.env.PYTHON ?? 'python3', args, { cwd: RAIZ, encoding: 'utf8' });
 const portoDe = (e: string) => SENSORES.find((s) => s.estacao === e) as Sensor;
 const semente = (n: number) => () => { n = (n * 1664525 + 1013904223) % 2 ** 32; return n / 2 ** 32; };
-const wavDe = (s: Sensor, v: number, snr: number | null = null, n = 1) => gravarWav(comRuido(modular(s, 29965560, v), snr, semente(n)));
+const wavDe = (s: Sensor, v: number, snr: number | null = null, n = 1) => gravarWav(comRuido(modular({ sensor: s, minutoUnix: 29965560, valor: v }), snr, semente(n)));
 
 test('plano de endereços idêntico ao do Python e 159 razões', () => {
   assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, '../src/lib/elo/portos.json'), 'utf8')),
@@ -30,7 +30,7 @@ from nautam_elo import formato as f
 print(json.dumps([[s.estacao, s.grandeza.nome, str(s.razao), *s.faixa, f.valor_para_razao(s, 7), f.codificar(s.razao, 29965560, 7)] for s in f.carregar_plano()]))`));
   py.forEach(([est, g, razao, lo, hi, r, simbolos]: [string, string, string, number, number, number, number[]], i: number) => {
     const s = SENSORES[i];
-    assert.deepEqual([s.estacao, s.grandeza, escrever(s.razao), codificar(s.razao, 29965560, 7)], [est, g, razao, simbolos]);
+    assert.deepEqual([s.estacao, s.grandeza, escrever(s.razao), codificar({ razao: s.razao, minutoUnix: 29965560, valor: 7 })], [est, g, razao, simbolos]);
     for (const [a, b] of [[valorDe(s.de), lo], [valorDe(s.ate), hi], [valorParaRazao(s, 7), r]]) assert.ok(Math.abs(a - b) < 1e-12);
   });
 });

@@ -8,11 +8,13 @@ function tom(freq: number, dur: number): Float64Array {
   return suavizar(Float64Array.from({ length: Math.round(dur * TAXA) }, (_, i) => Math.sin((2 * Math.PI * freq * i) / TAXA)));
 }
 
-export function modular(sensor: Sensor, minutoUnix: number, valor: number): Float64Array {
+export type Mensagem = { sensor: Sensor; minutoUnix: number; valor: number };
+
+export function modular({ sensor, minutoUnix, valor }: Mensagem): Float64Array {
   const partes = [
     new Float64Array(MARGEM_S * TAXA), varredura(), new Float64Array(DUR.pausa * TAXA), tom(F0, DUR.piloto),
     tom(F0 * valorParaRazao(sensor, valor), DUR.valor),
-    ...codificar(sensor.razao, minutoUnix, valor).map((s) => tom(F0 * ALFABETO[s], DUR.simbolo)),
+    ...codificar({ razao: sensor.razao, minutoUnix, valor }).map((s) => tom(F0 * ALFABETO[s], DUR.simbolo)),
     new Float64Array(MARGEM_S * TAXA),
   ];
   const onda = new Float64Array(partes.reduce((n, p) => n + p.length, 0));
