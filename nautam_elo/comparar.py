@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List
@@ -26,6 +26,13 @@ AMOSTRA = Path(__file__).parent / "amostras" / "metar-2026-12-22.json"
 SNRS_DB = [-6, -10, -14, -16, -18, -20, -22, -24]
 RELOGIOS = [0.997, 1.003, 0.99, 1.01]
 REPETICOES = 50
+
+
+@dataclass(frozen=True)
+class Canal:
+    """Canal emulado: ruído branco (se houver) e relógio do receptor."""
+    snr_db: float | None = None
+    relogio: float = 1.0
 
 
 def grade_uniforme(sensores: List[fm.Sensor]) -> List[fm.Sensor]:
@@ -97,13 +104,13 @@ def _avaliar(sinal: np.ndarray, s: fm.Sensor, valor: int, grade: tuple) -> dict:
 
 
 def ensaio(grade: tuple, boas: Dict[str, dict], repeticoes: int,
-           snr_db: float | None = None, relogio: float = 1.0) -> Dict[str, float]:
+           canal: Canal) -> Dict[str, float]:
     notas: List[dict] = []
     ativos = [(i, s) for i, s in enumerate(grade[0]) if s.estacao in boas]
     for i, s in ativos:
-        onda = _onda(s, boas[s.estacao], grade[1], relogio)
+        onda = _onda(s, boas[s.estacao], grade[1], canal.relogio)
         valor = boas[s.estacao][s.grandeza.nome]
-        notas += [_avaliar(_com_ruido(onda, snr_db, [i, rep]), s, valor, grade)
+        notas += [_avaliar(_com_ruido(onda, canal.snr_db, [i, rep]), s, valor, grade)
                   for rep in range(repeticoes)]
     erros = [n["erro"] for n in notas if n["erro"] is not None]
     pct = {c: round(100 * sum(n[c] for n in notas) / len(notas), 1)
@@ -119,9 +126,9 @@ def comparar(repeticoes: int = REPETICOES) -> dict:
     saida: dict = {"canal": "emulado em software", "leituras": "reais (NOAA, METAR)",
                    "ruido": {}, "relogio": {}}
     for nome, grade in grades().items():
-        saida["ruido"][nome] = {f"{db} dB": ensaio(grade, boas, repeticoes, snr_db=db)
+        saida["ruido"][nome] = {f"{db} dB": ensaio(grade, boas, repeticoes, Canal(snr_db=db))
                                 for db in SNRS_DB}
-        saida["relogio"][nome] = {f"{(r - 1) * 100:+.1f}%": ensaio(grade, boas, 1, relogio=r)
+        saida["relogio"][nome] = {f"{(r - 1) * 100:+.1f}%": ensaio(grade, boas, 1, Canal(relogio=r))
                                   for r in RELOGIOS}
     return saida
 

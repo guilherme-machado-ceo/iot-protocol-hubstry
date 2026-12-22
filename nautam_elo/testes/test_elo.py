@@ -155,7 +155,8 @@ class Defeitos(unittest.TestCase):
             self.assertEqual(essenciais(saida), esperado(self.boas), fator)
 
     def test_ruido_moderado(self):
-        r = comparar.ensaio(comparar.grades()["harmonica"], self.boas, 5, snr_db=-6)
+        r = comparar.ensaio(comparar.grades()["harmonica"], self.boas, 5,
+                            comparar.Canal(snr_db=-6))
         self.assertEqual((r["completos_pct"], r["aceitos_errados"]), (100.0, 0))
 
 
