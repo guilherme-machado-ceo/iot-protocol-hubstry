@@ -190,6 +190,8 @@ class Fonte(unittest.TestCase):
             "estação SPJC": lambda r: r[0].update(rawOb=r[0]["rawOb"].replace("SBRJ", "SPJC")),
             "horário do boletim": lambda r: r[0].update(
                 rawOb=r[0]["rawOb"].replace("221000Z", "211000Z")),
+            "fora da faixa": lambda r: r[0].update(
+                wspd=95, rawOb=r[0]["rawOb"].replace("VRB02KT", "09095G120KT")),
             "sem estação": lambda r: r[0].update(rawOb="28/26 VRB02KT "),
             "boletim ausente": lambda r: r[0].update(rawOb=None),
             "não batem": lambda r: r[0].update(temp=12),

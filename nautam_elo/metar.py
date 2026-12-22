@@ -12,6 +12,8 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Dict, List, Sequence, Tuple
 
+from nautam_elo.formato import TEMPERATURA, VENTO
+
 URL = "https://aviationweather.gov/api/data/metar"
 AGENTE = "nautam-elo/1 (+https://hubstry.dev)"
 IDADE_MAXIMA = 2 * 3600
@@ -81,6 +83,9 @@ def _ler(reg: dict, agora: float) -> dict:
     temp, vento = _do_boletim(boletim)
     if abs(temp_campo - temp) > 0.51 or vento_campo != vento:
         raise ValueError("campos não batem com o boletim original")
+    for grandeza, valor in ((TEMPERATURA, temp), (VENTO, vento)):
+        if not grandeza.minimo <= valor <= grandeza.maximo:
+            raise ValueError(f"{grandeza.nome} {valor} fora da faixa do plano")
     return {"minuto_unix": int(observado) // 60, "temperatura": temp, "vento": vento}
 
 
