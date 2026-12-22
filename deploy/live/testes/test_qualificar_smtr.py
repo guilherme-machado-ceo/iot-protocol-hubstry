@@ -106,8 +106,11 @@ class Decisao(unittest.TestCase):
         self.assertEqual(self.d('schedule', '2026-12-14T00:09:00Z')['janela'], 'selecao')
         self.assertEqual(self.d('schedule', '2026-12-16T23:53:00Z')['janela'], 'selecao')
         self.assertEqual(self.d('schedule', '2026-12-17T00:08:00Z')['janela'], 'validacao')
-        ultimo = self.d('schedule', '2026-12-21T00:01:00Z')  # slot 23:52 do dia 20, atrasado
-        self.assertEqual((ultimo['coletar'], ultimo['janela']), ('true', 'validacao'))
+
+    def test_quatro_minutos_apos_cada_encerramento_nao_coleta(self):
+        for inicio in ('2026-12-17T00:04:00Z', '2026-12-21T00:04:00Z'):
+            d = self.d('schedule', inicio)
+            self.assertEqual((d['coletar'], d['motivo']), ('false', 'fora_da_janela_do_slot'))
 
     def test_encerra_sem_coletar_apos_168h(self):
         d = self.d('schedule', '2026-12-21T00:08:00Z')
@@ -155,7 +158,7 @@ class Protocolo(unittest.TestCase):
 
     def selecionar(self, raiz=None):
         r = self.rodar('selecionar', '--entrada', raiz or self.raiz, '--t0', T0, '--saida', self.selecao,
-                       '--agora', '2026-12-17T01:00:00Z')
+                       '--agora', '2026-12-17T07:00:00Z')
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
@@ -171,12 +174,12 @@ class Protocolo(unittest.TestCase):
         return raiz
 
     def test_selecao_recusa_janela_incompleta(self):
-        r = self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-16T23:59:00Z')
+        r = self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T05:59:00Z')
         self.assertNotEqual(r.returncode, 0)
         self.assertFalse(os.path.exists(self.selecao))
 
     def test_selecao_congelada_e_validacao(self):
-        r = self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T01:00:00Z')
+        r = self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T07:00:00Z')
         self.assertEqual(r.returncode, 0, r.stderr)
         sel = json.loads(r.stdout)
         self.assertEqual(sel['mapa'], [f'A{i:02d}' for i in range(12)])
@@ -230,8 +233,25 @@ class Protocolo(unittest.TestCase):
         self.assertFalse(crit['idadeP95S']['ok'])
         self.assertTrue(crit['canaisEmOperacao']['ok'])
 
+    def test_congelamento_tem_prazo(self):
+        pode = lambda t0_txt, agora: self.rodar('pode-congelar', '--t0', t0_txt, '--agora', agora).stdout.strip()
+        self.assertEqual([pode(T0, x) for x in ('2026-12-17T05:59:59Z', '2026-12-17T06:00:00Z', '2026-12-20T23:59:59Z', '2026-12-21T00:00:00Z')],
+                         ['nao', 'sim', 'sim', 'nao'])
+        self.assertEqual(pode('', '2026-12-18T00:00:00Z'), 'nao')
+
+    def test_validacao_exige_frota_congelada_no_prazo_e_do_mesmo_t0(self):
+        self.selecionar()
+        r = self.rodar('validar', '--entrada', self.raiz, '--selecao', self.selecao, '--t0', '2026-12-15T00:00:00Z')
+        self.assertIn('outro T0', r.stderr)
+        with open(self.selecao) as f:
+            sel = json.load(f)
+        sel['congeladaEm'] = '2026-12-21T00:04:00Z'
+        with open(self.selecao, 'w') as f:
+            json.dump(sel, f)
+        self.assertIn('fora do prazo', self.rodar('validar', '--entrada', self.raiz, '--selecao', self.selecao).stderr)
+
     def test_selecao_adulterada_e_recusada(self):
-        self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T01:00:00Z')
+        self.rodar('selecionar', '--entrada', self.raiz, '--t0', T0, '--saida', self.selecao, '--agora', '2026-12-17T07:00:00Z')
         with open(self.selecao) as f:
             sel = json.load(f)
         sel['mapa'][0] = 'B00'
@@ -288,6 +308,35 @@ class Ciclo(unittest.TestCase):
         self.assertEqual([x['execucao']['slotNominal'][11:16] for x in ex], ['23:07', '23:22', '23:37', '23:52'])
         self.assertEqual(self.rodar('2026-12-21T00:08:00Z'), ([], []))
 
+    def test_atraso_apos_encerramento_nao_le_a_fonte(self):
+        for inicio in ('2026-12-17T00:04:00Z', '2026-12-21T00:04:00Z', '2026-12-21T00:00:00Z'):
+            ex, chamadas = self.rodar(inicio, n=1)
+            self.assertEqual((ex, chamadas), ([], []), inicio)
+
+    def test_ciclo_que_cruza_t0_mais_72h_nao_mistura_janelas(self):
+        ex, chamadas = self.rodar('2026-12-16T23:10:00Z')
+        corte = t0 + q.SELECAO
+        for x in ex:
+            sel = x['execucao']['janela'] == 'selecao'
+            for c in x['coletas']:
+                self.assertEqual(q.ler(c['minutoConsultado']) < corte, sel)
+                self.assertEqual(q.ler(c['coletadoEm']) < corte, sel)
+        self.assertEqual(len(chamadas), 8)
+
+    def test_retentativa_nao_ultrapassa_o_encerramento(self):
+        for inicio in ('2026-12-16T23:59:30Z', '2026-12-20T23:59:30Z'):
+            ex, chamadas = self.rodar(inicio, n=1, falhas=(0,))
+            self.assertEqual(len(chamadas), 1, inicio)  # a repetição cairia 30 s depois do fim
+            self.assertEqual(q.qualidade_do_slot(ex[0]), 'indisponivel')
+
+    def test_analise_descarta_leitura_fora_da_janela_mesmo_se_gravada(self):
+        for slot, ini in ((t0 + q.SELECAO, t0), (t0 + q.TOTAL, t0 + q.SELECAO)):
+            raiz = tempfile.mkdtemp()
+            self.addCleanup(__import__('shutil').rmtree, raiz)
+            artefato(raiz, 'r', slot=slot - timedelta(minutes=8), atraso_s=720, veiculos=FROTA_SEL)
+            cob, cols = q.cobertura(q.carregar_execucoes(raiz), t0, ini, slot)
+            self.assertEqual((cols, cob['slotsCobertos'], cob['leiturasForaDaJanela']), ([], 0, 1))
+
     def test_iniciado_pouco_antes_de_t0_espera_o_primeiro_slot(self):
         ex, _ = self.rodar('2026-12-13T23:30:00Z')
         self.assertEqual(ex[0]['execucao']['slotNominal'], '2026-12-14T00:07:00Z')
@@ -312,6 +361,16 @@ class Ciclo(unittest.TestCase):
         ex, _ = self.rodar('2026-12-14T00:08:00Z')
         cob, _ = q.cobertura(ex + ex[:1], t0, t0, t0 + q.SELECAO)
         self.assertEqual((cob['slotsComDado'], cob['naoContam']['duplicadas']), (8, 1))
+
+
+class Projecao(unittest.TestCase):
+    def test_primeira_rodada_e_reproduzida(self):
+        s = importlib.util.spec_from_file_location('p', os.path.join(AQUI, '..', 'projetar_cobertura.py'))
+        p = importlib.util.module_from_spec(s)
+        s.loader.exec_module(p)
+        c = list(p.cenarios().values())
+        self.assertEqual(sum(c[0].values()), 29)  # igual ao observado
+        print('\nPROJECAO', p.cenarios())
 
 
 if __name__ == '__main__':

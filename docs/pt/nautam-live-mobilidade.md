@@ -332,15 +332,19 @@ coletas nominais. O método passou a ser este:
   tentativas ficam gravadas; nada é preenchido.
 - Cada coleta grava URL, ficha, licença, atribuição e o SHA-256 da resposta.
 - Sem T0, ou fora de [T0, T0+168h), a execução não lê a fonte.
+- Slot, horário real e minuto consultado precisam cair na mesma janela, inclusive
+  na repetição. A análise descarta leituras fora dela (`leiturasForaDaJanela`).
 
 **Operação, em Actions → "Qualificação SMTR (só leitura)" → Run workflow:**
 
 1. Definir a variável `QUALIFICACAO_SMTR_T0` com uma hora cheia UTC futura.
-2. Logo antes de T0, rodar com `acao=coletar`. Nos três primeiros dias, repetir
-   cerca de três vezes por dia. Com os horários reais da primeira rodada, a
-   cobertura estimada da seleção é de 67% só com o agendador e de 97% com essas
-   partidas manuais; o mínimo é acima de 90%.
-3. Depois de T0+168h, rodar com `acao=avaliar`. O resultado aparece no resumo.
+2. Rodar com `acao=coletar` logo antes de T0. A projeção reproduzível
+   (`python3 -I deploy/live/projetar_cobertura.py`), com as partidas reais da
+   primeira rodada, dá 67,0% na seleção só com o agendador e 96,9% com nove
+   partidas manuais. O mínimo é acima de 90%.
+3. A frota é congelada sozinha na primeira partida agendada depois de T0+78h (72 h
+   mais 6 h para os últimos artefatos). Depois de T0+168h, `acao=avaliar` usa só
+   esse mapa, com SHA-256 conferido.
 4. Para parar antes, apagar a variável e cancelar a execução em andamento.
 
 Os critérios de aceite da seção 8.4 não mudaram. As regras de cron das seções 8.1,

@@ -331,7 +331,9 @@ unusable reading once, and records source URL, license, attribution, and the
 SHA-256 of the response. Nothing is filled in. Without T0, or outside
 [T0, T0+168h), a run does not read the source. Manual runs with `acao=coletar`
 count toward the sample; `acao=amostra` does not. The acceptance criteria are
-unchanged, and the cron rules below describe the first round.
+unchanged, and the cron rules below describe the first round. The slot, the actual
+time, and the queried minute must fall in the same window. The fleet is frozen after
+T0+78h, and validation only uses that frozen map.
 
 **Priority option:** the `.github/workflows/qualificacao-smtr.yml` workflow.
 

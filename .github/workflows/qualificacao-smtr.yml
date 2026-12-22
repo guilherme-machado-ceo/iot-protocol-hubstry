@@ -17,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       acao:
-        description: 'amostra = um minuto, fora da análise; coletar = 5h30 dentro da janela de T0; avaliar = resultado'
+        description: 'amostra = um minuto, fora da análise; coletar = 5h30 dentro da janela de T0; congelar = fixa a frota após T0+78h; avaliar = resultado'
         type: choice
-        options: [amostra, coletar, avaliar]
+        options: [amostra, coletar, congelar, avaliar]
         default: amostra
   schedule:
     - cron: '7,22,37,52 * * * *'
@@ -28,8 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Uma coleta por vez. Amostra e avaliação usam fila própria e não a interrompem.
-  group: qualificacao-smtr-${{ (inputs.acao == 'amostra' || inputs.acao == 'avaliar') && inputs.acao || 'ciclo' }}
+  # Uma coleta por vez. As outras ações usam fila própria e não a interrompem.
+  group: qualificacao-smtr-${{ (inputs.acao == 'amostra' || inputs.acao == 'congelar' || inputs.acao == 'avaliar') && inputs.acao || 'ciclo' }}
   cancel-in-progress: false
 
 jobs:
@@ -87,6 +87,66 @@ jobs:
           path: evidencias/
           retention-days: 30
 
+  # Congela os 12 ônibus com as primeiras 72 h, antes de existir resultado da validação.
+  # Roda sozinho a cada partida agendada a partir de T0+78h (72 h + 6 h para os últimos
+  # artefatos) e não faz nada se já houver mapa congelado para o T0 vigente.
+  congelar:
+    if: github.event_name == 'schedule' || inputs.acao == 'congelar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy/live
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verificar se é hora de congelar
+        id: hora
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
+        run: |
+          python3 -I deploy/live/qualificar_smtr.py pode-congelar --t0 "$T0" | tee estado.txt
+          nome="selecao-smtr-$(echo "$T0" | tr -d ':')"
+          echo "nome=$nome" >> "$GITHUB_OUTPUT"
+          existentes=$(gh api "repos/$REPO/actions/artifacts?name=$nome" --jq .total_count)
+          if grep -qx 'sim' estado.txt && [ "$existentes" = 0 ]; then echo "congelar=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Baixar as coletas dos últimos 30 dias
+        if: steps.hora.outputs.congelar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p artefatos
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false and (.name | startswith("qualificacao-smtr-"))) | "\(.id) \(.name)"' > lista.txt
+          while read -r id nome; do
+            gh api "repos/$REPO/actions/artifacts/$id/zip" > a.zip
+            mkdir -p "artefatos/$nome"
+            unzip -qo a.zip -d "artefatos/$nome"
+          done < lista.txt
+          echo "Artefatos lidos: $(wc -l < lista.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Selecionar e congelar a frota
+        if: steps.hora.outputs.congelar == 'true'
+        env:
+          T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
+        run: |
+          python3 -I deploy/live/qualificar_smtr.py selecionar --entrada artefatos --t0 "$T0" --saida selecao.json
+          { echo '### Frota congelada'; echo '```json'; cat selecao.json; echo '```'; sha256sum selecao.json; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: steps.hora.outputs.congelar == 'true'
+        with:
+          name: ${{ steps.hora.outputs.nome }}
+          path: selecao.json
+          retention-days: 90
+          overwrite: false
+
   avaliar:
     if: inputs.acao == 'avaliar'
     runs-on: ubuntu-latest
@@ -116,16 +176,24 @@ jobs:
             unzip -qo a.zip -d "artefatos/$nome"
           done < lista.txt
           echo "Artefatos lidos: $(wc -l < lista.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
-      # A frota é escolhida só com as primeiras 72 h; a validação usa só as 96 h seguintes.
-      - name: Selecionar a frota e validar
+      # Usa só o mapa já congelado; nunca seleciona de novo. O script confere o SHA-256 do mapa.
+      - name: Validar com a frota congelada
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
         run: |
           test -n "$T0" || { echo "::error::QUALIFICACAO_SMTR_T0 não definida"; exit 1; }
+          nome="selecao-smtr-$(echo "$T0" | tr -d ':')"
+          # Se houver mais de um, vale o mais antigo.
+          id=$(gh api "repos/$REPO/actions/artifacts?name=$nome&per_page=100" --jq '.artifacts | sort_by(.created_at) | .[0].id // empty')
+          test -n "$id" || { echo "::error::Frota ainda não congelada para este T0"; exit 1; }
           mkdir -p resultado
-          python3 -I deploy/live/qualificar_smtr.py selecionar --entrada artefatos --t0 "$T0" --saida resultado/selecao.json
-          python3 -I deploy/live/qualificar_smtr.py validar --entrada artefatos --selecao resultado/selecao.json | tee resultado/validacao.json
-          { echo '### Resultado'; echo '```json'; cat resultado/validacao.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$REPO/actions/artifacts/$id/zip" > s.zip
+          unzip -qo s.zip -d resultado
+          python3 -I deploy/live/qualificar_smtr.py validar --entrada artefatos --selecao resultado/selecao.json --t0 "$T0" \
+            | tee resultado/validacao.json
+          { echo '### Resultado'; echo '```json'; cat resultado/validacao.json; echo '```'; sha256sum resultado/*.json; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
