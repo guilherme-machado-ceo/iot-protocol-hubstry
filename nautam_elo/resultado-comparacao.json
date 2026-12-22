@@ -1,0 +1,208 @@
+{
+  "canal": "emulado em software",
+  "leituras": "reais (NOAA, METAR)",
+  "ruido": {
+    "harmonica": {
+      "-6 dB": {
+        "quadros": 900,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.04
+      },
+      "-10 dB": {
+        "quadros": 900,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.06
+      },
+      "-14 dB": {
+        "quadros": 900,
+        "completos_pct": 99.9,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.09
+      },
+      "-16 dB": {
+        "quadros": 900,
+        "completos_pct": 98.8,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.12
+      },
+      "-18 dB": {
+        "quadros": 900,
+        "completos_pct": 92.4,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.15
+      },
+      "-20 dB": {
+        "quadros": 900,
+        "completos_pct": 41.2,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 94.9,
+        "so_pelo_tom_pais_pct": 94.9,
+        "erro_mediano_do_tom": 0.19
+      },
+      "-22 dB": {
+        "quadros": 900,
+        "completos_pct": 2.7,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 56.6,
+        "so_pelo_tom_pais_pct": 56.6,
+        "erro_mediano_do_tom": 0.25
+      },
+      "-24 dB": {
+        "quadros": 900,
+        "completos_pct": 0.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 14.2,
+        "so_pelo_tom_pais_pct": 14.4,
+        "erro_mediano_do_tom": 0.39
+      }
+    },
+    "uniforme": {
+      "-6 dB": {
+        "quadros": 900,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.03
+      },
+      "-10 dB": {
+        "quadros": 900,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.04
+      },
+      "-14 dB": {
+        "quadros": 900,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.07
+      },
+      "-16 dB": {
+        "quadros": 900,
+        "completos_pct": 99.9,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.08
+      },
+      "-18 dB": {
+        "quadros": 900,
+        "completos_pct": 92.2,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.11
+      },
+      "-20 dB": {
+        "quadros": 900,
+        "completos_pct": 42.7,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 94.9,
+        "so_pelo_tom_pais_pct": 94.9,
+        "erro_mediano_do_tom": 0.13
+      },
+      "-22 dB": {
+        "quadros": 900,
+        "completos_pct": 2.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 56.9,
+        "so_pelo_tom_pais_pct": 56.9,
+        "erro_mediano_do_tom": 0.17
+      },
+      "-24 dB": {
+        "quadros": 900,
+        "completos_pct": 0.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 14.6,
+        "so_pelo_tom_pais_pct": 14.9,
+        "erro_mediano_do_tom": 0.23
+      }
+    }
+  },
+  "relogio": {
+    "harmonica": {
+      "-0.3%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "+0.3%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "-1.0%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "+1.0%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      }
+    },
+    "uniforme": {
+      "-0.3%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "+0.3%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "-1.0%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      },
+      "+1.0%": {
+        "quadros": 18,
+        "completos_pct": 100.0,
+        "aceitos_errados": 0,
+        "so_pelo_tom_sensor_pct": 100.0,
+        "so_pelo_tom_pais_pct": 100.0,
+        "erro_mediano_do_tom": 0.0
+      }
+    }
+  }
+}

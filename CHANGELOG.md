@@ -22,6 +22,15 @@ itself prove that a corresponding interface was deployed.
   rotation, which ran on invented inputs. The experimental modules remain.
 - Fictional device records and random sensor readings (`server/prisma/seed.ts`).
 
+### Added
+
+- `nautam_elo/`: audio link with separate transmitter and receiver programs.
+  The receiver gets only a WAV file and recovers address, value, time, and
+  CRC check on the H16 harmonic grid, using real weather readings near Latin
+  American ports. The channel is emulated in software. In the published
+  comparison the harmonic grid ties with a uniform grid on frame recovery and
+  is less precise on the value tone.
+
 ### Documentation
 
 - Consolidated the public capability surface in English and Portuguese.

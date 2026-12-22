@@ -1,0 +1,91 @@
+"""Leitor do METAR (boletim meteorológico de aeroporto) publicado pela NOAA,
+a agência de oceanos e atmosfera dos Estados Unidos. Sem chave e sem custo.
+
+Só devolve observação real e recente. Falta de dado nunca vira valor.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.request
+from typing import Dict, List, Sequence, Tuple
+
+URL = "https://aviationweather.gov/api/data/metar"
+AGENTE = "nautam-elo/1 (+https://hubstry.dev)"
+IDADE_MAXIMA = 2 * 3600
+FUTURO_MAXIMO = 10 * 60
+
+
+class FonteIndisponivel(RuntimeError):
+    pass
+
+
+def baixar(estacoes: Sequence[str], espera: float = 20) -> List[dict]:
+    pedido = urllib.request.Request(f"{URL}?ids={','.join(estacoes)}&format=json",
+                                    headers={"User-Agent": AGENTE})
+    try:
+        with urllib.request.urlopen(pedido, timeout=espera) as resp:
+            registros = json.load(resp)
+    except (OSError, ValueError) as erro:
+        raise FonteIndisponivel(f"METAR indisponível: {erro}") from erro
+    if not isinstance(registros, list):
+        raise FonteIndisponivel("METAR em formato inesperado")
+    return registros
+
+
+def _do_boletim(texto: str) -> Tuple[int, int]:
+    """Temperatura e vento extraídos do boletim original, para conferência."""
+    corpo = texto.split(" RMK")[0]
+    vento = re.search(r"\s(?:\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b", corpo)
+    temp = re.search(r"\s(M?)(\d{2})/(?:M?\d{2})?(?=\s|$|=)", corpo)
+    if not vento or not temp:
+        raise ValueError("boletim sem vento em nós ou sem temperatura")
+    return int(temp[2]) * (-1 if temp[1] else 1), int(vento[1])
+
+
+def _conferir_idade(idade: float) -> None:
+    if idade < -FUTURO_MAXIMO:
+        raise ValueError("data no futuro")
+    if idade > IDADE_MAXIMA:
+        raise ValueError(f"observação de {idade / 3600:.1f} h atrás")
+
+
+def _ler(reg: dict, agora: float) -> dict:
+    """Uma leitura válida, ou ValueError com o motivo da recusa."""
+    try:
+        observado, temp_campo = float(reg["obsTime"]), float(reg["temp"])
+        vento_campo, boletim = int(reg["wspd"]), reg["rawOb"]
+    except (KeyError, TypeError) as erro:
+        raise ValueError(f"registro incompleto: {erro}") from erro
+    _conferir_idade(agora - observado)
+    temp, vento = _do_boletim(boletim)
+    if abs(temp_campo - temp) > 0.51 or vento_campo != vento:
+        raise ValueError("campos não batem com o boletim original")
+    return {"minuto_unix": int(observado) // 60, "temperatura": temp, "vento": vento}
+
+
+def _mais_recentes(registros: Sequence[dict]) -> Dict[str, dict]:
+    validos = [r for r in registros if isinstance(r, dict)]
+    return {r.get("icaoId"): r for r in sorted(validos, key=lambda r: r.get("obsTime") or 0)}
+
+
+def validar(registros: Sequence[dict], estacoes: Sequence[str],
+            agora: float) -> Tuple[Dict[str, dict], Dict[str, str]]:
+    """Separa o que serve do que não serve, com o motivo de cada recusa.
+
+    Só o registro mais recente de cada estação conta: se ele for ruim, a
+    leitura anterior não é usada no lugar.
+    """
+    boas: Dict[str, dict] = {}
+    recusas: Dict[str, str] = {}
+    por_estacao = _mais_recentes(registros)
+    for est in estacoes:
+        if est not in por_estacao:
+            recusas[est] = "sem observação na fonte"
+            continue
+        try:
+            boas[est] = _ler(por_estacao[est], agora)
+        except ValueError as erro:
+            recusas[est] = str(erro)
+    return boas, recusas

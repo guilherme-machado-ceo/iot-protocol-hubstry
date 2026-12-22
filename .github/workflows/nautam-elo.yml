@@ -1,0 +1,88 @@
+name: Nautam Elo
+
+# Prova do enlace em máquinas separadas. Só leitura, sem agenda, sem segredo e
+# sem gravar nada fora desta execução.
+on:
+  pull_request:
+    branches: [ main ]
+    paths: [ 'nautam_elo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+  push:
+    branches: [ main ]
+    paths: [ 'nautam_elo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: pip install -q numpy -c constraints-dashboard.txt
+      - name: Testes (leituras reais gravadas, canal emulado, sem rede)
+        run: python3 -m unittest discover -s nautam_elo/testes -t . -v
+
+  transmissor:
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ao_vivo: ${{ steps.tx.outputs.ao_vivo }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: pip install -q numpy -c constraints-dashboard.txt
+      - name: Uma leitura ao vivo do METAR vira áudio
+        id: tx
+        run: |
+          codigo=0
+          python3 -m nautam_elo.transmitir sinal.wav > enviado.json || codigo=$?
+          if [ "$codigo" = 3 ]; then
+            echo "::warning::Fonte indisponível: nada foi transmitido e nada foi inventado."
+            echo "ao_vivo=nao" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          [ "$codigo" = 0 ] || exit "$codigo"
+          echo "ao_vivo=sim" >> "$GITHUB_OUTPUT"
+          cat enviado.json; sha256sum sinal.wav
+      - uses: actions/upload-artifact@v7
+        if: steps.tx.outputs.ao_vivo == 'sim'
+        with: { name: sinal, path: sinal.wav, retention-days: 7, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        if: steps.tx.outputs.ao_vivo == 'sim'
+        with: { name: enviado, path: enviado.json, retention-days: 7, if-no-files-found: error }
+
+  receptor:
+    needs: transmissor
+    if: needs.transmissor.outputs.ao_vivo == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: pip install -q numpy -c constraints-dashboard.txt
+      - uses: actions/download-artifact@v8
+        with: { name: sinal }
+      - name: Outra máquina recebe só o áudio
+        run: |
+          sha256sum sinal.wav
+          python3 -m nautam_elo.receber sinal.wav | tee recebido.json
+      - uses: actions/upload-artifact@v7
+        with: { name: recebido, path: recebido.json, retention-days: 7, if-no-files-found: error }
+
+  conferencia:
+    needs: receptor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: enviado }
+      - uses: actions/download-artifact@v8
+        with: { name: recebido }
+      - name: O que chegou é exatamente o que saiu
+        run: python3 -m nautam_elo.conferir enviado.json recebido.json
