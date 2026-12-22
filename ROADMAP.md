@@ -41,8 +41,8 @@ a physical transmission path.
 
 - Nautam Live processes eligible public observations through the digital signal
   path and an emulated channel.
-- The [interactive web simulator](https://hubstry-harmonic-protocol.vercel.app/)
-  remains a separate demonstration artifact.
+- The [web demo](https://hubstry-harmonic-protocol.vercel.app/) reads real public
+  data from ONS and SMTR.
 
 ## Application status
 

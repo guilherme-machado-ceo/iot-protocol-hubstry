@@ -9,8 +9,6 @@
     "apikey": "node dist/cli/apikey.js",
     "migrate": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
-    "seed": "tsx prisma/seed.ts",
-    "seed:performance": "tsx prisma/seed.ts --performance",
     "generate": "prisma generate",
     "studio": "prisma studio",
     "test": "vitest run",

@@ -1,195 +1,100 @@
-'use client';
+import { energia, onibus, SMTR_LINHA, type Fonte } from '@/lib/fontes';
+import { transmitir, type Canal } from '@/lib/quadro';
 
-import { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
-import { motion } from 'framer-motion';
-import { Play, Pause, Wifi, Radio, Bluetooth, Shield, Zap } from 'lucide-react';
+export const dynamic = 'force-dynamic';
 
-// Dynamic imports to prevent hydration issues
-const HarmonicVisualizer = dynamic(() => import('@/components/HarmonicVisualizer'), { ssr: false });
-const DeviceSimulator = dynamic(() => import('@/components/DeviceSimulator'), { ssr: false });
-const ProtocolMetrics = dynamic(() => import('@/components/ProtocolMetrics'), { ssr: false });
+const REPOSITORIO = 'https://github.com/guilherme-machado-ceo/iot-protocol-hubstry';
+const numero = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const erro = (v: number) => (v > 0 && v < 0.001 ? '< 0,001' : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
+const horario = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
 
-export default function Home() {
-  const [isSimulating, setIsSimulating] = useState(false);
-  const [activeChannels, setActiveChannels] = useState<number[]>([]);
-  const [mounted, setMounted] = useState(false);
+function LinhaCanal({ c }: { c: Canal }) {
+  return (
+    <li>
+      <div className="flex justify-between gap-3 text-sm">
+        <span className="text-white">{c.nome}</span>
+        <span className="text-white font-mono whitespace-nowrap">{numero(c.valor)} {c.unidade}</span>
+      </div>
+      <div className="h-2 mt-1 rounded bg-white/10" aria-hidden="true">
+        <div className="h-2 rounded bg-purple-400" style={{ width: `${c.amplitude * 100}%` }} />
+      </div>
+      <p className="text-purple-300 text-xs mt-1">
+        Recuperado: {numero(c.recuperado)} {c.unidade} · erro absoluto: {erro(c.erro)} {c.unidade}
+      </p>
+      <p className="text-purple-300 text-xs">
+        Canal {c.canal} ({c.razao}, {numero(c.frequenciaHz)} Hz) · {horario(c.observadoEm)}
+      </p>
+      {c.saturada && (
+        <p className="text-amber-200 text-xs mt-1">
+          Acima da faixa de transmissão (máximo {numero(c.maximo)} {c.unidade}). O excesso não foi transmitido.
+        </p>
+      )}
+    </li>
+  );
+}
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+function Painel({ titulo, descricao, fonte, atribuicao, link }: { titulo: string; descricao: string; fonte: Fonte; atribuicao: string; link: string }) {
+  const quadro = fonte.ok ? transmitir(fonte.leituras) : null;
+  const pico = quadro ? Math.max(...quadro.sinal.map(Math.abs), 1e-9) : 1;
+  return (
+    <section className="bg-black/30 rounded-xl border border-purple-500/20 p-5 md:p-6">
+      <h2 className="text-xl font-bold text-white">{titulo}</h2>
+      <p className="text-purple-200 text-sm mt-1 mb-5">{descricao}</p>
+      {quadro ? (
+        <>
+          <ul className="space-y-3">
+            {quadro.canais.map((c) => <LinhaCanal key={c.nome} c={c} />)}
+          </ul>
+          <h3 className="text-white text-sm font-medium mt-6 mb-2">Sinal digital de 10 ms gerado com essas leituras</h3>
+          <svg viewBox="0 0 480 100" preserveAspectRatio="none" className="w-full h-24 rounded bg-black/50" role="img" aria-label="Forma de onda do sinal digital">
+            <polyline fill="none" stroke="#c084fc" strokeWidth="1" vectorEffect="non-scaling-stroke"
+              points={quadro.sinal.map((v, i) => `${i},${(50 - (v / pico) * 46).toFixed(2)}`).join(' ')} />
+          </svg>
+        </>
+      ) : (
+        <p className="text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 text-sm">
+          {!fonte.ok && fonte.erro} Nenhum valor substituto é exibido.
+        </p>
+      )}
+      <p className="text-purple-300 text-xs mt-4">Fonte: <a className="underline" href={link}>{atribuicao}</a>, CC BY 4.0.</p>
+    </section>
+  );
+}
 
-  useEffect(() => {
-    if (isSimulating) {
-      const interval = setInterval(() => {
-        // Simulate random device activity
-        const channels = [2, 3, 4, 5, 7, 8];
-        const randomChannels = channels.filter(() => Math.random() > 0.7);
-        setActiveChannels(randomChannels);
-      }, 2000);
-
-      return () => clearInterval(interval);
-    }
-  }, [isSimulating]);
-
+export default async function Home() {
+  const [ons, smtr] = await Promise.all([energia(), onibus()]);
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {/* Header */}
-      <header className="border-b border-purple-500/20 bg-black/20 backdrop-blur-sm">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex items-center space-x-3"
-            >
-              <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-                <Zap className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-white">Harmonic IoT Protocol</h1>
-                <p className="text-purple-300 text-sm">Hubstry Deep Tech</p>
-              </div>
-            </motion.div>
-            
-            <motion.div 
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex items-center space-x-4"
-            >
-              <div className="text-right">
-                <p className="text-white font-semibold">f₀ = 1000 Hz</p>
-                <p className="text-purple-300 text-sm">Fundamental Frequency</p>
-              </div>
-              <button
-                onClick={() => setIsSimulating(!isSimulating)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-all ${
-                  isSimulating 
-                    ? 'bg-red-500 hover:bg-red-600 text-white' 
-                    : 'bg-green-500 hover:bg-green-600 text-white'
-                }`}
-              >
-                {isSimulating ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                <span>{isSimulating ? 'Stop' : 'Start'} Simulation</span>
-              </button>
-            </motion.div>
-          </div>
+      <header className="border-b border-purple-500/20 bg-black/20">
+        <div className="container mx-auto px-5 py-5">
+          <h1 className="text-2xl font-bold text-white">Nautam IoT Protocol</h1>
+          <p className="text-purple-300 text-sm">Hubstry Deep Tech</p>
         </div>
       </header>
-
-      {/* Main Content */}
-      <main className="container mx-auto px-6 py-8">
-        {/* Protocol Overview */}
-        <motion.section 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="bg-black/30 backdrop-blur-sm rounded-xl border border-purple-500/20 p-6">
-            <h2 className="text-xl font-bold text-white mb-4">Protocol Overview</h2>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="flex items-center space-x-3 p-4 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                <Wifi className="w-6 h-6 text-blue-400" />
-                <div>
-                  <p className="text-white font-medium">Wi-Fi</p>
-                  <p className="text-blue-300 text-sm">H10-H15</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3 p-4 bg-green-500/10 rounded-lg border border-green-500/20">
-                <Radio className="w-6 h-6 text-green-400" />
-                <div>
-                  <p className="text-white font-medium">LoRa</p>
-                  <p className="text-green-300 text-sm">H2-H6</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3 p-4 bg-purple-500/10 rounded-lg border border-purple-500/20">
-                <Bluetooth className="w-6 h-6 text-purple-400" />
-                <div>
-                  <p className="text-white font-medium">BLE</p>
-                  <p className="text-purple-300 text-sm">H7-H9</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3 p-4 bg-red-500/10 rounded-lg border border-red-500/20">
-                <Shield className="w-6 h-6 text-red-400" />
-                <div>
-                  <p className="text-white font-medium">Security</p>
-                  <p className="text-red-300 text-sm">H16+</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Main Dashboard */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Harmonic Visualizer */}
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            {mounted && (
-              <HarmonicVisualizer 
-                fundamentalFreq={1000}
-                activeChannels={activeChannels}
-                isSimulating={isSimulating}
-              />
-            )}
-          </motion.div>
-
-          {/* Device Simulator */}
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
-          >
-            {mounted && (
-              <DeviceSimulator 
-                fundamentalFreq={1000}
-                onChannelActivity={(channels) => setActiveChannels(channels)}
-                isSimulating={isSimulating}
-              />
-            )}
-          </motion.div>
+      <main className="container mx-auto px-5 py-8">
+        <p className="text-white max-w-3xl mb-8">
+          Leituras públicas reais, organizadas em canais harmônicos. Cada valor vira a intensidade de um tom; os tons são somados
+          em um único sinal digital, e o receptor recupera cada valor. O canal é emulado em software, sem ruído.
+        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <Painel titulo="Energia no Brasil" fonte={ons}
+            descricao="Carga e geração do Sistema Interligado Nacional. O ONS costuma publicar com 1 a 2 dias de defasagem."
+            atribuicao="Operador Nacional do Sistema Elétrico (ONS)" link="https://dados.ons.org.br/" />
+          <Painel titulo={`Ônibus do Rio, linha ${SMTR_LINHA}`} fonte={smtr}
+            descricao="Velocidade informada pelo GPS de até 12 ônibus, no último minuto publicado. A unidade km/h é inferida."
+            atribuicao="Secretaria Municipal de Transportes — SMTR, Prefeitura da Cidade do Rio de Janeiro — PCRJ"
+            link="https://www.data.rio/documents/bc16ed45dda5434999ed3e4e9dbee56f" />
         </div>
-
-        {/* Protocol Metrics */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="mt-8"
-        >
-          {mounted && (
-            <ProtocolMetrics 
-              activeChannels={activeChannels}
-              isSimulating={isSimulating}
-            />
-          )}
-        </motion.div>
+        <p className="text-purple-200 text-sm max-w-3xl mt-8">
+          <strong>Estágio experimental — TRL 3.</strong> Esta demonstração apresenta a codificação e recuperação de dados públicos
+          reais por meio de canais harmônicos emulados em software. A validação física, a avaliação de desempenho e os estudos
+          comparativos com tecnologias existentes integram as próximas etapas de pesquisa e desenvolvimento.
+        </p>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-purple-500/20 bg-black/20 backdrop-blur-sm mt-16">
-        <div className="container mx-auto px-6 py-8">
-          <div className="flex flex-col md:flex-row items-center justify-between">
-            <div className="text-center md:text-left mb-4 md:mb-0">
-              <p className="text-white font-semibold">Harmonic IoT Protocol</p>
-              <p className="text-purple-300">Mathematical Innovation for IoT Communication</p>
-            </div>
-            <div className="flex items-center space-x-6">
-              <a 
-                href="mailto:guilhermemachado.ceo@hubstry.dev"
-                className="text-purple-300 hover:text-white transition-colors"
-              >
-                Contact for Investment
-              </a>
-              <div className="flex items-center space-x-2">
-                <Zap className="w-4 h-4 text-yellow-400" />
-                <span className="text-white text-sm">Powered by Hubstry Deep Tech</span>
-              </div>
-            </div>
-          </div>
+      <footer className="border-t border-purple-500/20 bg-black/20 mt-10">
+        <div className="container mx-auto px-5 py-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-purple-300">
+          <a className="underline" href={REPOSITORIO}>Código e documentação</a>
+          <a className="underline" href="mailto:guilhermemachado.ceo@hubstry.dev">Contato</a>
         </div>
       </footer>
     </div>

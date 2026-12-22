@@ -107,18 +107,18 @@ O README aponta para o site GitHub Pages em repositório externo. Este repositó
 não contém o workflow ou o conteúdo desse site e não comprova seu estado atual de
 publicação.
 
-### Simulador Next.js
+### Demo Next.js
 
-`demo-web/harmonic-demo/` é uma simulação visual. Ele gera atividade e métricas
-aleatórias e não executa H16, HPM-D48 nem consulta o Nautam Live. A hospedagem
+`demo-web/harmonic-demo/` lê dados públicos reais do ONS e da SMTR e os representa
+no perfil HPM-D48, em caminho digital. Não consulta o Nautam Live. A hospedagem
 Vercel é uma superfície externa; o workflow deste repositório valida o build,
 não comprova o deploy.
 
 ### Dashboard Streamlit
 
-`dashboard.py` executa funções matemáticas reais do HALE, HPG e módulos de
-segurança sobre entradas e dados simulados. Ele não é o Nautam Live e não deve
-ser descrito como telemetria física. A publicação documentada usa a branch
+`dashboard.py` executa funções matemáticas do HALE e do HPG e aplica o perfil
+HPM-D48 a leituras públicas reais do ONS e da SMTR, com canal emulado. Ele não é
+o Nautam Live. A publicação documentada usa a branch
 `master`, espelhada por fast-forward a partir de `main`.
 
 ### Swagger/OpenAPI
@@ -159,8 +159,7 @@ O repositório contém demonstrações e pesquisa em:
 
 Não há integração comprovada de `liboqs`, Kyber ou Dilithium no código C++ atual.
 Os métodos `pqcKeygen`, `pqcEncaps`, `pqcDecaps`, `pqcSign` e `pqcVerify` não
-existem em `SecureConfig`. O simulador Next.js também não apresenta métricas
-reais de PQC.
+existem em `SecureConfig`. A demo Next.js não apresenta métricas de PQC.
 
 Esses itens devem ser tratados como pesquisa ou demonstração até que existam
 implementação, testes e modelo de ameaça auditado.

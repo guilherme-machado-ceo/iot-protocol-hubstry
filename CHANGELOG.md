@@ -8,6 +8,20 @@ itself prove that a corresponding interface was deployed.
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced all invented values in the web demo and the Streamlit dashboard with
+  real public readings from ONS and SMTR. No substitute value is shown when a
+  source fails. The emulated channel stays, always labeled as such.
+- Removed the random noise sweep from the Nautam Live panel and production job;
+  it now runs only as a regression test.
+
+### Removed
+
+- Dashboard pages for HSL authentication, intrusion detection, and LFSR key
+  rotation, which ran on invented inputs. The experimental modules remain.
+- Fictional device records and random sensor readings (`server/prisma/seed.ts`).
+
 ### Documentation
 
 - Consolidated the public capability surface in English and Portuguese.

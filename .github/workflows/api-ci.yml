@@ -7,9 +7,12 @@ on:
       - 'server/**'
       - 'Dockerfile.dashboard'
       - 'dashboard.py'
+      - 'dados_reais.py'
+      - 'tests/python/**'
       - 'requirements.txt'
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
+      - 'hale_core/**'
       - 'deploy/aws/**'
       - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
@@ -19,9 +22,12 @@ on:
       - 'server/**'
       - 'Dockerfile.dashboard'
       - 'dashboard.py'
+      - 'dados_reais.py'
+      - 'tests/python/**'
       - 'requirements.txt'
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
+      - 'hale_core/**'
       - 'deploy/aws/**'
       - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
@@ -85,6 +91,10 @@ jobs:
       - name: Script de qualificação SMTR compila (sem rede)
         working-directory: .
         run: python3 -m py_compile deploy/live/qualificar_smtr.py server/tests/fixtures/smtr/capturar_fixture.py
+
+      - name: Leitura das fontes públicas do dashboard (observações reais gravadas, sem rede)
+        working-directory: .
+        run: python3 -m unittest discover -s tests/python -v
 
       - name: Protocolo temporal da qualificação SMTR (dados sintéticos, sem rede)
         working-directory: .

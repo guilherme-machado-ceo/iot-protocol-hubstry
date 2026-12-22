@@ -1,5 +1,5 @@
 # Dashboard Streamlit do Nautam IoT Protocol
-# Contexto de build: raiz do repositório (precisa de hale_core/, hpg_core/ e security/)
+# Contexto de build: raiz do repositório (precisa de dados_reais.py, hale_core/ e hpg_core/)
 #   docker build -f Dockerfile.dashboard -t nautam-dashboard .
 # Health check do Streamlit: GET /_stcore/health na porta 8501
 
@@ -19,10 +19,9 @@ WORKDIR /app
 COPY requirements.txt constraints-dashboard.txt ./
 RUN pip install -r requirements.txt -c constraints-dashboard.txt
 
-COPY dashboard.py ./
+COPY dashboard.py dados_reais.py ./
 COPY hale_core ./hale_core
 COPY hpg_core ./hpg_core
-COPY security ./security
 
 USER streamlit
 EXPOSE 8501

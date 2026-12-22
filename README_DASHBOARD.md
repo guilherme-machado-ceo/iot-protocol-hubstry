@@ -5,8 +5,9 @@ Ele executa o pipeline matemático implementado nos módulos Python do
 repositório: endereçamento harmônico, Omnigrid, composição de sinal,
 transformada rápida de Fourier (FFT) e verificações espectrais.
 
-Os cálculos são reais, mas as entradas e os dados apresentados são simulados.
-O dashboard não se conecta a rádios, sensores ou outro hardware. O estágio de
+A seção de sinal usa leituras públicas reais do ONS (energia) e da SMTR (ônibus
+do Rio de Janeiro). Se a fonte falhar, o painel avisa e não exibe valor
+substituto. O canal é emulado em software; não há rádio nem outro hardware. O estágio de
 maturidade é TRL 3: prova de conceito analítica e experimental em software.
 
 ## Escopo
@@ -14,20 +15,8 @@ maturidade é TRL 3: prova de conceito analítica e experimental em software.
 O dashboard permite explorar parâmetros e observar resultados do modelo sem
 representar uma implementação física do protocolo. Ele é diferente do
 **Nautam Live**, painel servido separadamente em `/live` pela API do projeto.
-O Nautam Live agrega fontes externas de qualidade do ar e energia; o Streamlit
-é uma bancada interativa para o pipeline matemático da prova de conceito.
-
-### Demonstrações experimentais de segurança
-
-As páginas de segurança também pertencem à prova de conceito:
-
-- **HSL:** demonstra o fluxo de challenge/response implementado em Python.
-- **Intrusão:** aplica uma regra de desvio de fase sobre observações simuladas,
-  inclusive com opção de injetar uma anomalia.
-- **LFSR:** demonstra uma sequência de rotação e derivação de chaves.
-
-Essas demonstrações não comprovam segurança criptográfica, monitoramento de
-tráfego real, resistência a ataques ou prontidão para produção.
+O Nautam Live grava o histórico das fontes; o Streamlit é uma bancada interativa
+para o pipeline matemático da prova de conceito.
 
 ## Componentes
 
@@ -35,8 +24,8 @@ tráfego real, resistência a ataques ou prontidão para produção.
 | --- | --- |
 | `hale_core/` | Pipeline de endereçamento HALE e funções psi |
 | `hpg_core/` | Omnigrid, canais, sinais, FFT e verificação espectral |
-| `security/` | Demonstrações HSL, intrusão e rotação LFSR |
-| `dashboard.py` | Interface Streamlit e geração de entradas simuladas |
+| `dashboard.py` | Interface Streamlit |
+| `dados_reais.py` | Leitura das fontes públicas, sem chave |
 | `requirements.txt` | Dependências Python |
 | `Dockerfile.dashboard` | Imagem local do dashboard na porta 8501 |
 
@@ -66,10 +55,7 @@ docker run --rm -p 8501:8501 nautam-dashboard
 | Visão geral | Métricas da POC, camadas e tabela de canais |
 | HALE Pipeline | Cálculo interativo com seleção da função psi |
 | Omnigrid 2D | Visualização da grade bidimensional |
-| Sinal e FFT | Sinal composto simulado e análise espectral |
-| Segurança HSL | Challenge/response experimental |
-| Detecção de intrusão | Regra experimental de desvio de fase |
-| Rotação de chaves | Sequência experimental baseada em LFSR |
+| Sinal com dados reais | Leituras ONS e SMTR no perfil HPM-D48 |
 
 ## Publicação documentada
 

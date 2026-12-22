@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Harmonic IoT Protocol - Hubstry Deep Tech",
-  description: "Interactive demonstration of the Harmonic IoT Protocol with real-time frequency visualization and device simulation",
+  title: "Nautam IoT Protocol — Hubstry Deep Tech",
+  description: "Leituras públicas reais de energia (ONS) e ônibus do Rio (SMTR) organizadas em canais harmônicos",
 };
 
 export default function RootLayout({
@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
