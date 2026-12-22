@@ -27,6 +27,17 @@ class Ons(unittest.TestCase):
         self.assertEqual([l.valor for l in ls], [74019.45, 51080.512, 11567.566000000004, 0.0])
         self.assertEqual(ls[0].observado_em, datetime(2026, 11, 1, 2, tzinfo=timezone.utc))
 
+    def test_data_futura_e_recusada(self):
+        d.interpretar_ons(ONS, datetime(2026, 11, 1, 2, tzinfo=timezone.utc))  # no próprio instante, aceita
+        with self.assertRaisesRegex(d.FonteIndisponivel, "futura"):
+            d.interpretar_ons(ONS, datetime(2026, 11, 1, 1, 59, 59, tzinfo=timezone.utc))
+
+    def test_saturacao_e_sinalizada(self):
+        l = d.Leitura("x", 120.0, "km/h", 100.0, ONS_AGORA)
+        self.assertTrue(d.saturada(l))
+        self.assertEqual(d.valor_de(d.amplitude(l), l), 100.0)
+        self.assertFalse(d.saturada(d.Leitura("x", 100.0, "km/h", 100.0, ONS_AGORA)))
+
     def test_antiga_ou_vazia_falha_sem_substituto(self):
         with self.assertRaises(d.FonteIndisponivel):
             d.interpretar_ons(ONS, ONS_AGORA + timedelta(days=10))

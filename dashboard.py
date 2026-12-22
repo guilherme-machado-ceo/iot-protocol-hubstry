@@ -180,7 +180,7 @@ st.markdown(
 # PAGE 0: Overview
 # ═══════════════════════════════════════════════════════════════════════════════
 
-if page == "📊 Visão Geral":
+def pagina_visao_geral():
     st.header("Visão Geral do Protocolo / Protocol Overview")
 
     with st.expander("📖 O que esta seção mostra? / What does this section show?"):
@@ -334,7 +334,7 @@ harmonic ratios available for addressing. **O_N Addresses** double the capacity 
 # PAGE 1: HALE Pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
 
-elif page == "🎵 HALE Pipeline":
+def pagina_hale():
     st.header("Pipeline HALE: f₀ → H → h → ψ → c → M → g")
 
     st.markdown(
@@ -457,7 +457,7 @@ elif page == "🎵 HALE Pipeline":
 # PAGE 2: Omnigrid 2D
 # ═══════════════════════════════════════════════════════════════════════════════
 
-elif page == "📟 Omnigrid 2D":
+def pagina_omnigrid():
     st.header("Omnigrid 2D: O_N = H_N × {-1, +1}")
 
     st.markdown(
@@ -541,7 +541,66 @@ elif page == "📟 Omnigrid 2D":
 # PAGE 3: Signal with real readings (HPM-D48)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-elif page == "📡 Sinal com dados reais":
+# Perfil HPM-D48: todos os 12 canais caem em bins inteiros de 100 Hz.
+D48_F0, D48_SR, D48_N = 6000.0, 48000.0, 480
+D48_ESCALA = 10 ** (-1 / 20) / 12  # sem saturação do PCM mesmo com os 12 canais no máximo
+
+
+def transmitir_d48(leituras, snr_db):
+    """Codifica as leituras num quadro de 10 ms, aplica o canal emulado e recupera os valores."""
+    canais = get_channel_table()[:len(leituras)]
+    harmonicos = [
+        {"a": c["a"], "b": c["b"], "amplitude": dados_reais.amplitude(l) * D48_ESCALA, "phase": -np.pi * i * (i + 1) / 12}
+        for i, (c, l) in enumerate(zip(canais, leituras))
+    ]
+    t, sinal, _ = generate_composite_signal(D48_F0, harmonicos, D48_N / D48_SR, D48_SR)
+    recebido = np.round(sinal * 32767) / 32767  # PCM de 16 bits
+    if snr_db is not None:
+        sigma = np.sqrt(np.mean(recebido ** 2) / 10 ** (snr_db / 10))
+        recebido = recebido + np.random.default_rng(483).normal(0, sigma, D48_N)
+    espectro = 2 * np.abs(np.fft.rfft(recebido)) / D48_N / D48_ESCALA
+    amplitudes = [float(espectro[round(c["a"] / c["b"] * D48_F0 * D48_N / D48_SR)]) for c in canais]
+    linhas = [linha_da_tabela(c, l, a) for c, l, a in zip(canais, leituras, amplitudes)]
+    return linhas, t, recebido, amplitudes
+
+
+def linha_da_tabela(canal, l, amplitude):
+    recuperado = dados_reais.valor_de(amplitude, l)
+    return {
+        "Canal": f"{canal['label']} ({canal['ratio']})",
+        "Leitura": l.nome,
+        "Publicado": l.valor,
+        "Recuperado": recuperado,
+        "Erro absoluto": abs(recuperado - l.valor),
+        "Unidade": l.unidade,
+        "Saturada": "sim" if dados_reais.saturada(l) else "não",
+        "Instante (UTC)": l.observado_em.strftime("%d/%m/%Y %H:%M:%S"),
+    }
+
+
+def mostrar_tabela(linhas, leituras, fonte):
+    st.dataframe(
+        linhas, hide_index=True, use_container_width=True,
+        column_config={c: st.column_config.NumberColumn(format="%.3f") for c in ("Publicado", "Recuperado", "Erro absoluto")},
+    )
+    st.caption(f"Fonte: {dados_reais.ATRIBUICAO[FONTES[fonte][0]]}.")
+    if any(map(dados_reais.saturada, leituras)):
+        st.warning("Há leitura acima da faixa de transmissão. O excesso não foi transmitido e não pode ser recuperado.")
+
+
+def mostrar_graficos(linhas, t, recebido, amplitudes):
+    fundo = {"height": 300, "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)"}
+    fig_time = go.Figure(go.Scatter(x=t * 1000, y=recebido, mode="lines", line=dict(color="#00ffff", width=1)))
+    fig_time.update_layout(title=f"Quadro digital de 10 ms ({len(linhas)} leituras reais)",
+                           xaxis_title="Tempo (ms)", yaxis_title="Amplitude", **fundo)
+    st.plotly_chart(fig_time, use_container_width=True)
+    fig_fft = go.Figure(go.Bar(x=[x["Canal"] for x in linhas], y=amplitudes, marker_color="#4488ff"))
+    fig_fft.update_layout(title="Amplitude recebida por canal", xaxis_title="Canal (razão a/b)",
+                          yaxis_title="Amplitude normalizada", **fundo)
+    st.plotly_chart(fig_fft, use_container_width=True)
+
+
+def pagina_sinal():
     st.header("Sinal com dados reais — perfil HPM-D48 / Signal with real data")
 
     st.markdown(
@@ -552,13 +611,12 @@ elif page == "📡 Sinal com dados reais":
         "As leituras são reais; o canal é emulado em software.<br><br>"
         "Each public reading becomes the strength of one tone. The tones are added into a "
         "single 10 ms digital signal, and the receiver recovers each value from it. "
-        "Readings are real; the channel is emulated in software."
+        "Readings are real; the channel is emulated in software. "
+        "Isto demonstra a codificação dos valores; ainda não é um protocolo completo, "
+        "nem há vantagem demonstrada sobre técnicas existentes."
         "</div>",
         unsafe_allow_html=True,
     )
-
-    # Perfil HPM-D48: todos os 12 canais caem em bins inteiros de 100 Hz.
-    D48_F0, D48_SR, D48_N = 6000.0, 48000.0, 480
 
     col1, col2 = st.columns([1, 2])
     with col1:
@@ -572,64 +630,23 @@ elif page == "📡 Sinal com dados reais":
         leituras = ler_fonte(fonte)
     except dados_reais.FonteIndisponivel as e:
         st.error(f"Fonte pública indisponível agora; nenhum valor substituto é exibido. / Source unavailable. ({e})")
-        st.stop()
+        return
 
-    canais = get_channel_table()[:len(leituras)]
-    escala = 10 ** (-1 / 20) / 12  # sem saturação mesmo com os 12 canais no máximo
-    harmonicos = [
-        {"a": c["a"], "b": c["b"], "amplitude": dados_reais.amplitude(l) * escala, "phase": -np.pi * i * (i + 1) / 12}
-        for i, (c, l) in enumerate(zip(canais, leituras))
-    ]
-    t, sinal, _ = generate_composite_signal(D48_F0, harmonicos, D48_N / D48_SR, D48_SR)
-    recebido = np.round(sinal * 32767) / 32767  # PCM de 16 bits
-    if com_ruido:
-        sigma = np.sqrt(np.mean(recebido ** 2) / 10 ** (snr_db / 10))
-        recebido = recebido + np.random.default_rng(483).normal(0, sigma, D48_N)
-    espectro = 2 * np.abs(np.fft.rfft(recebido)) / D48_N / escala
-    bins = [round(c["a"] / c["b"] * D48_F0 / (D48_SR / D48_N)) for c in canais]
-
-    linhas = [
-        {
-            "Canal": f"{c['label']} ({c['ratio']})",
-            "Leitura": l.nome,
-            "Publicado": l.valor,
-            "Recuperado": dados_reais.valor_de(float(espectro[k]), l),
-            "Unidade": l.unidade,
-            "Instante (UTC)": l.observado_em.strftime("%d/%m/%Y %H:%M:%S"),
-        }
-        for c, l, k in zip(canais, leituras, bins)
-    ]
-
+    linhas, t, recebido, amplitudes = transmitir_d48(leituras, snr_db if com_ruido else None)
     with col2:
-        st.dataframe(
-            linhas,
-            hide_index=True,
-            use_container_width=True,
-            column_config={
-                "Publicado": st.column_config.NumberColumn(format="%.2f"),
-                "Recuperado": st.column_config.NumberColumn(format="%.2f"),
-            },
-        )
-        st.caption(f"Fonte: {dados_reais.ATRIBUICAO[FONTES[fonte][0]]}.")
-        if any(l.valor > l.maximo for l in leituras):
-            st.caption("Leituras acima da faixa declarada são limitadas ao máximo antes da transmissão.")
-        if com_ruido:
-            st.caption(f"Ruído gaussiano emulado, SNR de {snr_db} dB, semente fixa 483.")
+        mostrar_tabela(linhas, leituras, fonte)
+        st.caption(f"Canal emulado em software, com ruído gaussiano: SNR de {snr_db} dB, semente fixa 483."
+                   if com_ruido else "Canal emulado em software, sem ruído.")
+        mostrar_graficos(linhas, t, recebido, amplitudes)
 
-        fig_time = go.Figure(go.Scatter(x=t * 1000, y=recebido, mode="lines", line=dict(color="#00ffff", width=1)))
-        fig_time.update_layout(
-            title=f"Quadro digital de 10 ms ({len(leituras)} leituras reais)",
-            xaxis_title="Tempo (ms)", yaxis_title="Amplitude", height=300,
-            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        )
-        st.plotly_chart(fig_time, use_container_width=True)
 
-        fig_fft = go.Figure(go.Bar(x=[x["Canal"] for x in linhas], y=[espectro[k] for k in bins], marker_color="#4488ff"))
-        fig_fft.update_layout(
-            title="Amplitude recebida por canal", xaxis_title="Canal (razão a/b)", yaxis_title="Amplitude normalizada",
-            height=300, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        )
-        st.plotly_chart(fig_fft, use_container_width=True)
+PAGINAS = {
+    "📊 Visão Geral": pagina_visao_geral,
+    "🎵 HALE Pipeline": pagina_hale,
+    "📟 Omnigrid 2D": pagina_omnigrid,
+    "📡 Sinal com dados reais": pagina_sinal,
+}
+PAGINAS[page]()
 
 # ─── Footer ──────────────────────────────────────────────────────────────────
 

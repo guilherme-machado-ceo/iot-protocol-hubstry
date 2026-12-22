@@ -25,9 +25,11 @@ export const SMTR_LINHA = '483';
 const SMTR_IDADE_MAXIMA_MS = 240_000;
 const SMTR_FUTURO_MS = 10_000;
 
+const campos = (l: string) => l.replace(/\r$/, '').split(';');
+const doSin = (c: string[]) => c.length === 9 && c[0].trim() === 'SIN';
+
 function linhaDoSin(texto: string): string[] {
-  const linha = texto.split('\n').map((l) => l.replace(/\r$/, '').split(';'))
-    .filter((c) => c.length === 9 && c[0].trim() === 'SIN').at(-1);
+  const linha = texto.split('\n').map(campos).filter(doSin).at(-1);
   if (!linha) throw new Error('ONS: arquivo sem linha do SIN');
   return linha;
 }
@@ -38,8 +40,10 @@ export function interpretarOns(texto: string, agora: Date): Leitura[] {
   const linha = linhaDoSin(texto);
   // din_instante vem no horário de Brasília (UTC-3, sem horário de verão desde 2019).
   const quando = new Date(`${linha[2].trim().replace(' ', 'T')}-03:00`);
+  const idade = agora.getTime() - quando.getTime();
+  if (idade < 0) throw new Error('ONS: leitura com data futura');
   // A comparação também recusa data inválida (NaN).
-  if (!(agora.getTime() - quando.getTime() <= ONS_IDADE_MAXIMA_MS)) throw new Error('ONS: última leitura é antiga ou sem data');
+  if (!(idade <= ONS_IDADE_MAXIMA_MS)) throw new Error('ONS: última leitura é antiga ou sem data');
   const leituras = ONS_SERIES.flatMap((s) => {
     const valor = numeroOuNulo(linha[s.coluna]);
     return valor === null ? [] : [{ nome: s.nome, valor, unidade: 'MWmed', maximo: s.maximo, observadoEm: quando.toISOString() }];

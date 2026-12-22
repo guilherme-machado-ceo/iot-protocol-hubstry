@@ -65,10 +65,14 @@ def _abrir(url, cabecalhos=None):
         return gzip.decompress(corpo) if r.headers.get("Content-Encoding") == "gzip" else corpo
 
 
+def _do_sin(campos: list[str]) -> bool:
+    return len(campos) == len(ONS_CAMPOS) and campos[0].strip() == "SIN"
+
+
 def _linha_do_sin(texto: str) -> dict:
     """Última linha completa do SIN (Sistema Interligado Nacional) na cauda do CSV."""
     linhas = [linha.rstrip("\r").split(";") for linha in texto.split("\n")]
-    sin = [c for c in linhas if len(c) == len(ONS_CAMPOS) and c[0].strip() == "SIN"]
+    sin = list(filter(_do_sin, linhas))
     if not sin:
         raise FonteIndisponivel("ONS: nenhuma linha do SIN no arquivo")
     return dict(zip(ONS_CAMPOS, sin[-1]))
@@ -86,6 +90,8 @@ def interpretar_ons(texto: str, agora: datetime) -> list[Leitura]:
     c = _linha_do_sin(texto)
     # din_instante vem no horário de Brasília (UTC-3, sem horário de verão desde 2019).
     quando = datetime.strptime(c["din_instante"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone(timedelta(hours=-3)))
+    if quando > agora:
+        raise FonteIndisponivel(f"ONS: leitura com data futura ({quando:%d/%m/%Y %H:%M}, horário de Brasília)")
     if agora - quando > ONS_IDADE_MAXIMA:
         raise FonteIndisponivel(f"ONS: última leitura é antiga ({quando:%d/%m/%Y %H:%M}, horário de Brasília)")
     valores = [(nome, _numero(c[coluna]), maximo) for coluna, nome, maximo in ONS_SERIES]
@@ -134,21 +140,31 @@ def _validar_envelope(envelope) -> list:
     return envelope["data"]
 
 
+def _velocidade(v) -> float:
+    n = _numero(v)
+    if n is None or n < 0:
+        raise ValueError("velocidade inválida")
+    return n
+
+
+def _atual(p: tuple, agora: datetime) -> bool:
+    return -SMTR_FUTURO <= agora - p[1] <= SMTR_IDADE_MAXIMA
+
+
 def _posicao(r) -> tuple | None:
     """(ônibus, instante, velocidade, fornecedor), ou None se o registro é inválido."""
     try:
         quando = datetime.fromisoformat(r["datetime"].replace("Z", "+00:00"))
-        v = _numero(r["velocidade"])
-        valido = r["servico"] == SMTR_SERVICO and v is not None and v >= 0
-        return (str(r["id_veiculo"]), quando, v, str(r.get("fornecedor") or "")) if valido else None
+        posicao = (str(r["id_veiculo"]), quando, _velocidade(r["velocidade"]), str(r.get("fornecedor") or ""))
+        return posicao if r["servico"] == SMTR_SERVICO else None
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
 
 
 def interpretar_smtr(envelope: dict, agora: datetime) -> list[Leitura]:
     """Velocidade atual de até 12 ônibus da linha, um registro por veículo, em ordem de identificação."""
-    posicoes = [p for p in map(_posicao, _validar_envelope(envelope))
-                if p is not None and -SMTR_FUTURO <= agora - p[1] <= SMTR_IDADE_MAXIMA]
+    validas = filter(None, map(_posicao, _validar_envelope(envelope)))
+    posicoes = [p for p in validas if _atual(p, agora)]
     if not posicoes:
         raise FonteIndisponivel("SMTR: nenhum ônibus com telemetria atual na linha")
     # Mais recente vence; em empate, fornecedor em ordem alfabética e menor velocidade.
@@ -174,6 +190,11 @@ def ler_smtr(agora: datetime | None = None) -> list[Leitura]:
 def amplitude(l: Leitura) -> float:
     """Normalização do perfil HPM-D48: a = 0,1 + 0,9 × valor/máximo, limitada à faixa."""
     return 0.1 + 0.9 * min(1.0, max(0.0, l.valor / l.maximo))
+
+
+def saturada(l: Leitura) -> bool:
+    """Acima da faixa: o excesso não é transmitido e não pode ser recuperado."""
+    return l.valor > l.maximo
 
 
 def valor_de(a: float, l: Leitura) -> float:

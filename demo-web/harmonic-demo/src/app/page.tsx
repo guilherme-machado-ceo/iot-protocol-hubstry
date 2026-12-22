@@ -1,11 +1,37 @@
 import { energia, onibus, SMTR_LINHA, type Fonte } from '@/lib/fontes';
-import { transmitir } from '@/lib/quadro';
+import { transmitir, type Canal } from '@/lib/quadro';
 
 export const dynamic = 'force-dynamic';
 
 const REPOSITORIO = 'https://github.com/guilherme-machado-ceo/iot-protocol-hubstry';
 const numero = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const erro = (v: number) => (v > 0 && v < 0.001 ? '< 0,001' : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
 const horario = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' });
+
+function LinhaCanal({ c }: { c: Canal }) {
+  return (
+    <li>
+      <div className="flex justify-between gap-3 text-sm">
+        <span className="text-white">{c.nome}</span>
+        <span className="text-white font-mono whitespace-nowrap">{numero(c.valor)} {c.unidade}</span>
+      </div>
+      <div className="h-2 mt-1 rounded bg-white/10" aria-hidden="true">
+        <div className="h-2 rounded bg-purple-400" style={{ width: `${c.amplitude * 100}%` }} />
+      </div>
+      <p className="text-purple-300 text-xs mt-1">
+        Recuperado: {numero(c.recuperado)} {c.unidade} · erro absoluto: {erro(c.erro)} {c.unidade}
+      </p>
+      <p className="text-purple-300 text-xs">
+        Canal {c.canal} ({c.razao}, {numero(c.frequenciaHz)} Hz) · {horario(c.observadoEm)}
+      </p>
+      {c.saturada && (
+        <p className="text-amber-200 text-xs mt-1">
+          Acima da faixa de transmissão (máximo {numero(c.maximo)} {c.unidade}). O excesso não foi transmitido.
+        </p>
+      )}
+    </li>
+  );
+}
 
 function Painel({ titulo, descricao, fonte, atribuicao, link }: { titulo: string; descricao: string; fonte: Fonte; atribuicao: string; link: string }) {
   const quadro = fonte.ok ? transmitir(fonte.leituras) : null;
@@ -17,20 +43,7 @@ function Painel({ titulo, descricao, fonte, atribuicao, link }: { titulo: string
       {quadro ? (
         <>
           <ul className="space-y-3">
-            {quadro.canais.map((c) => (
-              <li key={c.nome}>
-                <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-white">{c.nome}</span>
-                  <span className="text-white font-mono whitespace-nowrap">{numero(c.valor)} {c.unidade}</span>
-                </div>
-                <div className="h-2 mt-1 rounded bg-white/10" aria-hidden="true">
-                  <div className="h-2 rounded bg-purple-400" style={{ width: `${c.amplitude * 100}%` }} />
-                </div>
-                <p className="text-purple-300 text-xs mt-1">
-                  Canal {c.canal} ({c.razao}, {numero(c.frequenciaHz)} Hz) · recuperado: {numero(c.recuperado)} {c.unidade} · {horario(c.observadoEm)}
-                </p>
-              </li>
-            ))}
+            {quadro.canais.map((c) => <LinhaCanal key={c.nome} c={c} />)}
           </ul>
           <h3 className="text-white text-sm font-medium mt-6 mb-2">Sinal digital de 10 ms gerado com essas leituras</h3>
           <svg viewBox="0 0 480 100" preserveAspectRatio="none" className="w-full h-24 rounded bg-black/50" role="img" aria-label="Forma de onda do sinal digital">
@@ -61,7 +74,7 @@ export default async function Home() {
       <main className="container mx-auto px-5 py-8">
         <p className="text-white max-w-3xl mb-8">
           Leituras públicas reais, organizadas em canais harmônicos. Cada valor vira a intensidade de um tom; os tons são somados
-          em um único sinal digital, e o receptor recupera cada valor.
+          em um único sinal digital, e o receptor recupera cada valor. O canal é emulado em software, sem ruído.
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <Painel titulo="Energia no Brasil" fonte={ons}
@@ -73,8 +86,8 @@ export default async function Home() {
             link="https://www.data.rio/documents/bc16ed45dda5434999ed3e4e9dbee56f" />
         </div>
         <p className="text-purple-200 text-sm max-w-3xl mt-8">
-          Os dados são reais. O sinal é digital e processado em software: rádio, alcance, consumo de energia e interferência ainda não
-          foram medidos. Estágio: prova de conceito, TRL 3 (Technology Readiness Level, nível de maturidade tecnológica).
+          Os dados são reais e o canal é emulado em software. Esta página demonstra a codificação dos valores: ainda não é um protocolo
+          completo, nem há vantagem demonstrada sobre técnicas existentes. Rádio, alcance, energia e interferência não foram medidos. Estágio: prova de conceito, TRL 3 (Technology Readiness Level, nível de maturidade tecnológica).
         </p>
       </main>
       <footer className="border-t border-purple-500/20 bg-black/20 mt-10">
