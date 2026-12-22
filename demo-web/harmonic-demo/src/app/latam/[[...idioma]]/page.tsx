@@ -18,6 +18,7 @@ const overpass = localFont({
   display: 'swap',
 });
 const REPOSITORIO = 'https://github.com/guilherme-machado-ceo/iot-protocol-hubstry';
+const METODOLOGIA = `${REPOSITORIO}/blob/main/nautam_elo/README.md`;
 const caminho = (i: Idioma) => (i === 'pt' ? '/latam' : `/latam/${i}`);
 
 type Props = { params: Promise<{ idioma?: string[] }> };
@@ -58,9 +59,11 @@ export default async function Latam({ params }: Props) {
         </div>
         {!portos && <p role="alert" className={css.alerta}>{t.semFonte}</p>}
         <Painel idioma={idioma} portos={portos} agoraMs={Date.now()} />
-        <section className={css.limites}>
-          <h2>{t.limites}</h2>
-          <ul>{t.limitesLista.map((x) => <li key={x}>{x}</li>)}</ul>
+        <section className={css.sobre}>
+          <h2>{t.sobre}</h2>
+          <p>{t.sobreTexto}</p>
+          <p className={css.nota}>{t.sobreUso}</p>
+          <p className={css.nota}><a href={METODOLOGIA}>{t.metodologia}</a></p>
         </section>
       </main>
       <footer className={css.rodape}>
