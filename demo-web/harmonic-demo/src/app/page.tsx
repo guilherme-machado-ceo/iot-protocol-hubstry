@@ -86,8 +86,9 @@ export default async function Home() {
             link="https://www.data.rio/documents/bc16ed45dda5434999ed3e4e9dbee56f" />
         </div>
         <p className="text-purple-200 text-sm max-w-3xl mt-8">
-          Os dados são reais e o canal é emulado em software. Esta página demonstra a codificação dos valores: ainda não é um protocolo
-          completo, nem há vantagem demonstrada sobre técnicas existentes. Rádio, alcance, energia e interferência não foram medidos. Estágio: prova de conceito, TRL 3 (Technology Readiness Level, nível de maturidade tecnológica).
+          <strong>Estágio experimental — TRL 3.</strong> Esta demonstração apresenta a codificação e recuperação de dados públicos
+          reais por meio de canais harmônicos emulados em software. A validação física, a avaliação de desempenho e os estudos
+          comparativos com tecnologias existentes integram as próximas etapas de pesquisa e desenvolvimento.
         </p>
       </main>
       <footer className="border-t border-purple-500/20 bg-black/20 mt-10">
