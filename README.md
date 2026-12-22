@@ -121,8 +121,8 @@ evidence that each surface can provide.
 | Interface | Capability | Evidence boundary |
 | --- | --- | --- |
 | GitHub Pages | External project site | Institutional project overview. |
-| Next.js / Vercel | Visual simulation | Uses simulated metrics and activity. |
-| Streamlit | Interactive math | Real calculations with simulated inputs. |
+| Next.js / Vercel | Real public data | ONS and SMTR readings; digital path. |
+| Streamlit | Math and real data | ONS and SMTR readings; emulated channel. |
 | Nautam Live | Real public data | Emulated-channel processing. |
 | Swagger `/docs` | OpenAPI interface | API contract on a configured host. |
 | Raspberry Pi SDK | Early prototype | Hardware tests are future gates. |
@@ -130,23 +130,24 @@ evidence that each surface can provide.
 | Zenodo | Citable DOI records | Review is a separate evidence gate. |
 
 Documented public targets are the external
-[GitHub Pages site][nautam-site], [Next.js simulation][vercel-demo], and
+[GitHub Pages site][nautam-site], [Next.js demo][vercel-demo], and
 [Streamlit dashboard][streamlit-app]. These links identify the documented
 public surfaces; their current deployment state is maintained by the respective
 hosts and can be verified there.
 
-The Streamlit dashboard executes the repository's HALE/HPG mathematics with
-simulated application inputs. Nautam Live has a different purpose: it processes
-eligible real public-source observations through digital signal processing and
-an **emulated software channel**. The Fastify application defines Nautam Live at
-`/live` and Swagger/OpenAPI at `/docs` on a configured API host.
+The Streamlit dashboard and the Next.js demo read public data from ONS (energy)
+and SMTR (Rio de Janeiro buses) and show no substitute values when a source is
+unavailable. Nautam Live stores and processes eligible real public observations
+through digital signal processing and an **emulated software channel**. The
+Fastify application defines Nautam Live at `/live` and Swagger/OpenAPI at
+`/docs` on a configured API host.
 
 ## Architecture
 
 ```text
 iot-protocol-hubstry/
-├── dashboard.py                  # Streamlit: real math, simulated inputs
-├── demo-web/harmonic-demo/       # Next.js visual simulation
+├── dashboard.py                  # Streamlit: math and real public data
+├── demo-web/harmonic-demo/       # Next.js demo with real public data
 ├── hale_core/                    # HALE addressing pipeline
 ├── hpg_core/                     # HPG grid and signal processing
 ├── server/src/live/              # Real-data ingestion and HPM-D48 path
@@ -178,10 +179,10 @@ pip install -r requirements.txt
 streamlit run dashboard.py
 ```
 
-Open `<http://localhost:8501>`. The implementation and calculations are real;
-the dashboard inputs and application data are simulated.
+Open `<http://localhost:8501>`. The signal section reads real public data
+and needs internet access; the channel is emulated.
 
-Run the Next.js visual simulation:
+Run the Next.js demo:
 
 ```bash
 cd demo-web/harmonic-demo
@@ -189,8 +190,8 @@ npm install
 npm run dev
 ```
 
-Open `<http://localhost:3000>`. This interface is a simulation and does not
-execute the Nautam Live real-data path.
+Open `<http://localhost:3000>`. It reads the public sources directly and
+does not depend on the Nautam Live API.
 
 ## API and SDK
 

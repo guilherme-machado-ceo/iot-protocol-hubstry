@@ -44,7 +44,7 @@
 
   <section aria-labelledby="t-leituras">
     <h2 id="t-leituras">Leituras codificadas no quadro</h2>
-    <p class="nota">Cada linha é uma série pública. A coluna “recuperado” mostra o valor que saiu do outro lado do canal simulado. Clique em uma linha para ver o histórico.</p>
+    <p class="nota">Cada linha é uma série pública. A coluna “recuperado” mostra o valor que saiu do outro lado do canal emulado. Clique em uma linha para ver o histórico.</p>
     <div class="tabela-rolagem">
       <table id="leituras">
         <thead><tr><th>Série</th><th>Canal</th><th class="num">Original</th><th class="num">Recuperado</th><th>Medido em (UTC)</th><th>Fonte e licença</th></tr></thead>
@@ -80,13 +80,6 @@
     <p class="nota" id="mob-nota"></p>
   </section>
 
-  <section aria-labelledby="t-robustez">
-    <h2 id="t-robustez">Robustez ao ruído em quadros sintéticos de referência</h2>
-    <p class="nota">Este ensaio não usa as leituras reais. Ele gera quadros sintéticos com amplitudes aleatórias e cada canal ocupado com probabilidade de 75%, para medir o receptor de forma independente dos dados do dia. A varredura testa vários níveis de SNR (Signal-to-Noise Ratio, relação sinal-ruído), com 20 repetições por nível. Quanto menor a SNR, mais ruidoso o canal. O critério de aprovação é recuperar ao menos 95% dos canais (<i>recall</i>) com no mínimo 99% de acertos entre os canais apontados (precisão).</p>
-    <div class="tabela-rolagem"><table id="varredura"><thead><tr><th class="num">SNR (dB)</th><th class="num">Recall receptor HPM</th><th class="num">Precisão receptor HPM</th><th class="num">Falsos por quadro, decodificador cego</th></tr></thead><tbody></tbody></table></div>
-    <p class="nota" id="nota-varredura"></p>
-  </section>
-
   <section aria-labelledby="t-mqtt">
     <h2 id="t-mqtt">Estimativa de tamanho de mensagem MQTT</h2>
     <p class="nota">Tamanho calculado, em bytes, de uma publicação MQTT 3.1.1 com exatamente as mesmas leituras, sem contar o servidor intermediário (<i>broker</i>), a rede ou o rádio. É uma referência de tamanho de mensagem, não uma medida de custo de transmissão nem de eficiência de comunicação.</p>
@@ -105,7 +98,6 @@
         <ul>
           <li><b>Modelo matemático.</b> Conjunto harmônico H16 com 159 razões, Omnigrid com 318 endereços e tabela HPM de 12 canais.</li>
           <li><b>Separabilidade dos canais.</b> No perfil HPM-D48, o produto interno normalizado entre os tons individuais, no quadro coerente de 480 amostras e sem ruído, fica abaixo de 10⁻¹⁰. Isso demonstra que os canais são matematicamente separáveis nas condições testadas.</li>
-          <li><b>Recepção sob ruído.</b> Nas varreduras sintéticas de referência, com 20 quadros por nível de SNR (Signal-to-Noise Ratio, relação sinal-ruído), o receptor atinge recall de pelo menos 95% e precisão de pelo menos 99% até 15 dB. O painel mostra sempre a varredura mais recente, e esses valores caracterizam o ensaio digital.</li>
           <li><b>Operação contínua com dados reais.</b> Cada execução publica métricas e semente, o que permite reproduzi-la.</li>
         </ul>
         <h3>Agenda de validação</h3>

@@ -139,9 +139,9 @@ async function coletarFontesPrincipais(f: Fetch, opts: { agora?: Date; chaveOpen
 
 function resumoProtocolo(protocolo: ReturnType<typeof executarProtocolo> | null) {
   if (!protocolo) return null
-  const { execucao, varredura } = protocolo.metrics
+  const { execucao } = protocolo.metrics
   return { recall: execucao.recall, precisao: execucao.precisao, maeAmplitude: execucao.maeAmplitude,
-    snrMedidoDb: protocolo.measuredSnrDb, menorSnrTestadaDb: varredura.menorSnrTestadaDb }
+    snrMedidoDb: protocolo.measuredSnrDb }
 }
 
 async function gravarObservacoes(db: BancoLiveCompleto, obs: Observacao[], runId: number): Promise<number> {

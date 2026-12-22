@@ -43,8 +43,8 @@ comunicação não foi validada em um meio físico de transmissão.
 
 - O Nautam Live processa observações públicas elegíveis pelo caminho digital de
   sinal e por um canal emulado.
-- O [simulador web interativo](https://hubstry-harmonic-protocol.vercel.app/)
-  permanece um artefato de demonstração separado.
+- A [demo web](https://hubstry-harmonic-protocol.vercel.app/) lê dados públicos
+  reais do ONS e da SMTR.
 
 ## Estado das aplicações
 

@@ -63,7 +63,6 @@ function renderIndicadores(d) {
   if (!p) { box.append(indicador('Protocolo', 'sem execução', null)); return }
   const ex = p.metricas.execucao
   const q = p.metricas.quadro
-  const menor = p.metricas.varredura.menorSnrTestadaDb
   // Cobertura: quantas séries entraram no quadro e por que as outras ficaram fora.
   const rx = p.canais.receptorHpm || []
   const total = d.series.length
@@ -78,7 +77,7 @@ function renderIndicadores(d) {
   box.append(
     grupo('Cobertura',
       indicador('Séries no quadro', `${noQuadro} de ${total}`, `${semLeitura} sem leitura · ${excluidas.length} excluídas · ${saturadas} saturadas`, noQuadro === total ? 'ok' : 'ruim'),
-      indicador('Leituras por quadro', String(q.valoresPorQuadro), `${num(q.valoresPorSegundoSimulado, 0)} valores/s simulados`),
+      indicador('Leituras por quadro', String(q.valoresPorQuadro), `${num(q.valoresPorSegundoSimulado, 0)} valores/s no canal emulado`),
     ),
     grupo('Detecção de canais',
       indicador('Canais detectados (recall)', pct(ex.recall), `${ex.tp} de ${ex.tp + ex.fn} canais ocupados`, ex.recall >= 0.95 ? 'ok' : 'ruim'),
@@ -128,27 +127,6 @@ function renderLeituras(d) {
 
 function marcarLinha() {
   for (const tr of document.querySelectorAll('#leituras tbody tr')) tr.setAttribute('aria-selected', String(tr.dataset.chave === estado.serie))
-}
-
-function renderVarredura(d) {
-  const tb = $('#varredura tbody')
-  tb.replaceChildren()
-  if (!d.protocolo) return
-  const v = d.protocolo.metricas.varredura
-  for (const l of v.linhas) {
-    const ok = (l.receptorHpm.recall ?? 0) >= 0.95 && (l.receptorHpm.precisao ?? 0) >= 0.99
-    tb.append(el('tr', null,
-      el('td', { class: 'num' }, String(l.snrDb)),
-      el('td', { class: `num ${ok ? 'ok' : 'ruim'}` }, pct(l.receptorHpm.recall)),
-      el('td', { class: `num ${ok ? 'ok' : 'ruim'}` }, pct(l.receptorHpm.precisao)),
-      el('td', { class: 'num' }, num(l.decodificadorCego.falsosPorQuadro, 1)),
-    ))
-  }
-  const menor = v.menorSnrTestadaDb
-  const viz = d.protocolo.metricas.vizinhos || []
-  $('#nota-varredura').textContent = `Menor SNR aprovada: receptor HPM ${menor.receptorHpm == null ? 'nenhuma' : menor.receptorHpm + ' dB'}; decodificador cego ${menor.decodificadorCego == null ? 'nenhuma' : menor.decodificadorCego + ' dB'}. ` + (viz.length
-    ? `Canais mais próximos: ${viz.map((p) => `${p.par} (${num(p.separacaoBins, 1)} bins, recall ${pct(p.recall)})`).join('; ')}. Um bin equivale a ${num(d.protocolo.metricas.quadro.resolucaoHz, 0)} Hz.`
-    : '')
 }
 
 function renderMqtt(d) {
@@ -316,7 +294,7 @@ async function carregar() {
     if (!r.ok) throw new Error(String(r.status))
     const d = await r.json()
     estado.dados = d
-    renderEstado(d); renderIndicadores(d); renderLeituras(d); renderVarredura(d); renderMqtt(d); renderSeletor(d); renderMobilidade(d)
+    renderEstado(d); renderIndicadores(d); renderLeituras(d); renderMqtt(d); renderSeletor(d); renderMobilidade(d)
   } catch {
     const e = $('#estado'); e.dataset.estado = 'falha'; e.textContent = 'API indisponível'
   }

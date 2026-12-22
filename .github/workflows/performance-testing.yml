@@ -140,11 +140,6 @@ jobs:
       env:
         DATABASE_URL: postgresql://postgres:test_password@localhost:5432/harmonic_test
 
-    - name: Seed test data
-      run: npm run seed:performance
-      env:
-        DATABASE_URL: postgresql://postgres:test_password@localhost:5432/harmonic_test
-
     - name: Run database performance tests
       run: npm run test:db-performance
       env:

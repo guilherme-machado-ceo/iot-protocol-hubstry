@@ -148,6 +148,7 @@ export function contar(esperado: (number | null)[], presente: boolean[], falsosE
 export const taxa = (a: number, b: number) => (a + b > 0 ? a / (a + b) : null)
 
 // Varredura de SNR: 20 quadros por SNR, amplitudes e presença sorteadas (p = 0,75).
+// Só para regressão no CI: não roda em produção nem aparece no painel.
 export const SNRS_VARREDURA = [30, 20, 15, 10, 5, 0, -5]
 export function varredura(semente: number, repeticoes = 20) {
   const g = prng(semente)
@@ -177,7 +178,7 @@ export function varredura(semente: number, repeticoes = 20) {
     menorSnrTestadaDb: { receptorHpm: menor('receptorHpm'), decodificadorCego: menor('decodificadorCego') } }
 }
 
-// Os três pares de canais HPM mais próximos em frequência, testados isolados a 20 dB.
+// Os três pares de canais HPM mais próximos em frequência, testados isolados a 20 dB (só no CI).
 export function vizinhos(semente: number, repeticoes = 20) {
   const pares: [number, number][] = []
   for (let i = 0; i < CANAIS.length; i++) for (let j = i + 1; j < CANAIS.length; j++) pares.push([i, j])
@@ -252,8 +253,6 @@ export function executarProtocolo(obs: Observacao[], slotIso: string) {
       execucao: { ...conta, recall: taxa(conta.tp, conta.fn), precisao: taxa(conta.tp, conta.fp),
         maeAmplitude: comErro.length ? comErro.reduce((a, r) => a + Math.abs(r.amplitudeRecebida - r.amplitudeEnviada!), 0) / comErro.length : null,
         tempoMs },
-      varredura: varredura(semente ^ 0x9e3779b9),
-      vizinhos: vizinhos(semente ^ 0x85ebca6b),
       excluidas,
       declaracao: 'simulação de sinal com dados reais; energia e interferência em campo não medidas',
     },
