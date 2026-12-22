@@ -28,11 +28,16 @@ RELOGIOS = [0.997, 1.003, 0.99, 1.01]
 REPETICOES = 50
 
 
+NIVEIS = ("pais", "porto", "sensor", "valor", "horario", "mensagem_integral")
+PELOS_DADOS = ("sensor_nos_dados", "endereco_e_valor_nos_dados")
+
+
 @dataclass(frozen=True)
 class Canal:
-    """Canal emulado: ruído branco (se houver) e relógio do receptor."""
+    """Canal emulado (ruído branco e relógio do receptor) e níveis a medir nele."""
     snr_db: float | None = None
     relogio: float = 1.0
+    niveis: tuple = NIVEIS
 
 
 def grade_uniforme(sensores: List[fm.Sensor]) -> List[fm.Sensor]:
@@ -43,11 +48,11 @@ def grade_uniforme(sensores: List[fm.Sensor]) -> List[fm.Sensor]:
             for s, a, b in zip(sensores, bordas, bordas[1:])]
 
 
-def grades() -> Dict[str, tuple]:
+def grades(dur_valor: float = fm.DUR_VALOR) -> Dict[str, modem.Grade]:
     sensores = fm.carregar_plano()
     uniforme = [float(x) for x in np.linspace(float(fm.ALFABETO[0]), float(fm.ALFABETO[-1]), 16)]
-    return {"harmonica": (sensores, [float(r) for r in fm.ALFABETO]),
-            "uniforme": (grade_uniforme(sensores), uniforme)}
+    return {"harmonica": modem.Grade(sensores, [float(r) for r in fm.ALFABETO], dur_valor),
+            "uniforme": modem.Grade(grade_uniforme(sensores), uniforme, dur_valor)}
 
 
 def leituras_reais() -> Dict[str, dict]:
@@ -66,23 +71,24 @@ def esticar(audio: np.ndarray, fator: float) -> np.ndarray:
     return np.interp(pos * 8, np.arange(8 * n), fino)
 
 
-def _onda(s: fm.Sensor, leitura: dict, alfabeto: List[float], relogio: float) -> np.ndarray:
+def onda_do_quadro(s: fm.Sensor, leitura: dict, grade: modem.Grade, relogio: float) -> np.ndarray:
     valor = leitura[s.grandeza.nome]
     simbolos = fm.codificar(s.razao, leitura["minuto_unix"], valor)
-    onda = modem.modular(fm.valor_para_razao(s, valor), simbolos, alfabeto)
+    onda = modem.modular(fm.valor_para_razao(s, valor), simbolos, grade)
     onda = np.concatenate([np.zeros(960), onda, np.zeros(960)])
     return onda if relogio == 1.0 else esticar(onda, relogio)
 
 
-def _com_ruido(onda: np.ndarray, snr_db: float | None, semente: list) -> np.ndarray:
+def com_ruido(onda: np.ndarray, snr_db: float | None, semente: list) -> np.ndarray:
     if snr_db is None:
         return onda
     ruido = np.random.default_rng(semente).standard_normal(len(onda))
     return onda + ruido * np.sqrt(np.mean(onda ** 2) / 10 ** (snr_db / 10))
 
 
-NIVEIS = ("pais", "porto", "sensor", "valor", "horario", "mensagem_integral")
+SIMBOLOS_ENDERECO = slice(1, 3)   # 8 bits da razão a/b
 SIMBOLOS_HORARIO = slice(3, 10)  # 28 bits do minuto UTC
+SIMBOLOS_VALOR = slice(10, 13)   # 12 bits
 TOLERANCIA_VALOR = 1.0           # °C ou nó
 
 
@@ -97,18 +103,21 @@ def _niveis_do_tom(razao: float, s: fm.Sensor, valor: int, sensores: List[fm.Sen
     return nota
 
 
-def _avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: tuple) -> dict:
+def _avaliar(sinal: np.ndarray, s: fm.Sensor, leitura: dict, grade: modem.Grade) -> dict:
     """O que o receptor concluiu de um quadro, confrontado com o que foi enviado."""
-    sensores, alfabeto = grade
+    sensores = grade.sensores
     valor = leitura[s.grandeza.nome]
     nota = {"grandeza": s.grandeza.nome, "errado": False}
     try:
-        medida = modem.demodular(sinal, modem.localizar(sinal)[0], sensores, alfabeto)
+        medida = modem.demodular(sinal, modem.localizar(sinal)[0], grade)
     except (IndexError, ValueError):
         return nota
     nota.update(_niveis_do_tom(medida["razao_valor"], s, valor, sensores))
     enviados = fm.codificar(s.razao, leitura["minuto_unix"], valor)
-    nota["horario"] = medida["simbolos"][SIMBOLOS_HORARIO] == enviados[SIMBOLOS_HORARIO]
+    igual = lambda parte: medida["simbolos"][parte] == enviados[parte]  # noqa: E731
+    nota["horario"] = igual(SIMBOLOS_HORARIO)
+    nota["sensor_nos_dados"] = igual(SIMBOLOS_ENDERECO)
+    nota["endereco_e_valor_nos_dados"] = igual(SIMBOLOS_ENDERECO) and igual(SIMBOLOS_VALOR)
     try:
         interpretar(medida, sensores)
     except ValueError:
@@ -123,17 +132,17 @@ def _mediana(notas: List[dict], grandeza: str) -> float | None:
     return round(float(np.median(erros)), 2) if erros else None
 
 
-def ensaio(grade: tuple, boas: Dict[str, dict], repeticoes: int,
+def ensaio(grade: modem.Grade, boas: Dict[str, dict], repeticoes: int,
            canal: Canal) -> Dict[str, object]:
     notas: List[dict] = []
-    ativos = [(i, s) for i, s in enumerate(grade[0]) if s.estacao in boas]
+    ativos = [(i, s) for i, s in enumerate(grade.sensores) if s.estacao in boas]
     for i, s in ativos:
-        onda = _onda(s, boas[s.estacao], grade[1], canal.relogio)
-        notas += [_avaliar(_com_ruido(onda, canal.snr_db, [i, rep]), s, boas[s.estacao], grade)
+        onda = onda_do_quadro(s, boas[s.estacao], grade, canal.relogio)
+        notas += [_avaliar(com_ruido(onda, canal.snr_db, [i, rep]), s, boas[s.estacao], grade)
                   for rep in range(repeticoes)]
     return {"quadros": len(notas),
             "recuperado_pct": {n: round(100 * sum(x.get(n, False) for x in notas) / len(notas), 1)
-                               for n in NIVEIS},
+                               for n in canal.niveis},
             "aceitos_errados": sum(x["errado"] for x in notas),
             "erro_mediano_do_tom": {"temperatura_c": _mediana(notas, "temperatura"),
                                     "vento_nos": _mediana(notas, "vento")}}

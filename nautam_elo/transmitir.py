@@ -23,6 +23,7 @@ from nautam_elo import metar, modem
 
 def montar(boas: Dict[str, dict], sensores: List[fm.Sensor]) -> np.ndarray:
     silencio = np.zeros(int(fm.DUR_ENTRE_QUADROS * fm.TAXA))
+    grade = modem.Grade(sensores, fm.ALFABETO)
     partes = [silencio]
     for s in sensores:
         if s.estacao not in boas:
@@ -30,7 +31,7 @@ def montar(boas: Dict[str, dict], sensores: List[fm.Sensor]) -> np.ndarray:
         leitura = boas[s.estacao]
         valor = leitura[s.grandeza.nome]
         simbolos = fm.codificar(s.razao, leitura["minuto_unix"], valor)
-        partes += [modem.modular(fm.valor_para_razao(s, valor), simbolos, fm.ALFABETO),
+        partes += [modem.modular(fm.valor_para_razao(s, valor), simbolos, grade),
                    silencio]
     return np.concatenate(partes)
 

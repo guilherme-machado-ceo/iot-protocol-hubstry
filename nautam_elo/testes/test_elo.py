@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from hpg_core.omnigrid import compute_hn
-from nautam_elo import arvore, comparar, metar, modem
+from nautam_elo import arvore, comparar, energia, metar, modem
 from nautam_elo import formato as fm
 from nautam_elo.conferir import diferencas
 from nautam_elo.receber import receber
@@ -154,7 +154,8 @@ class Defeitos(unittest.TestCase):
         rio = next(s for s in SENSORES if s.estacao == "SBRJ")
         lima = next(s for s in SENSORES if s.estacao == "SPJC")
         onda = modem.modular(fm.valor_para_razao(lima, 28),
-                             fm.codificar(rio.razao, 29965560, 28), fm.ALFABETO)
+                             fm.codificar(rio.razao, 29965560, 28),
+                             modem.Grade(SENSORES, fm.ALFABETO))
         saida = receber(np.concatenate([np.zeros(500), onda, np.zeros(500)]))
         self.assertEqual(saida["leituras"], [])
         self.assertIn("fora do galho", saida["rejeitados"][0]["motivo"])
@@ -170,6 +171,34 @@ class Defeitos(unittest.TestCase):
         self.assertEqual((r["recuperado_pct"]["mensagem_integral"], r["aceitos_errados"]),
                          (100.0, 0))
         self.assertEqual(set(r["erro_mediano_do_tom"]), {"temperatura_c", "vento_nos"})
+
+
+class Energia(unittest.TestCase):
+    def test_endereco_e_valor_custam_a_mesma_energia_no_tom_e_nos_dados(self):
+        partes = (comparar.SIMBOLOS_ENDERECO, comparar.SIMBOLOS_VALOR)
+        tons = sum(p.stop - p.start for p in partes)
+        self.assertAlmostEqual(tons * fm.DUR_SIMBOLO, fm.DUR_VALOR)
+        # Os trechos medidos são mesmo os do endereço e os do valor.
+        base = fm.codificar(Fraction(9, 11), 29965560, 28)
+        for outro, parte in ((fm.codificar(Fraction(6, 7), 29965560, 28), partes[0]),
+                             (fm.codificar(Fraction(9, 11), 29965560, 2047), partes[1])):
+            mudou = [i for i in range(13) if base[i] != outro[i]]
+            self.assertTrue(mudou and all(parte.start <= i < parte.stop for i in mudou))
+
+    def test_codigo_compacto_e_unico_e_volta_inteiro(self):
+        codigos = {tuple(energia.codigo_compacto(i, s, s.grandeza.minimo + v))
+                   for i, s in enumerate(SENSORES) for v in range(energia.VALORES)}
+        self.assertEqual(len(codigos), len(SENSORES) * energia.VALORES)
+        self.assertLess(max(map(max, codigos)), len(fm.ALFABETO))
+        boas, _ = metar.validar(GRAVADO["registros"], ESTACOES, AGORA)
+        for nome, grade in comparar.grades().items():
+            self.assertEqual(energia.ensaio_compacto(grade, boas, 1, None), 100.0, nome)
+
+    def test_tom_curto_funciona_sem_ruido(self):
+        boas, _ = metar.validar(GRAVADO["registros"], ESTACOES, AGORA)
+        for nome, grade in comparar.grades(fm.DUR_SIMBOLO).items():
+            r = comparar.ensaio(grade, boas, 1, comparar.Canal())["recuperado_pct"]
+            self.assertEqual((r["sensor"], r["valor"]), (100.0, 100.0), nome)
 
 
 class Fonte(unittest.TestCase):
