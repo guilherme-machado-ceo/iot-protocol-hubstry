@@ -22,6 +22,16 @@ itself prove that a corresponding interface was deployed.
   rotation, which ran on invented inputs. The experimental modules remain.
 - Fictional device records and random sensor readings (`server/prisma/seed.ts`).
 
+### Added
+
+- `nautam_elo/`: audio link with separate transmitter and receiver programs.
+  The receiver gets only a WAV file and recovers address, value, time, and
+  CRC check, using real weather readings near Latin American ports. The H16
+  tree defines hierarchical address intervals; the value tone is interpolated
+  inside them. The channel is emulated in software. Under emulated Gaussian
+  noise, message recovery is similar to a uniform grid and the value tone is
+  less precise.
+
 ### Documentation
 
 - Consolidated the public capability surface in English and Portuguese.
