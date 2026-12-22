@@ -1,100 +1,135 @@
 name: Qualificação SMTR (só leitura)
 
-# NAUTAM-DT-02/DT-03 — qualificação longitudinal da fonte de mobilidade.
+# NAUTAM-DT-03 — qualificação longitudinal da fonte de mobilidade.
 # Só lê a API pública da SMTR (sem chave). Sem deploy, sem AWS, sem GCP, sem segredos.
-# Cada execução que coleta grava um resumo agregado e minimizado (sem coordenadas) como artefato.
+# Grava resumos agregados, sem coordenadas, como artefato. Nada é simulado ou preenchido.
 #
-# CRON ATIVO (NAUTAM-DT-03), com limite temporal explícito:
-#   - T0 vem da variável de repositório QUALIFICACAO_SMTR_T0 (hora cheia UTC, ex.: 2026-12-14T00:00:00Z),
-#     definida pelo fundador depois da primeira execução agendada. Não é segredo.
-#   - Sem T0, antes de T0 ou a partir de T0+168h, a execução agendada termina SEM coletar e sem artefato.
-#   - Seleção = [T0, T0+72h); validação = [T0+72h, T0+168h).
-#   - Execução manual (workflow_dispatch) coleta, mas fica fora da amostra agendada.
-#   - O workflow não tem permissão de escrita e não altera a si próprio.
-#   - Desativação definitiva: ver docs/pt/nautam-live-mobilidade.md, seção 8.
-# Limitações conhecidas do GitHub Actions:
-#   - execuções agendadas podem atrasar e, em horários de pico, ser descartadas;
-#   - em repositório público, workflows agendados são desativados após 60 dias sem atividade;
-#   - a frequência nominal não é a efetiva: "selecionar" e "validar" medem slots cobertos,
-#     ausentes, atrasados e indisponíveis a partir dos próprios artefatos.
+# COMO COLETA: cada execução cobre 22 slots de 15 min (5h30; o limite do GitHub é 6 h).
+# Antes, uma execução cobria um slot, e o agendador do GitHub entregou 29 de 672 em 7 dias.
+# Um disparo que chega durante uma coleta fica na fila e começa quando ela termina.
+#
+# AUTORIZAÇÃO E PARADA:
+#   - Só há coleta com a variável QUALIFICACAO_SMTR_T0 (hora cheia UTC) definida pelo
+#     fundador, e só em [T0, T0+168h). Fora disso, a execução termina sem ler a fonte.
+#   - Para parar antes: apagar a variável e cancelar a execução em andamento.
+#   - O workflow não tem permissão de escrita e não dispara a si próprio.
 on:
   workflow_dispatch:
     inputs:
-      servico:
-        description: 'Linha (serviço) consultada'
-        type: string
-        default: '483'
+      acao:
+        description: 'amostra = um minuto, fora da análise; coletar = 5h30 dentro da janela de T0; avaliar = resultado'
+        type: choice
+        options: [amostra, coletar, avaliar]
+        default: amostra
   schedule:
-    - cron: '7,22,37,52 * * * *'   # nominal de 15 min, fora dos minutos cheios (menos fila)
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  group: qualificacao-smtr
+  # Uma coleta por vez. Amostra e avaliação usam fila própria e não a interrompem.
+  group: qualificacao-smtr-${{ (inputs.acao == 'amostra' || inputs.acao == 'avaliar') && inputs.acao || 'ciclo' }}
   cancel-in-progress: false
 
 jobs:
-  coletar:
+  ciclo:
+    if: github.event_name == 'schedule' || inputs.acao == 'coletar'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
-      - name: Registrar início (UTC, antes de qualquer coleta)
-        id: inicio
-        run: echo "inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v7
         with:
           sparse-checkout: deploy/live
           persist-credentials: false
-
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-
-      - name: Decidir slot e janela (coleta só em [T0, T0+168h) ou manual)
-        id: janela
+      - name: Coletar os slots desta execução
         env:
-          EVENTO: ${{ github.event_name }}
-          INICIO: ${{ steps.inicio.outputs.inicio }}
           T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
         run: |
-          python3 -I deploy/live/qualificar_smtr.py janela --evento "$EVENTO" --inicio "$INICIO" --t0 "$T0" > decisao.txt
-          cat decisao.txt >> "$GITHUB_OUTPUT"
-          cat decisao.txt
-          { echo '### Decisão'; echo '```'; cat decisao.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if grep -q '^coletar=false' decisao.txt; then
-            echo "::notice::Sem coleta: $(grep '^motivo=' decisao.txt | cut -d= -f2)"
-          fi
-
-      - name: Coletar um minuto fechado da linha (resumo sem coordenadas)
-        if: steps.janela.outputs.coletar == 'true'
-        env:
-          SERVICO: ${{ inputs.servico || '483' }}
-        run: |
           mkdir -p evidencias
-          python3 -I deploy/live/qualificar_smtr.py coletar --servico "$SERVICO" --saida evidencias --minutos 1
-
-      - name: Registrar execução (slot nominal, início, coleta, término)
-        if: ${{ !cancelled() && steps.janela.outputs.coletar == 'true' }}
-        env:
-          EVENTO: ${{ github.event_name }}
-          CRON: ${{ github.event.schedule }}
-          RUN_ID: ${{ github.run_id }}
-          TENTATIVA: ${{ github.run_attempt }}
-          INICIO: ${{ steps.inicio.outputs.inicio }}
-          T0: ${{ steps.janela.outputs.t0 }}
-          JANELA: ${{ steps.janela.outputs.janela }}
-          SLOT: ${{ steps.janela.outputs.slot }}
-        run: |
-          mkdir -p evidencias
-          python3 -I deploy/live/qualificar_smtr.py registrar --saida evidencias --evento "$EVENTO" --cron "$CRON" \
-            --run-id "$RUN_ID" --tentativa "$TENTATIVA" --inicio "$INICIO" --t0 "$T0" --janela "$JANELA" --slot "$SLOT"
-
+          python3 -I deploy/live/qualificar_smtr.py ciclo --servico 483 --saida evidencias --t0 "$T0" \
+            --run-id "$GITHUB_RUN_ID" --tentativa "$GITHUB_RUN_ATTEMPT" | tee ciclo.txt
+          { echo '### Ciclo'; echo '```'; tail -1 ciclo.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # Também após falha ou cancelamento: o que já foi coletado não se perde.
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.janela.outputs.coletar == 'true' }}
+        if: always()
         with:
           name: qualificacao-smtr-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidencias/
           retention-days: 30
-          if-no-files-found: error
+          if-no-files-found: ignore
+
+  amostra:
+    if: inputs.acao == 'amostra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy/live
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Ler um minuto fechado da linha
+        run: |
+          inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          python3 -I deploy/live/qualificar_smtr.py coletar --servico 483 --saida evidencias
+          python3 -I deploy/live/qualificar_smtr.py registrar --saida evidencias --evento workflow_dispatch \
+            --run-id "$GITHUB_RUN_ID" --inicio "$inicio" --janela manual | tee registro.txt
+          { echo '### Amostra (fora da análise)'; echo '```json'; cat evidencias/coleta-*.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qualificacao-smtr-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidencias/
+          retention-days: 30
+
+  avaliar:
+    if: inputs.acao == 'avaliar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy/live
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Baixar as coletas dos últimos 30 dias
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p artefatos
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false and (.name | startswith("qualificacao-smtr-"))) | "\(.id) \(.name)"' > lista.txt
+          while read -r id nome; do
+            gh api "repos/$REPO/actions/artifacts/$id/zip" > a.zip
+            mkdir -p "artefatos/$nome"
+            unzip -qo a.zip -d "artefatos/$nome"
+          done < lista.txt
+          echo "Artefatos lidos: $(wc -l < lista.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # A frota é escolhida só com as primeiras 72 h; a validação usa só as 96 h seguintes.
+      - name: Selecionar a frota e validar
+        env:
+          T0: ${{ vars.QUALIFICACAO_SMTR_T0 }}
+        run: |
+          test -n "$T0" || { echo "::error::QUALIFICACAO_SMTR_T0 não definida"; exit 1; }
+          mkdir -p resultado
+          python3 -I deploy/live/qualificar_smtr.py selecionar --entrada artefatos --t0 "$T0" --saida resultado/selecao.json
+          python3 -I deploy/live/qualificar_smtr.py validar --entrada artefatos --selecao resultado/selecao.json | tee resultado/validacao.json
+          { echo '### Resultado'; echo '```json'; cat resultado/validacao.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: resultado-smtr-${{ github.run_id }}
+          path: resultado/
+          retention-days: 90
+          if-no-files-found: ignore
