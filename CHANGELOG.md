@@ -24,6 +24,10 @@ itself prove that a corresponding interface was deployed.
 
 ### Added
 
+- `nautam_elo/v2/`: experimental second version of the audio link, kept apart
+  from version 1. Same duration and energy, with a longer sync sweep, compact
+  data, and single-symbol error correction. Under emulated Gaussian noise at
+  -20 dB, it recovers 98.8% of full messages versus 41.2% for version 1.
 - `nautam_elo/`: audio link with separate transmitter and receiver programs.
   The receiver gets only a WAV file and recovers address, value, time, and
   CRC check, using real weather readings near Latin American ports. The H16

@@ -40,7 +40,7 @@ def modular(razao_valor: float, simbolos: Sequence[int], grade: Grade) -> np.nda
     return AMPLITUDE * np.concatenate(partes)
 
 
-def _pico(trecho: np.ndarray, lo: float, hi: float) -> float:
+def pico(trecho: np.ndarray, lo: float, hi: float) -> float:
     """Frequência do tom mais forte entre lo e hi, com interpolação parabólica."""
     n = 1 << 18
     esp = np.abs(np.fft.rfft(trecho * np.hanning(len(trecho)), n))
@@ -86,12 +86,12 @@ def demodular(audio: np.ndarray, inicio: int, grade: Grade) -> Dict[str, object]
                              inicio + int((t + d) * fm.TAXA)]
     folga = 0.010
     t = fm.DUR_VARREDURA + fm.DUR_PAUSA
-    piloto = _pico(seg(t + folga, fm.DUR_PILOTO - 2 * folga), 0.97 * fm.F0, 1.03 * fm.F0)
+    piloto = pico(seg(t + folga, fm.DUR_PILOTO - 2 * folga), 0.97 * fm.F0, 1.03 * fm.F0)
     escala = fm.F0 / piloto  # > 1 quando o áudio chegou esticado
     t = (t + fm.DUR_PILOTO) * escala
     lo = min(s.faixa[0] for s in grade.sensores) * piloto
     hi = max(s.faixa[1] for s in grade.sensores) * piloto
-    razao = _pico(seg(t + folga, grade.dur_valor * escala - 2 * folga), lo, hi) / piloto
+    razao = pico(seg(t + folga, grade.dur_valor * escala - 2 * folga), lo, hi) / piloto
     t += grade.dur_valor * escala
 
     simbolos = []
