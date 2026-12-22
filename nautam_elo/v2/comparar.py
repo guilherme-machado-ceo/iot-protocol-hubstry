@@ -14,7 +14,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 import numpy as np
 
@@ -92,22 +92,30 @@ def rodar(tarefa: tuple) -> tuple:
     return (versao, db, relogio), notas
 
 
+def _resumir(notas: List[dict]) -> dict:
+    taxas = {n: wilson(sum(x[n] for x in notas), len(notas)) for n in NIVEIS}
+    return {**taxas, "aceitas_erradas": sum(x["errada"] for x in notas)}
+
+
+def _medidas(versao: str) -> dict:
+    q = quadro(versao, alvos()[0])
+    return {"segundos": round((len(q) - 2 * MARGEM) / v1.TAXA, 3),
+            "energia": round(float(np.sum(q ** 2)) / v1.TAXA, 5)}
+
+
+def _linha(por_versao: Dict[str, List[dict]]) -> dict:
+    ganho = {v: diferenca_pareada(por_versao[v], por_versao["v1"], "mensagem")
+             for v in ("v2", "v2_com_tom")}
+    return {**{v: _resumir(ns) for v, ns in por_versao.items()}, "ganho_sobre_v1": ganho}
+
+
 def comparar(repeticoes: int = REPETICOES) -> dict:
     with ProcessPoolExecutor() as fila:
         notas = dict(fila.map(rodar, product(VERSOES, CANAIS, [repeticoes])))
-    alvo = alvos()[0]
-    saida: dict = {"canal": "emulado em software", "leituras": "reais (NOAA, METAR)",
-                   "quadro": {v: {"segundos": round((len(quadro(v, alvo)) - 2 * MARGEM) / v1.TAXA, 3),
-                                  "energia": round(float(np.sum(quadro(v, alvo) ** 2)) / v1.TAXA, 5)}
-                              for v in VERSOES}, "resultados": {}}
-    for db, relogio in CANAIS:
-        por_versao = {v: notas[v, db, relogio] for v in VERSOES}
-        linha = {v: {**{n: wilson(sum(x[n] for x in ns), len(ns)) for n in NIVEIS},
-                     "aceitas_erradas": sum(x["errada"] for x in ns)} for v, ns in por_versao.items()}
-        linha["ganho_sobre_v1"] = {v: diferenca_pareada(por_versao[v], por_versao["v1"], "mensagem")
-                                   for v in ("v2", "v2_com_tom")}
-        saida["resultados"][f"{db} dB, relogio {100 * (relogio - 1):+.1f}%"] = linha
-    return saida
+    return {"canal": "emulado em software", "leituras": "reais (NOAA, METAR)",
+            "quadro": {v: _medidas(v) for v in VERSOES},
+            "resultados": {f"{db} dB, relogio {100 * (r - 1):+.1f}%":
+                           _linha({v: notas[v, db, r] for v in VERSOES}) for db, r in CANAIS}}
 
 
 if __name__ == "__main__":
