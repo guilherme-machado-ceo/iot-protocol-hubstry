@@ -24,6 +24,9 @@ itself prove that a corresponding interface was deployed.
 
 ### Added
 
+- Nautam LATAM page (`/latam`, in Portuguese, Spanish, and English): map of 12
+  ports, address tree, audio, spectrum, and a receiver that runs in the browser
+  and labels partial versus CRC-verified information.
 - `nautam_elo/`: audio link with separate transmitter and receiver programs.
   The receiver gets only a WAV file and recovers address, value, time, and
   CRC check, using real weather readings near Latin American ports. The H16

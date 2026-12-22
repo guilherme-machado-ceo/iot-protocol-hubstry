@@ -1,0 +1,175 @@
+export const IDIOMAS = ['pt', 'es', 'en'] as const;
+export type Idioma = (typeof IDIOMAS)[number];
+export const LOCALE: Record<Idioma, string> = { pt: 'pt-BR', es: 'es', en: 'en' };
+export const NOME_IDIOMA: Record<Idioma, string> = { pt: 'Português', es: 'Español', en: 'English' };
+
+const PAISES: Record<Idioma, Record<string, string>> = {
+  pt: {},
+  es: { Uruguai: 'Uruguay', Colômbia: 'Colombia', Equador: 'Ecuador', Peru: 'Perú' },
+  en: { Uruguai: 'Uruguay', Brasil: 'Brazil', Colômbia: 'Colombia', Equador: 'Ecuador', México: 'Mexico' },
+};
+export const nomePais = (i: Idioma, n: string) => PAISES[i][n] ?? n;
+export const nomePorto = (i: Idioma, n: string) => (i !== 'pt' && n === 'Montevidéu' ? 'Montevideo' : n);
+
+// Aeroporto de cada código e sua posição, como publicada pela fonte.
+export const ESTACAO: Record<string, { nome: string; lat: number; lon: number }> = {
+  SUMU: { nome: 'Carrasco', lat: -34.838, lon: -56.031 },
+  SABE: { nome: 'Jorge Newbery', lat: -34.559, lon: -58.416 },
+  SCVM: { nome: 'Concón / Viña del Mar', lat: -32.947, lon: -71.479 },
+  SBNF: { nome: 'Navegantes', lat: -26.88, lon: -48.651 },
+  SBST: { nome: 'Santos', lat: -23.924, lon: -46.305 },
+  SBRJ: { nome: 'Santos Dumont', lat: -22.91, lon: -43.163 },
+  SPJC: { nome: 'Jorge Chávez', lat: -12.024, lon: -77.113 },
+  SEGU: { nome: 'José Joaquín de Olmedo', lat: -2.158, lon: -79.884 },
+  SKCG: { nome: 'Rafael Núñez', lat: 10.447, lon: -75.516 },
+  SKBQ: { nome: 'Ernesto Cortissoz', lat: 10.883, lon: -74.78 },
+  MMZO: { nome: 'Playa de Oro', lat: 19.147, lon: -104.565 },
+  MMVR: { nome: 'Heriberto Jara', lat: 19.144, lon: -96.189 },
+};
+
+const pt = {
+  titulo: 'O clima de 12 portos viaja em um som',
+  intro: 'Escolha um porto. A leitura real de um aeroporto da região vira um arquivo de áudio, e um receptor que recebe só esse arquivo recupera a mensagem.',
+  comLeitura: (n: number) => `${n} de 12 portos com leitura recente`,
+  semFonte: 'A fonte meteorológica não respondeu. Nenhuma leitura é exibida nem substituída. Recarregue a página em alguns minutos.',
+  legendaCom: 'Com leitura recente', legendaSem: 'Sem leitura recente',
+  mapa: 'Mapa dos 12 portos em 8 países da América Latina', notaMapa: 'O ponto marca o aeroporto que mede o clima, não o cais.',
+  estacao: 'Aeroporto', observado: 'Observado em', idade: (min: number) => `há ${min} min`,
+  boletim: 'Boletim original', temperatura: 'Temperatura', vento: 'Vento', nos: 'nós',
+  semLeitura: 'Sem leitura para transmitir', ultima: 'Último boletim',
+  recusa: {
+    ausente: 'A fonte não trouxe boletim desta estação.', antiga: 'O boletim mais novo tem mais de 2 horas.',
+    futura: 'O boletim tem data adiante do relógio.', incompleta: 'O boletim veio incompleto.',
+    estacao: 'O boletim pertence a outra estação.', horario: 'O horário do boletim difere do registro da fonte.',
+    campos: 'Os números da fonte não batem com o boletim original.',
+    faixa: 'O valor passa do limite do plano (−20 a 60 °C, 0 a 80 nós) e não foi transmitido.',
+  },
+  ruido: 'Ruído no canal', semRuido: 'Sem ruído', ruidoForte: { '-14': 'Forte (−14 dB)', '-20': 'Muito forte (−20 dB)', '-24': 'Extremo (−24 dB)' },
+  notaRuido: 'O ruído é emulado em software. A leitura é real.',
+  transmitir: 'Transmitir', volume: 'Vai tocar um som agudo de 1,3 segundo.', baixar: 'Baixar o áudio (WAV)',
+  audio: 'Áudio transmitido', espectro: 'Espectro do áudio: tempo na horizontal, frequência na vertical',
+  partes: ['Início', 'Fundamental', 'Tom de valor', 'Bloco de dados'],
+  enviado: 'Enviado', recebido: 'Recebido só pelo áudio',
+  integral: 'Mensagem integral verificada', integralTexto: 'O CRC confere, e o tom de valor confirma os dados.',
+  parcial: 'Informação parcial, sem confirmação', nada: 'Nada recuperado', nadaTexto: 'O receptor não encontrou o início da mensagem no ruído.',
+  parcialSem: 'O tom de valor caiu fora dos intervalos conhecidos.',
+  motivo: {
+    crc: 'O CRC não confere. O que aparece abaixo vem só do tom de valor e pode estar errado.',
+    endereco: 'O endereço recebido não existe no plano.', galho: 'O tom de valor e os dados indicam sensores diferentes.', valor: 'O tom de valor não confirma o valor dos dados.',
+  },
+  crc: 'CRC', confere: 'Confere', naoConfere: 'Não confere', crcExplica: 'CRC (código de verificação de erro) detecta mensagem corrompida na transmissão.',
+  pais: 'País', porto: 'Porto', sensor: 'Sensor', valor: 'Valor', horario: 'Horário', naoRecebido: 'Não recuperado', doTom: 'tom', dosDados: 'dados',
+  frequencias: 'Como o tom carrega endereço e valor',
+  freqTexto: 'As 159 razões do H16 formam uma árvore. Ela divide as frequências em intervalos: país, porto e sensor. A posição do tom dentro do intervalo é o valor.',
+  fundamental: 'Fundamental', razaoSensor: 'Razão do sensor', intervalo: 'Intervalo do sensor', transmitida: 'Frequência transmitida',
+  continua: 'O tom de valor é contínuo. Em geral, não coincide com uma das 159 razões.',
+  arvore: 'Árvore de endereços', arvoreTexto: 'Cada nível fica dentro do intervalo do nível acima.',
+  regua: 'Faixa de cada sensor na escala de frequência', limites: 'O que esta página não prova',
+  limitesLista: [
+    'O canal é emulado em software. Não houve teste pelo ar nem por rádio.',
+    'Sob ruído gaussiano emulado, a grade harmônica recupera mensagens de modo semelhante a uma grade uniforme e é menos precisa no valor.',
+    'Uma fundamental comporta 8 países neste plano.', 'Não há criptografia nem correção de erro.',
+    'Não serve para navegação nem para decisão operacional.',
+  ],
+  fonte: 'Fonte: METAR (boletim meteorológico de aeroporto), NOAA, agência de oceanos e atmosfera dos Estados Unidos. Domínio público.',
+  contornos: 'Contornos: Natural Earth, domínio público.', codigo: 'Código no GitHub', demo: 'Demonstração com energia e ônibus', estagio: 'Estágio experimental, TRL 3 (nível de maturidade tecnológica, de 1 a 9).',
+};
+export type Textos = typeof pt;
+
+const es: Textos = {
+  titulo: 'El clima de 12 puertos viaja en un sonido',
+  intro: 'Elige un puerto. La lectura real de un aeropuerto de la zona se convierte en un archivo de audio, y un receptor que recibe solo ese archivo recupera el mensaje.',
+  comLeitura: (n) => `${n} de 12 puertos con lectura reciente`,
+  semFonte: 'La fuente meteorológica no respondió. No se muestra ni se sustituye ninguna lectura. Recarga la página en unos minutos.',
+  legendaCom: 'Con lectura reciente', legendaSem: 'Sin lectura reciente',
+  mapa: 'Mapa de los 12 puertos en 8 países de América Latina', notaMapa: 'El punto marca el aeropuerto que mide el clima, no el muelle.',
+  estacao: 'Aeropuerto', observado: 'Observado el', idade: (min) => `hace ${min} min`,
+  boletim: 'Informe original', temperatura: 'Temperatura', vento: 'Viento', nos: 'nudos',
+  semLeitura: 'Sin lectura para transmitir', ultima: 'Último informe',
+  recusa: {
+    ausente: 'La fuente no trajo un informe de esta estación.', antiga: 'El informe más nuevo tiene más de 2 horas.',
+    futura: 'El informe tiene una fecha posterior al reloj.', incompleta: 'El informe llegó incompleto.',
+    estacao: 'El informe pertenece a otra estación.', horario: 'La hora del informe difiere del registro de la fuente.',
+    campos: 'Los números de la fuente no coinciden con el informe original.',
+    faixa: 'El valor supera el límite del plan (−20 a 60 °C, 0 a 80 nudos) y no se transmitió.',
+  },
+  ruido: 'Ruido en el canal', semRuido: 'Sin ruido', ruidoForte: { '-14': 'Fuerte (−14 dB)', '-20': 'Muy fuerte (−20 dB)', '-24': 'Extremo (−24 dB)' },
+  notaRuido: 'El ruido se emula por software. La lectura es real.',
+  transmitir: 'Transmitir', volume: 'Sonará un tono agudo de 1,3 segundos.', baixar: 'Descargar el audio (WAV)',
+  audio: 'Audio transmitido', espectro: 'Espectro del audio: tiempo en horizontal, frecuencia en vertical',
+  partes: ['Inicio', 'Fundamental', 'Tono de valor', 'Bloque de datos'],
+  enviado: 'Enviado', recebido: 'Recibido solo por el audio',
+  integral: 'Mensaje completo verificado', integralTexto: 'El CRC coincide y el tono de valor confirma los datos.',
+  parcial: 'Información parcial, sin confirmar', nada: 'Nada recuperado', nadaTexto: 'El receptor no encontró el inicio del mensaje en el ruido.',
+  parcialSem: 'El tono de valor cayó fuera de los intervalos conocidos.',
+  motivo: {
+    crc: 'El CRC no coincide. Lo que aparece abajo viene solo del tono de valor y puede ser incorrecto.',
+    endereco: 'La dirección recibida no existe en el plan.', galho: 'El tono de valor y los datos indican sensores distintos.', valor: 'El tono de valor no confirma el valor de los datos.',
+  },
+  crc: 'CRC', confere: 'Coincide', naoConfere: 'No coincide', crcExplica: 'El CRC (código de verificación de errores) detecta mensajes dañados en la transmisión.',
+  pais: 'País', porto: 'Puerto', sensor: 'Sensor', valor: 'Valor', horario: 'Hora', naoRecebido: 'No recuperado', doTom: 'tono', dosDados: 'datos',
+  frequencias: 'Cómo el tono lleva dirección y valor',
+  freqTexto: 'Las 159 razones del H16 forman un árbol. El árbol divide las frecuencias en intervalos: país, puerto y sensor. La posición del tono dentro del intervalo es el valor.',
+  fundamental: 'Fundamental', razaoSensor: 'Razón del sensor', intervalo: 'Intervalo del sensor', transmitida: 'Frecuencia transmitida',
+  continua: 'El tono de valor es continuo. En general, no coincide con una de las 159 razones.',
+  arvore: 'Árbol de direcciones', arvoreTexto: 'Cada nivel queda dentro del intervalo del nivel superior.',
+  regua: 'Banda de cada sensor en la escala de frecuencia', limites: 'Lo que esta página no demuestra',
+  limitesLista: [
+    'El canal se emula por software. No hubo pruebas por el aire ni por radio.',
+    'Con ruido gaussiano emulado, la grilla armónica recupera mensajes de forma similar a una grilla uniforme y es menos precisa en el valor.',
+    'Una fundamental admite 8 países en este plan.', 'No hay cifrado ni corrección de errores.',
+    'No sirve para la navegación ni para decisiones operativas.',
+  ],
+  fonte: 'Fuente: METAR (informe meteorológico de aeropuerto), NOAA, agencia de océanos y atmósfera de Estados Unidos. Dominio público.',
+  contornos: 'Contornos: Natural Earth, dominio público.', codigo: 'Código en GitHub', demo: 'Demostración con energía y autobuses', estagio: 'Etapa experimental, TRL 3 (nivel de madurez tecnológica, de 1 a 9).',
+};
+
+const en: Textos = {
+  titulo: 'The weather at 12 ports travels in a sound',
+  intro: 'Pick a port. A real reading from an airport in the area becomes an audio file, and a receiver that gets only that file recovers the message.',
+  comLeitura: (n) => `${n} of 12 ports with a recent reading`,
+  semFonte: 'The weather source did not respond. No reading is shown or replaced. Reload the page in a few minutes.',
+  legendaCom: 'Recent reading', legendaSem: 'No recent reading',
+  mapa: 'Map of the 12 ports in 8 Latin American countries', notaMapa: 'The dot marks the airport that measures the weather, not the dock.',
+  estacao: 'Airport', observado: 'Observed at', idade: (min) => `${min} min ago`,
+  boletim: 'Original report', temperatura: 'Temperature', vento: 'Wind', nos: 'knots',
+  semLeitura: 'No reading to transmit', ultima: 'Latest report',
+  recusa: {
+    ausente: 'The source returned no report for this station.', antiga: 'The newest report is more than 2 hours old.',
+    futura: 'The report is dated ahead of the clock.', incompleta: 'The report arrived incomplete.',
+    estacao: 'The report belongs to another station.', horario: 'The report time differs from the source record.',
+    campos: 'The source values do not match the original report.',
+    faixa: 'The value exceeds the plan limit (−20 to 60 °C, 0 to 80 knots) and was not transmitted.',
+  },
+  ruido: 'Channel noise', semRuido: 'No noise', ruidoForte: { '-14': 'Strong (−14 dB)', '-20': 'Very strong (−20 dB)', '-24': 'Extreme (−24 dB)' },
+  notaRuido: 'The noise is emulated in software. The reading is real.',
+  transmitir: 'Transmit', volume: 'A high-pitched 1.3-second sound will play.', baixar: 'Download the audio (WAV)',
+  audio: 'Transmitted audio', espectro: 'Audio spectrum: time across, frequency up',
+  partes: ['Start', 'Funda\u00admental', 'Value tone', 'Data block'],
+  enviado: 'Sent', recebido: 'Received from the audio alone',
+  integral: 'Full message verified', integralTexto: 'The CRC matches, and the value tone confirms the data.',
+  parcial: 'Partial information, unconfirmed', nada: 'Nothing recovered', nadaTexto: 'The receiver could not find the start of the message in the noise.',
+  parcialSem: 'The value tone fell outside the known intervals.',
+  motivo: {
+    crc: 'The CRC does not match. What appears below comes from the value tone alone and may be wrong.',
+    endereco: 'The received address is not in the plan.', galho: 'The value tone and the data point to different sensors.', valor: 'The value tone does not confirm the data value.',
+  },
+  crc: 'CRC', confere: 'Matches', naoConfere: 'Does not match', crcExplica: 'CRC (cyclic redundancy check) detects messages damaged in transmission.',
+  pais: 'Country', porto: 'Port', sensor: 'Sensor', valor: 'Value', horario: 'Time', naoRecebido: 'Not recovered', doTom: 'tone', dosDados: 'data',
+  frequencias: 'How the tone carries address and value',
+  freqTexto: 'The 159 H16 ratios form a tree. It divides frequencies into intervals: country, port, and sensor. The position of the tone inside the interval is the value.',
+  fundamental: 'Fundamental', razaoSensor: 'Sensor ratio', intervalo: 'Sensor interval', transmitida: 'Transmitted frequency',
+  continua: 'The value tone is continuous. It usually does not coincide with one of the 159 ratios.',
+  arvore: 'Address tree', arvoreTexto: 'Each level sits inside the interval of the level above.',
+  regua: 'Band of each sensor on the frequency scale', limites: 'What this page does not prove',
+  limitesLista: [
+    'The channel is emulated in software. Nothing was tested over the air or by radio.',
+    'Under emulated Gaussian noise, the harmonic grid recovers messages about as well as a uniform grid and is less precise on the value.',
+    'One fundamental holds 8 countries in this plan.', 'There is no encryption or error correction.',
+    'Not for navigation or operational decisions.',
+  ],
+  fonte: 'Source: METAR (airport weather report), NOAA, the US ocean and atmosphere agency. Public domain.',
+  contornos: 'Outlines: Natural Earth, public domain.', codigo: 'Code on GitHub', demo: 'Demo with energy and buses', estagio: 'Experimental stage, TRL 3 (technology readiness level, 1 to 9).',
+};
+
+export const TEXTOS: Record<Idioma, Textos> = { pt, es, en };

@@ -1,0 +1,113 @@
+{
+  "_nota": "Países em ordem de sul para norte. A estação é um aeroporto na região do porto, não um sensor dentro dele.",
+  "paises": [
+    {
+      "nome": "Uruguai",
+      "razao": "1/4",
+      "portos": [
+        {
+          "nome": "Montevidéu",
+          "estacao": "SUMU",
+          "razao": "1/5"
+        }
+      ]
+    },
+    {
+      "nome": "Argentina",
+      "razao": "2/5",
+      "portos": [
+        {
+          "nome": "Buenos Aires",
+          "estacao": "SABE",
+          "razao": "3/7"
+        }
+      ]
+    },
+    {
+      "nome": "Chile",
+      "razao": "3/5",
+      "portos": [
+        {
+          "nome": "Valparaíso",
+          "estacao": "SCVM",
+          "razao": "4/7"
+        }
+      ]
+    },
+    {
+      "nome": "Brasil",
+      "razao": "3/4",
+      "portos": [
+        {
+          "nome": "Itajaí-Navegantes",
+          "estacao": "SBNF",
+          "razao": "5/7"
+        },
+        {
+          "nome": "Santos",
+          "estacao": "SBST",
+          "razao": "7/9"
+        },
+        {
+          "nome": "Rio de Janeiro",
+          "estacao": "SBRJ",
+          "razao": "5/6"
+        }
+      ]
+    },
+    {
+      "nome": "Peru",
+      "razao": "4/3",
+      "portos": [
+        {
+          "nome": "Callao",
+          "estacao": "SPJC",
+          "razao": "5/4"
+        }
+      ]
+    },
+    {
+      "nome": "Equador",
+      "razao": "5/3",
+      "portos": [
+        {
+          "nome": "Guayaquil",
+          "estacao": "SEGU",
+          "razao": "7/4"
+        }
+      ]
+    },
+    {
+      "nome": "Colômbia",
+      "razao": "5/2",
+      "portos": [
+        {
+          "nome": "Cartagena",
+          "estacao": "SKCG",
+          "razao": "7/3"
+        },
+        {
+          "nome": "Barranquilla",
+          "estacao": "SKBQ",
+          "razao": "8/3"
+        }
+      ]
+    },
+    {
+      "nome": "México",
+      "razao": "4",
+      "portos": [
+        {
+          "nome": "Manzanillo",
+          "estacao": "MMZO",
+          "razao": "7/2"
+        },
+        {
+          "nome": "Veracruz",
+          "estacao": "MMVR",
+          "razao": "9/2"
+        }
+      ]
+    }
+  ]
+}
