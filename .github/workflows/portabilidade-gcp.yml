@@ -1,0 +1,196 @@
+name: Portabilidade AWS-GCP
+
+# Pull request: ensaio local, sem credencial de nuvem.
+# Disparo manual na main: copia a imagem em produção na AWS para o Google Cloud,
+# executa e compara. Na AWS, só leitura.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'deploy/gcp/**'
+      - '.github/workflows/portabilidade-gcp.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ensaio:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Commit do último deploy na AWS (04/11/2026); na execução real, vem do ECS.
+      COMMIT_AWS: 8723f42ea18bb75a58d7421c820bbcb0b6e10405
+      CORS_ORIGIN: https://iot-protocol-hubstry.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Validar scripts
+        run: |
+          shellcheck -S warning deploy/gcp/*.sh deploy/gcp/banco-demo/*.sh
+          python3 -m py_compile deploy/gcp/comparar.py
+          if grep -nE '^ *(- )?uses: ' .github/workflows/portabilidade-gcp.yml | grep -vE '@[0-9a-f]{40} '; then echo "::error::action sem commit fixo"; exit 1; fi
+          grep -qE '^FROM postgres:[^@]+@sha256:[0-9a-f]{64}$' deploy/gcp/banco-demo/Dockerfile || {
+            docker buildx imagetools inspect postgres:16-alpine; echo "::error::imagem do PostgreSQL sem digest fixo"; exit 1; }
+      - run: deploy/gcp/gerar-chave.sh
+      - name: Construir a API na versão implantada e o banco descartável
+        run: |
+          git worktree add /tmp/aws "$COMMIT_AWS"
+          docker build -q -f /tmp/aws/server/Dockerfile --target runtime -t api:ensaio /tmp/aws/server
+          deploy/gcp/montar-banco.sh "$COMMIT_AWS" banco:ensaio
+      - name: Conferir o manifesto do Cloud Run
+        run: |
+          set -a; . deploy/gcp/portabilidade.env; API_IMAGE=api DB_IMAGE=banco; set +a
+          envsubst < deploy/gcp/servico.yaml > /tmp/servico.yaml
+          python3 -c "import yaml; c = yaml.safe_load(open('/tmp/servico.yaml'))['spec']['template']; assert c['metadata']['annotations']['autoscaling.knative.dev/maxScale'] == '1'; assert len(c['spec']['containers']) == 2"
+      - name: Comparar duas instâncias da mesma imagem
+        run: |
+          deploy/gcp/subir-referencia.sh a 3101 api:ensaio banco:ensaio
+          deploy/gcp/subir-referencia.sh b 3102 api:ensaio banco:ensaio
+          deploy/gcp/subir-referencia.sh c 3103 api:ensaio banco:ensaio
+          python3 deploy/gcp/comparar.py --aws http://localhost:3101 --gcp http://localhost:3102 --ref http://localhost:3103 --amostras 10
+      - name: O comparador precisa acusar divergência
+        run: |
+          docker stop b-banco >/dev/null
+          if python3 deploy/gcp/comparar.py --aws http://localhost:3101 --gcp http://localhost:3102 --ref http://localhost:3103 --amostras 1 >/dev/null; then
+            echo "::error::o comparador aprovou um alvo fora do ar"; exit 1
+          fi
+
+  executar:
+    # O Environment "production" exige a aprovação do Guilherme e só aceita a main.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-aws-production   # nunca ao mesmo tempo que um deploy na AWS
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Carregar configuração
+        run: |
+          grep -E '^(AWS_REGION|ECR_API_REPO|ECS_CLUSTER|ECS_API_SERVICE|CORS_ORIGIN)=' deploy/aws/producao.env >> "$GITHUB_ENV"
+          grep -E '^[A-Z_]+=' deploy/gcp/portabilidade.env >> "$GITHUB_ENV"
+
+      # Papel próprio da prova, só de leitura. O papel de deploy da produção não é usado aqui.
+      - name: Credenciais AWS via OIDC (só leitura)
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ env.AWS_LEITURA_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Identificar a imagem em execução na AWS (só leitura)
+        run: |
+          set -euo pipefail
+          TAREFA=$(aws ecs list-tasks --cluster "$ECS_CLUSTER" --service-name "$ECS_API_SERVICE" --desired-status RUNNING --query 'taskArns[0]' --output text)
+          aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TAREFA" > /tmp/tarefa.json
+          jq -r --arg r "/$ECR_API_REPO" '.tasks[0] as $t | $t.containers[] | select(.image | contains($r))
+            | "AWS_IMAGEM=\(.image)\nAWS_DIGEST=\(.imageDigest)\nAWS_TASKDEF=\($t.taskDefinitionArn)\nAWS_ARQUITETURA=\([$t.attributes[]? | select(.name=="ecs.cpu-architecture") | .value][0] // "não informada")"' \
+            /tmp/tarefa.json | tee -a "$GITHUB_ENV" > /tmp/aws.env
+          . /dev/stdin <<< "$(grep -E '^AWS_(IMAGEM|DIGEST)=' /tmp/aws.env)"
+          [[ "$AWS_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest não encontrado"; exit 1; }
+          COMMIT=$(grep -oE 'api-[0-9a-f]{40}' <<< "$AWS_IMAGEM" | cut -d- -f2)
+          git cat-file -e "$COMMIT^{commit}"
+          {
+            echo "COMMIT_AWS=$COMMIT"
+            echo "ORIGEM=${AWS_IMAGEM%%:*}@$AWS_DIGEST"
+            echo "API_IMAGE=$GCP_REGION-docker.pkg.dev/$GCP_PROJECT/$GCP_REPO/api@$AWS_DIGEST"
+            echo "DB_TAG=$GCP_REGION-docker.pkg.dev/$GCP_PROJECT/$GCP_REPO/banco-demo:$GITHUB_RUN_ID"
+          } >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${AWS_IMAGEM%%/*}"
+
+      - name: Credenciais Google Cloud via OIDC
+        id: gcp
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - run: deploy/gcp/gerar-chave.sh
+
+      - name: Copiar a imagem sem reconstruir, preservando o digest
+        run: |
+          set -euo pipefail
+          command -v skopeo >/dev/null || { sudo apt-get update -q; sudo apt-get install -yq skopeo; }
+          gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://$GCP_REGION-docker.pkg.dev"
+          DESTINO="${API_IMAGE%@*}:aws-$COMMIT_AWS"
+          skopeo copy --all --preserve-digests "docker://$ORIGEM" "docker://$DESTINO"
+          manifesto() { skopeo inspect --raw "docker://$1" > "$2"; echo "sha256:$(sha256sum < "$2" | cut -d' ' -f1)"; }
+          D_AWS=$(manifesto "$ORIGEM" /tmp/m-aws); D_GCP=$(manifesto "$DESTINO" /tmp/m-gcp)
+          echo "AWS $D_AWS | GCP $D_GCP"
+          test "$D_AWS" = "$AWS_DIGEST"; test "$D_GCP" = "$AWS_DIGEST"
+          # Se o digest for de um índice, guarda também o manifesto linux/amd64 dentro dele.
+          AMD64=$(jq -r '[.manifests[]? | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest][0] // empty' /tmp/m-aws)
+          PLATAFORMA=$(skopeo inspect --override-os linux --override-arch amd64 "docker://$DESTINO" | jq -r '"\(.Os)/\(.Architecture)"')
+          test "$PLATAFORMA" = linux/amd64
+          { echo "DIGEST_AMD64=${AMD64:-$AWS_DIGEST}"; echo "PLATAFORMA=$PLATAFORMA"; } >> "$GITHUB_ENV"
+          deploy/gcp/montar-banco.sh "$COMMIT_AWS" "$DB_TAG"
+          docker push -q "$DB_TAG"
+          DIGESTS=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "$DB_TAG")
+          DB_IMAGE=$(grep -m1 -F "${DB_TAG%:*}@sha256:" <<< "$DIGESTS")
+          echo "DB_IMAGE=$DB_IMAGE" >> "$GITHUB_ENV"
+
+      - name: Executar no Cloud Run
+        run: |
+          set -euo pipefail
+          envsubst < deploy/gcp/servico.yaml > /tmp/servico.yaml
+          gcloud run services replace /tmp/servico.yaml --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
+          G() { gcloud run "$@" --project="$GCP_PROJECT" --region="$GCP_REGION" --format=json; }
+          G services describe "$GCP_SERVICE" > /tmp/s.json
+          REVISAO=$(jq -r .status.latestReadyRevisionName /tmp/s.json)
+          test "$REVISAO" = "$(jq -r .status.latestCreatedRevisionName /tmp/s.json)"
+          G revisions describe "$REVISAO" > /tmp/r.json
+          # Só vale o digest que o Cloud Run informa em "status". O de "spec" é o que nós pedimos, não uma evidência.
+          DIGEST=$(jq -r '[.status.containerStatuses[]? | select(.name=="api") | .imageDigest][0] // .status.imageDigest // empty' /tmp/r.json)
+          DIGEST=$(grep -oE 'sha256:[0-9a-f]{64}$' <<< "$DIGEST") || { echo "::error::o Cloud Run não informou o digest em execução"; jq .status /tmp/r.json; exit 1; }
+          echo "Cloud Run executa $DIGEST"
+          [ "$DIGEST" = "$AWS_DIGEST" ] || [ "$DIGEST" = "$DIGEST_AMD64" ] || { echo "::error::digest diferente do da AWS"; exit 1; }
+          { echo "GCP_URL=$(jq -r .status.url /tmp/s.json)"; echo "GCP_REVISAO=$REVISAO"; echo "GCP_DIGEST=$DIGEST"; } >> "$GITHUB_ENV"
+
+      - name: Token para chamar o serviço privado
+        id: idt
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+          token_format: id_token
+          id_token_audience: ${{ env.GCP_URL }}
+          id_token_include_email: true
+          create_credentials_file: false
+
+      - name: Comparar AWS, Google Cloud e referência
+        env:
+          GCP_ID_TOKEN: ${{ steps.idt.outputs.id_token }}
+        run: |
+          set -euo pipefail
+          deploy/gcp/subir-referencia.sh ref 3103 "$API_IMAGE" "$DB_TAG"
+          jq -n '{"Commit": env.COMMIT_AWS, "Digest na AWS (ECS)": env.AWS_DIGEST, "Digest no Google Cloud (Cloud Run)": env.GCP_DIGEST,
+            "Manifesto linux/amd64": env.DIGEST_AMD64, "Plataforma": env.PLATAFORMA, "Arquitetura informada pelo ECS": env.AWS_ARQUITETURA,
+            "Região AWS": env.AWS_REGION, "Região Google Cloud": env.GCP_REGION, "Revisão do Cloud Run": env.GCP_REVISAO}' > /tmp/evidencias.json
+          python3 deploy/gcp/comparar.py --aws "$AWS_API_URL" --gcp "$GCP_URL" --ref http://localhost:3103 --evidencias /tmp/evidencias.json
+
+      - name: Confirmar que a produção na AWS não mudou
+        if: always() && env.AWS_TASKDEF != ''
+        run: |
+          TAREFA=$(aws ecs list-tasks --cluster "$ECS_CLUSTER" --service-name "$ECS_API_SERVICE" --desired-status RUNNING --query 'taskArns[0]' --output text)
+          DEPOIS=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TAREFA" --query 'tasks[0].taskDefinitionArn' --output text)
+          test "$DEPOIS" = "$AWS_TASKDEF" && echo "Produção na AWS: mesma versão antes e depois."
+
+      - name: Publicar o relatório
+        if: always()
+        run: if [ -f relatorio-portabilidade.md ]; then cat relatorio-portabilidade.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: relatorio-portabilidade
+          path: relatorio-portabilidade.*
+          if-no-files-found: ignore

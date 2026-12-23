@@ -1,0 +1,76 @@
+# Serviço do Cloud Run da prova de portabilidade (preenchido com envsubst no workflow).
+# Privado, escala de 0 a 1 instância, sem acesso à AWS.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ${GCP_SERVICE}
+  namespace: "${GCP_PROJECT_NUMBER}"
+  labels:
+    cloud.googleapis.com/location: ${GCP_REGION}
+    projeto: nautam
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/container-dependencies: '{"api":["banco"]}'
+    spec:
+      serviceAccountName: ${GCP_RUNTIME_SA}
+      containerConcurrency: 20
+      timeoutSeconds: 30
+      containers:
+        # A mesma imagem da AWS, referenciada por digest.
+        - name: api
+          image: ${API_IMAGE}
+          ports:
+            - containerPort: 3001
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: CORS_ORIGIN
+              value: "${CORS_ORIGIN}"
+            - name: DATABASE_URL
+              value: postgresql://nautam@127.0.0.1:5432/nautam?schema=public
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /api/readyz
+              port: 3001
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 40
+        # Banco descartável: "trust" é aceitável porque só a API o alcança, por localhost.
+        - name: banco
+          image: ${DB_IMAGE}
+          args: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20", "-c", "fsync=off", "-c", "max_wal_size=64MB", "-c", "min_wal_size=32MB"]
+          env:
+            - name: POSTGRES_USER
+              value: nautam
+            - name: POSTGRES_DB
+              value: nautam
+            - name: POSTGRES_HOST_AUTH_METHOD
+              value: trust
+            - name: CHAVE_PREFIXO
+              value: "${CHAVE_PREFIXO}"
+            - name: CHAVE_SHA256
+              value: "${CHAVE_SHA256}"
+            - name: CHAVE_EXPIRA
+              value: "${CHAVE_EXPIRA}"
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            tcpSocket:
+              port: 5432
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 60
