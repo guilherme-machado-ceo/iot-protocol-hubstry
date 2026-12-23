@@ -13,7 +13,7 @@ DEPLOY="nautam-portab-deploy@$P.iam.gserviceaccount.com"
 RUNTIME="nautam-portab-runtime@$P.iam.gserviceaccount.com"
 G() { gcloud --project="$P" --quiet "$@"; }
 existe() { G "$@" >/dev/null 2>&1; }
-tentar() { for i in 1 2 3 4 5 6; do "$@" >/dev/null 2>/tmp/portab-erro && return 0; sleep 10; done; cat /tmp/portab-erro >&2; return 1; }
+tentar() { for _ in 1 2 3 4 5 6; do "$@" >/dev/null 2>/tmp/portab-erro && return 0; sleep 10; done; cat /tmp/portab-erro >&2; return 1; }
 
 test "$(G projects describe "$P" --format='value(projectNumber)')" = "$N" || { echo "Projeto inesperado"; exit 1; }
 
