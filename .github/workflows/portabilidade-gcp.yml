@@ -44,7 +44,7 @@ jobs:
         run: |
           set -a; . deploy/gcp/portabilidade.env; API_IMAGE=api DB_IMAGE=banco; set +a
           envsubst < deploy/gcp/servico.yaml > /tmp/servico.yaml
-          python3 -c "import yaml; c = yaml.safe_load(open('/tmp/servico.yaml'))['spec']['template']; assert c['metadata']['annotations']['autoscaling.knative.dev/maxScale'] == '1'; assert len(c['spec']['containers']) == 2"
+          python3 -c "import yaml; s = yaml.safe_load(open('/tmp/servico.yaml')); assert 'namespace' not in s['metadata']; c = s['spec']['template']; assert c['metadata']['annotations']['autoscaling.knative.dev/maxScale'] == '1'; assert len(c['spec']['containers']) == 2"
       - name: Comparar duas instâncias da mesma imagem
         run: |
           deploy/gcp/subir-referencia.sh a 3101 api:ensaio banco:ensaio

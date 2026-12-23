@@ -1,10 +1,10 @@
 # Serviço do Cloud Run da prova de portabilidade (preenchido com envsubst no workflow).
 # Privado, escala de 0 a 1 instância, sem acesso à AWS.
+# Sem "namespace": com ele, o gcloud consulta o projeto, e a conta de deploy só tem acesso ao serviço.
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: ${GCP_SERVICE}
-  namespace: "${GCP_PROJECT_NUMBER}"
   labels:
     cloud.googleapis.com/location: ${GCP_REGION}
     projeto: nautam
