@@ -96,6 +96,65 @@ def percentil(xs, p):
     return xs[min(len(xs) - 1, round(p / 100 * (len(xs) - 1)))]
 
 
+def testar_contrato(aws, gcp, ref, chave):
+    """Rotas públicas: AWS × GCP. Rotas com chave: GCP × referência."""
+    casos = [(nome, m, rota, None, None, esp, (aws, gcp), (aws, gcp, ref)) for nome, m, rota, esp in PUBLICAS]
+    casos += [(nome, m, rota, corpo, chave, esp, (gcp, ref), (gcp, ref)) for nome, m, rota, corpo, esp in AUTENTICADAS]
+    contrato = []
+    for nome, metodo, rota, corpo, ch, esperado, (x, y), alvos in casos:
+        rs = {t.nome: resposta(t, metodo, rota, corpo, ch) for t in alvos}
+        status = {n: st for n, (st, _) in rs.items()}
+        ok = set(status.values()) == {esperado} and rs[x.nome][1] == rs[y.nome][1]
+        contrato.append({"teste": nome, "rota": f"{metodo} {rota}", "status": status, "ok": ok,
+                         "comparados": "AWS × GCP" if ch is None else "GCP × referência"})
+    return contrato
+
+
+def coletar(rota, alvos, amostras):
+    """Mede alternando a ordem das nuvens; as 5 primeiras rodadas são aquecimento."""
+    medidas = {t.nome: [] for t in alvos}
+    for i in range(amostras + 5):
+        for t in alvos if i % 2 else alvos[::-1]:
+            st, _, ms = t.pedir("GET", rota)
+            medidas[t.nome].append(ms if st == 200 else None)
+            time.sleep(0.05)
+    return {n: xs[5:] for n, xs in medidas.items()}
+
+
+def resumir(rota, descricao, nuvem, medidas):
+    xs = [m for m in medidas if m is not None]
+    return {"rota": rota, "descricao": descricao, "nuvem": nuvem, "amostras": len(medidas), "falhas": len(medidas) - len(xs),
+            "mediana_ms": round(statistics.median(xs), 1) if xs else None,
+            "p95_ms": round(percentil(xs, 95), 1) if xs else None}
+
+
+def medir_latencia(aws, gcp, amostras):
+    return [resumir(rota, descricao, n, m) for rota, descricao in LATENCIA
+            for n, m in coletar(rota, (aws, gcp), amostras).items()]
+
+
+def redigir(r):
+    contrato, ev = r["contrato"], r["evidencias"]
+    L = ["# Portabilidade do Nautam: AWS e Google Cloud", "",
+         f"Contrato: **{'equivalente' if r['aprovado'] else 'DIVERGENTE'}** ({sum(c['ok'] for c in contrato)} de {len(contrato)} testes)", ""]
+    if ev:
+        L += ["| Evidência | Valor |", "|---|---|"] + [f"| {k} | `{v}` |" for k, v in ev.items()] + [""]
+    L += ["| Teste | Rota | Comparação | Resultado |", "|---|---|---|---|"]
+    L += [f"| {c['teste']} | `{c['rota']}` | {c['comparados']} | {'igual' if c['ok'] else 'DIVERGENTE ' + str(c['status'])} |" for c in contrato]
+    L += ["", "| Rota | Nuvem | Respostas válidas | Mediana (ms) | Percentil 95 (ms) |", "|---|---|---|---|---|"]
+    L += [f"| `{x['rota']}` ({x['descricao']}) | {x['nuvem'].upper()} | {x['amostras'] - x['falhas']}/{x['amostras']} | {x['mediana_ms']} | {x['p95_ms']} |" for x in r["latencia"]]
+    L += ["", "Sondas: " + "; ".join(f"`{rota}` AWS {s['aws']}, GCP {s['gcp']}" for rota, s in r["sondas"].items()), "",
+          "Limites: amostra curta, que não mede disponibilidade contratual; a API tem 0,25 vCPU na AWS e 1 vCPU no Cloud Run; o banco é gerenciado na AWS e descartável no Google Cloud."]
+    return "\n".join(L) + "\n"
+
+
+def ler_evidencias(caminho):
+    if not caminho:
+        return {}
+    with open(caminho, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--aws", required=True)
@@ -105,56 +164,19 @@ def main():
     ap.add_argument("--evidencias", help="JSON com digests e metadados, incluído no relatório")
     ap.add_argument("--saida", default="relatorio-portabilidade")
     a = ap.parse_args()
-    chave = os.environ["CHAVE_TESTE"]
     aws, gcp, ref = Alvo("aws", a.aws), Alvo("gcp", a.gcp, os.environ.get("GCP_ID_TOKEN")), Alvo("ref", a.ref)
 
-    contrato = []
-    for nome, m, rota, esperado in PUBLICAS:
-        rs = {t.nome: resposta(t, m, rota) for t in (aws, gcp, ref)}
-        ok = all(s == esperado for s, _ in rs.values()) and rs["aws"][1] == rs["gcp"][1]
-        contrato.append({"teste": nome, "rota": f"{m} {rota}", "comparados": "AWS × GCP", "status": {k: s for k, (s, _) in rs.items()}, "ok": ok})
-    for nome, m, rota, corpo, esperado in AUTENTICADAS:
-        rs = {t.nome: resposta(t, m, rota, corpo, chave) for t in (gcp, ref)}
-        ok = all(s == esperado for s, _ in rs.values()) and rs["gcp"][1] == rs["ref"][1]
-        contrato.append({"teste": nome, "rota": f"{m} {rota}", "comparados": "GCP × referência", "status": {k: s for k, (s, _) in rs.items()}, "ok": ok})
-    sondas = {r: {t.nome: t.pedir("GET", r)[0] for t in (aws, gcp)} for r in SONDAS}
-
-    latencia = []
-    for rota, descricao in LATENCIA:
-        tempos, falhas = {"aws": [], "gcp": []}, {"aws": 0, "gcp": 0}
-        for i in range(a.amostras + 5):  # as 5 primeiras são aquecimento
-            for t in (aws, gcp) if i % 2 else (gcp, aws):
-                st, _, ms = t.pedir("GET", rota)
-                if i >= 5:
-                    if st == 200:
-                        tempos[t.nome].append(ms)
-                    else:
-                        falhas[t.nome] += 1
-                time.sleep(0.05)
-        for n in ("aws", "gcp"):
-            xs = tempos[n]
-            latencia.append({"rota": rota, "descricao": descricao, "nuvem": n, "amostras": a.amostras, "falhas": falhas[n],
-                             "mediana_ms": round(statistics.median(xs), 1) if xs else None,
-                             "p95_ms": round(percentil(xs, 95), 1) if xs else None})
-
-    ev = json.load(open(a.evidencias, encoding="utf-8")) if a.evidencias else {}
-    aprovado = all(c["ok"] for c in contrato)
-    json.dump({"aprovado": aprovado, "evidencias": ev, "contrato": contrato, "sondas": sondas, "latencia": latencia},
-              open(a.saida + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-
-    L = ["# Portabilidade do Nautam: AWS e Google Cloud", "", f"Contrato: **{'equivalente' if aprovado else 'DIVERGENTE'}** ({sum(c['ok'] for c in contrato)} de {len(contrato)} testes)", ""]
-    if ev:
-        L += ["| Evidência | Valor |", "|---|---|"] + [f"| {k} | `{v}` |" for k, v in ev.items()] + [""]
-    L += ["| Teste | Rota | Comparação | Resultado |", "|---|---|---|---|"]
-    L += [f"| {c['teste']} | `{c['rota']}` | {c['comparados']} | {'igual' if c['ok'] else 'DIVERGENTE ' + str(c['status'])} |" for c in contrato]
-    L += ["", "| Rota | Nuvem | Respostas válidas | Mediana (ms) | Percentil 95 (ms) |", "|---|---|---|---|---|"]
-    L += [f"| `{x['rota']}` ({x['descricao']}) | {x['nuvem'].upper()} | {x['amostras'] - x['falhas']}/{x['amostras']} | {x['mediana_ms']} | {x['p95_ms']} |" for x in latencia]
-    L += ["", "Sondas: " + "; ".join(f"`{r}` AWS {s['aws']}, GCP {s['gcp']}" for r, s in sondas.items()), "",
-          "Limites: amostra curta, que não mede disponibilidade contratual; a API tem 0,25 vCPU na AWS e 1 vCPU no Cloud Run; o banco é gerenciado na AWS e descartável no Google Cloud."]
-    texto = "\n".join(L) + "\n"
-    open(a.saida + ".md", "w", encoding="utf-8").write(texto)
+    contrato = testar_contrato(aws, gcp, ref, os.environ["CHAVE_TESTE"])
+    r = {"aprovado": all(c["ok"] for c in contrato), "evidencias": ler_evidencias(a.evidencias), "contrato": contrato,
+         "sondas": {rota: {t.nome: t.pedir("GET", rota)[0] for t in (aws, gcp)} for rota in SONDAS},
+         "latencia": medir_latencia(aws, gcp, a.amostras)}
+    texto = redigir(r)
+    with open(a.saida + ".json", "w", encoding="utf-8") as f:
+        json.dump(r, f, ensure_ascii=False, indent=2)
+    with open(a.saida + ".md", "w", encoding="utf-8") as f:
+        f.write(texto)
     print(texto)
-    raise SystemExit(0 if aprovado else 1)
+    raise SystemExit(0 if r["aprovado"] else 1)
 
 
 if __name__ == "__main__":

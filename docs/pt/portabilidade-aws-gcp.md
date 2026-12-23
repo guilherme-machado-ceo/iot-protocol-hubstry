@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Prova de portabilidade do Nautam: AWS e Google Cloud
 
 **Situação:** implementação pronta; resultados ainda não medidos.
