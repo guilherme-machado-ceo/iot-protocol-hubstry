@@ -82,9 +82,9 @@ preparar_gcp() {
   # Retenção: apaga o que passar de 7 dias, mas sempre guarda as 3 versões mais novas de cada imagem.
   LIMPEZA=$(mktemp)
   cat > "$LIMPEZA" <<'JSON'
-[{"name":"apagar-antigas","action":{"type":"Delete"},"condition":{"tagState":"any","olderThan":"7d"}},
- {"name":"guardar-api","action":{"type":"Keep"},"mostRecentVersions":{"packageNamePrefixes":["api"],"keepCount":3}},
- {"name":"guardar-banco","action":{"type":"Keep"},"mostRecentVersions":{"packageNamePrefixes":["banco-demo"],"keepCount":3}}]
+[{"name":"apagar-antigas","action":{"type":"DELETE"},"condition":{"tagState":"ANY","olderThan":"7d"}},
+ {"name":"guardar-api","action":{"type":"KEEP"},"mostRecentVersions":{"packageNamePrefixes":["api"],"keepCount":3}},
+ {"name":"guardar-banco","action":{"type":"KEEP"},"mostRecentVersions":{"packageNamePrefixes":["banco-demo"],"keepCount":3}}]
 JSON
   G artifacts repositories set-cleanup-policies "$NOME" --location="$R" --policy="$LIMPEZA" --no-dry-run >/dev/null
   rm -f "$LIMPEZA"
