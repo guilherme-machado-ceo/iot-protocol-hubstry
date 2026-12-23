@@ -10,10 +10,10 @@ A prova executa, no Google Cloud, a mesma imagem de contêiner que atende a prod
 
 | Pergunta | Evidência |
 | --- | --- |
-| É a mesma imagem? | O digest, impressão digital criptográfica da imagem, é lido na tarefa em execução na AWS e conferido na revisão do Cloud Run. |
+| É a mesma imagem? | O digest, impressão digital criptográfica da imagem, é lido na tarefa em execução na AWS e conferido com o que o Cloud Run informa sobre a revisão. O valor apenas pedido na configuração não é aceito como evidência. |
 | Ela se comporta igual? | Seis testes públicos comparam a AWS com o Google Cloud. Sete testes com chave comparam o Google Cloud com a mesma imagem executada no GitHub Actions. |
 | Qual é o tempo de resposta? | Medições alternadas nas duas nuvens, ambas em São Paulo, a partir da mesma máquina. |
-| A produção foi preservada? | A versão em execução na AWS é conferida antes e depois. |
+| A produção foi preservada? | O workflow usa um papel da AWS só de leitura, e a versão em execução é conferida antes e depois. |
 
 ## Como funciona
 
@@ -33,12 +33,12 @@ A API depende de um banco PostgreSQL, que na AWS é privado. No Cloud Run, ela r
 | --- | --- |
 | AWS, produção atual | Cerca de US$ 55 por mês, com banco gerenciado e balanceador (estimativa de `criar-infra-nautam.sh`); a prova não a altera. |
 | Google Cloud, Cloud Run | Sem cobrança por instância parada; o uso da prova fica dentro da cota gratuita, se ela não for consumida por outros serviços. |
-| Google Cloud, imagens | Armazenamento de duas imagens, na ordem de centavos por mês. |
+| Google Cloud, imagens | Na ordem de centavos por mês. Versões com mais de 7 dias são apagadas, exceto as 3 mais novas de cada imagem. |
 
 Os dois valores não são equivalentes: a produção na AWS fica sempre ligada e inclui banco persistente.
 
 ## Execução
 
-1. Autorização única no Google Cloud: `deploy/gcp/preparar-portabilidade.sh`.
+1. Autorização única: `deploy/gcp/preparar-portabilidade.sh`, uma vez no AWS CloudShell e uma vez no Google Cloud Shell. O arquivo reconhece onde está.
 2. Disparo do workflow **Portabilidade AWS-GCP** na `main`, com aprovação do ambiente `production`.
 3. O relatório sai no resumo da execução e como artefato.

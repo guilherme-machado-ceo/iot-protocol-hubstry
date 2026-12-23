@@ -24,13 +24,16 @@ jobs:
       COMMIT_AWS: 8723f42ea18bb75a58d7421c820bbcb0b6e10405
       CORS_ORIGIN: https://iot-protocol-hubstry.vercel.app
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Validar scripts
         run: |
           shellcheck -S warning deploy/gcp/*.sh deploy/gcp/banco-demo/*.sh
           python3 -m py_compile deploy/gcp/comparar.py
+          if grep -nE 'uses: ' .github/workflows/portabilidade-gcp.yml | grep -vE '@[0-9a-f]{40} '; then echo "::error::action sem commit fixo"; exit 1; fi
+          grep -qE '^FROM postgres:[^@]+@sha256:[0-9a-f]{64}$' deploy/gcp/banco-demo/Dockerfile || {
+            docker buildx imagetools inspect postgres:16-alpine; echo "::error::imagem do PostgreSQL sem digest fixo"; exit 1; }
       - run: deploy/gcp/gerar-chave.sh
       - name: Construir a API na versão implantada e o banco descartável
         run: |
@@ -68,19 +71,20 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Carregar configuração
         run: |
-          grep -E '^(AWS_REGION|AWS_DEPLOY_ROLE_ARN|ECR_API_REPO|ECS_CLUSTER|ECS_API_SERVICE|CORS_ORIGIN)=' deploy/aws/producao.env >> "$GITHUB_ENV"
+          grep -E '^(AWS_REGION|ECR_API_REPO|ECS_CLUSTER|ECS_API_SERVICE|CORS_ORIGIN)=' deploy/aws/producao.env >> "$GITHUB_ENV"
           grep -E '^[A-Z_]+=' deploy/gcp/portabilidade.env >> "$GITHUB_ENV"
 
-      - name: Credenciais AWS via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+      # Papel próprio da prova, só de leitura. O papel de deploy da produção não é usado aqui.
+      - name: Credenciais AWS via OIDC (só leitura)
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
-          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_LEITURA_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Identificar a imagem em execução na AWS (só leitura)
@@ -105,11 +109,11 @@ jobs:
 
       - name: Credenciais Google Cloud via OIDC
         id: gcp
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
           service_account: ${{ env.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       - run: deploy/gcp/gerar-chave.sh
 
@@ -131,7 +135,9 @@ jobs:
           { echo "DIGEST_AMD64=${AMD64:-$AWS_DIGEST}"; echo "PLATAFORMA=$PLATAFORMA"; } >> "$GITHUB_ENV"
           deploy/gcp/montar-banco.sh "$COMMIT_AWS" "$DB_TAG"
           docker push -q "$DB_TAG"
-          echo "DB_IMAGE=$DB_TAG" >> "$GITHUB_ENV"
+          DIGESTS=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "$DB_TAG")
+          DB_IMAGE=$(grep -m1 -F "${DB_TAG%:*}@sha256:" <<< "$DIGESTS")
+          echo "DB_IMAGE=$DB_IMAGE" >> "$GITHUB_ENV"
 
       - name: Executar no Cloud Run
         run: |
@@ -143,15 +149,16 @@ jobs:
           REVISAO=$(jq -r .status.latestReadyRevisionName /tmp/s.json)
           test "$REVISAO" = "$(jq -r .status.latestCreatedRevisionName /tmp/s.json)"
           G revisions describe "$REVISAO" > /tmp/r.json
-          DIGEST=$(jq -r '[.status.containerStatuses[]? | select(.name=="api") | .imageDigest][0] // .spec.containers[0].image' /tmp/r.json)
-          DIGEST="sha256:${DIGEST##*sha256:}"
+          # Só vale o digest que o Cloud Run informa em "status". O de "spec" é o que nós pedimos, não uma evidência.
+          DIGEST=$(jq -r '[.status.containerStatuses[]? | select(.name=="api") | .imageDigest][0] // .status.imageDigest // empty' /tmp/r.json)
+          DIGEST=$(grep -oE 'sha256:[0-9a-f]{64}$' <<< "$DIGEST") || { echo "::error::o Cloud Run não informou o digest em execução"; jq .status /tmp/r.json; exit 1; }
           echo "Cloud Run executa $DIGEST"
           [ "$DIGEST" = "$AWS_DIGEST" ] || [ "$DIGEST" = "$DIGEST_AMD64" ] || { echo "::error::digest diferente do da AWS"; exit 1; }
           { echo "GCP_URL=$(jq -r .status.url /tmp/s.json)"; echo "GCP_REVISAO=$REVISAO"; echo "GCP_DIGEST=$DIGEST"; } >> "$GITHUB_ENV"
 
       - name: Token para chamar o serviço privado
         id: idt
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
           service_account: ${{ env.GCP_DEPLOY_SA }}
@@ -181,7 +188,7 @@ jobs:
       - name: Publicar o relatório
         if: always()
         run: if [ -f relatorio-portabilidade.md ]; then cat relatorio-portabilidade.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: relatorio-portabilidade
