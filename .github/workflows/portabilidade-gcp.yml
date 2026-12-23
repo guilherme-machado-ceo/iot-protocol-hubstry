@@ -31,7 +31,7 @@ jobs:
         run: |
           shellcheck -S warning deploy/gcp/*.sh deploy/gcp/banco-demo/*.sh
           python3 -m py_compile deploy/gcp/comparar.py
-          if grep -nE 'uses: ' .github/workflows/portabilidade-gcp.yml | grep -vE '@[0-9a-f]{40} '; then echo "::error::action sem commit fixo"; exit 1; fi
+          if grep -nE '^ *(- )?uses: ' .github/workflows/portabilidade-gcp.yml | grep -vE '@[0-9a-f]{40} '; then echo "::error::action sem commit fixo"; exit 1; fi
           grep -qE '^FROM postgres:[^@]+@sha256:[0-9a-f]{64}$' deploy/gcp/banco-demo/Dockerfile || {
             docker buildx imagetools inspect postgres:16-alpine; echo "::error::imagem do PostgreSQL sem digest fixo"; exit 1; }
       - run: deploy/gcp/gerar-chave.sh
