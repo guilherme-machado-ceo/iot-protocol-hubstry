@@ -9,7 +9,7 @@ A prova executa, no Google Cloud, a mesma imagem de contêiner que atende a prod
 ## O que a prova demonstra
 
 | Pergunta | Evidência |
-|---|---|
+| --- | --- |
 | É a mesma imagem? | O digest, impressão digital criptográfica da imagem, é lido na tarefa em execução na AWS e conferido na revisão do Cloud Run. |
 | Ela se comporta igual? | Seis testes públicos comparam a AWS com o Google Cloud. Sete testes com chave comparam o Google Cloud com a mesma imagem executada no GitHub Actions. |
 | Qual é o tempo de resposta? | Medições alternadas nas duas nuvens, ambas em São Paulo, a partir da mesma máquina. |
@@ -30,7 +30,7 @@ A API depende de um banco PostgreSQL, que na AWS é privado. No Cloud Run, ela r
 ## Custo
 
 | Item | Estimativa |
-|---|---|
+| --- | --- |
 | AWS, produção atual | Cerca de US$ 55 por mês, com banco gerenciado e balanceador (estimativa de `criar-infra-nautam.sh`); a prova não a altera. |
 | Google Cloud, Cloud Run | Sem cobrança por instância parada; o uso da prova fica dentro da cota gratuita, se ela não for consumida por outros serviços. |
 | Google Cloud, imagens | Armazenamento de duas imagens, na ordem de centavos por mês. |

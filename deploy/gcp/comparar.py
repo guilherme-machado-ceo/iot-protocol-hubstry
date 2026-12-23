@@ -61,8 +61,8 @@ def normalizar(v):
     return float(f"{v:.9g}") if isinstance(v, float) else v
 
 
-def resposta(alvo, metodo, rota, corpo=None, chave=None):
-    st, b, _ = alvo.pedir(metodo, rota, corpo, chave)
+def resposta(alvo, *pedido):
+    st, b, _ = alvo.pedir(*pedido)
     try:
         return st, normalizar(json.loads(b))
     except ValueError:
