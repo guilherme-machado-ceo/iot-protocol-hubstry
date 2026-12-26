@@ -13,6 +13,16 @@ from nautam_kit import rodar_cenario, trilha  # noqa: E402
 from tests.python.kit_apoio import comando, saida  # noqa: E402
 
 
+VALORES_RUINS = {
+    "eventos": (18.0, 18.9, "18", True, -1, None),
+    "versao": (99, 2, 1.0, True, "1", None),
+    "dados": ("reais", "", None),
+    "resumo_final": ("0" * 64, "zz", None),
+    "autenticacao": ("", "é", "\ud800", None),
+    "campo_a_mais": (1,),
+}
+
+
 class Trilha(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -116,19 +126,16 @@ class Trilha(unittest.TestCase):
         self.acusa(self.copia(), "último registro", compromisso=outra.compromisso, chave=outra.chave_compromisso)
 
     def test_nenhum_campo_do_compromisso_muda_sem_acusar(self):
-        original = self.compromisso
-        trocas = [{"eventos": v} for v in (18.0, 18.9, "18", True, -1, None)] + [
-            {"versao": v} for v in (99, 2, 1.0, True, "1", None)] + [
-            {"dados": v} for v in ("reais", "", None)] + [
-            {"resumo_final": v} for v in (original["resumo_final"].upper() + " ", "zz", None)] + [
-            {"autenticacao": v} for v in ("", "é", "\ud800", None)] + [{"campo_a_mais": 1}]
-        for troca in trocas:
-            with self.subTest(troca):
-                self.acusa(self.copia(), "compromisso não confere", compromisso={**original, **troca})
-        for campo in original:
-            with self.subTest(falta=campo):
-                self.acusa(self.copia(), "compromisso não confere",
-                           compromisso={c: v for c, v in original.items() if c != campo})
+        for campo, valores in VALORES_RUINS.items():
+            for valor in valores:
+                with self.subTest(campo=campo, valor=valor):
+                    self.acusa(self.copia(), "compromisso não confere", compromisso={**self.compromisso, campo: valor})
+
+    def test_compromisso_sem_um_campo_ou_que_nao_e_objeto(self):
+        for campo in self.compromisso:
+            incompleto = dict(self.compromisso)
+            del incompleto[campo]
+            self.acusa(self.copia(), "compromisso não confere", compromisso=incompleto)
         self.acusa(self.copia(), "compromisso não confere", compromisso=["lista"])
 
     def test_outra_versao_autenticada_e_recusada(self):
