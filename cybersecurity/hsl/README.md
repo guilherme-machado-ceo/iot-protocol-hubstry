@@ -47,16 +47,19 @@ All derivations use HKDF-SHA-256 (RFC 5869) with a distinct context.
 | Revoked device | The hub refuses it at once; the name is not reused |
 | Previous session | Ends on the device at confirmation, and in the hub at the first message received in the new one |
 
-## What third parties cannot disrupt
+## Interference by third parties
 
 Someone who controls the medium can always block messages. Without the key, they
-cannot make either side discard valid state:
+cannot forge messages or end the session in use, but they can interrupt an
+authentication in progress. The device then authenticates again.
 
 | Attempt | Result |
 | --- | --- |
 | Forged response to a real challenge | Refused; the real response still works |
 | Flood of challenge requests | No memory used; other devices unaffected |
-| False challenge sent to the device | The exchange in progress continues; the device keeps the last four |
+| Challenge replayed to the device | Same response; the exchange in progress continues |
+| Up to three other challenges sent to the device | The exchange in progress continues |
+| Four or more other challenges within 30 seconds | **The exchange in progress is lost**; the session in use continues |
 | Relayed authentication whose confirmation is withheld | The session in use continues |
 
 For the last case, the application keeps the current hub session until the new one

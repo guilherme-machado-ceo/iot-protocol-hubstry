@@ -154,6 +154,24 @@ class Autenticacao(Base):
         self.recusa("hub não reconhecido", self.sensor.concluir, bytes(32))
         self.assertEqual(no_hub.abrir(self.sensor.concluir(c).selar(b"ok")), b"ok")
 
+    def test_desafio_repetido_nao_apaga_a_troca_verdadeira(self):
+        desafio = self.hub.desafiar("sensor-pele")
+        resposta = self.sensor.responder(desafio)
+        for _ in range(100):
+            self.assertEqual(self.sensor.responder(desafio), resposta)
+        c, no_hub = self.hub.conferir("sensor-pele", resposta)
+        self.assertEqual(no_hub.abrir(self.sensor.concluir(c).selar(b"ok")), b"ok")
+
+    def test_quatro_desafios_diferentes_interrompem_a_troca_mas_nao_a_sessao(self):
+        # Limite conhecido, declarado no README: é preciso autenticar de novo.
+        hub, sensor = self.abrir()
+        c, _ = self.hub.conferir("sensor-pele", self.sensor.responder(self.hub.desafiar("sensor-pele")))
+        for i in range(hsl_auth.MAX_EM_CURSO):
+            self.sensor.responder(b"\x01\x00\x00\x00\x01" + bytes([i]) * 32)
+        self.recusa("hub não reconhecido", self.sensor.concluir, c)
+        self.assertEqual(hub.abrir(sensor.selar(b"ok")), b"ok")
+        self.abrir()
+
     def test_tipo_errado_e_recusado_como_erro_de_autenticacao(self):
         hub, sensor = self.abrir()
         self.sensor.responder(self.hub.desafiar("sensor-pele"))

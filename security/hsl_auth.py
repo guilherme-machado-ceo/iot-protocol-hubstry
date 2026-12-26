@@ -36,7 +36,7 @@ import struct
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Callable, Deque, Dict, NamedTuple, Optional, Set, Tuple
+from typing import Callable, Deque, Dict, List, NamedTuple, Optional, Set, Tuple
 
 from .key_rotation import chave_da_epoca, chave_do_dispositivo, exigir_chave, hkdf, juntar
 
@@ -270,6 +270,8 @@ class Hub:
 
 
 class _EmCurso(NamedTuple):
+    desafio: bytes
+    resposta: bytes
     epoca: int
     transcricao: bytes
     limite: float
@@ -285,7 +287,8 @@ class Dispositivo:
         self._base = exigir_chave(base)
         self._relogio = relogio
         self._epoca_minima = 1
-        # Mais de uma, para que um desafio falso não apague a troca verdadeira.
+        # Mais de uma, para que um desafio falso não apague a troca verdadeira. Quatro
+        # desafios diferentes em seguida ainda a apagam: aí é preciso autenticar de novo.
         self._em_curso: Deque[_EmCurso] = deque(maxlen=MAX_EM_CURSO)
         self._sessao_atual: Optional[object] = None
 
@@ -298,14 +301,21 @@ class Dispositivo:
         epoca, do_hub = _abrir(_DESAFIO, desafio)
         if epoca < self._epoca_minima:
             raise ErroAutenticacao("época anterior à última confirmada")
+        for troca in self._validas():
+            if troca.desafio == desafio:      # repetido: mesma resposta, sem ocupar outro lugar
+                return troca.resposta
         do_dispositivo = secrets.token_bytes(TAM_ALEATORIO)
         transcricao = _transcricao(self._id_hub, self._id, epoca, do_hub, do_dispositivo)
-        self._em_curso.append(_EmCurso(epoca, transcricao, self._relogio() + VALIDADE_DESAFIO_S))
         prova = _hmac(chave_da_epoca(self._base, "autenticacao", epoca), b"dispositivo", transcricao)
-        return _RESPOSTA.pack(VERSAO, do_hub, do_dispositivo, prova)
+        resposta = _RESPOSTA.pack(VERSAO, do_hub, do_dispositivo, prova)
+        self._em_curso.append(_EmCurso(desafio, resposta, epoca, transcricao, self._relogio() + VALIDADE_DESAFIO_S))
+        return resposta
+
+    def _validas(self) -> List[_EmCurso]:
+        return [t for t in self._em_curso if t.limite > self._relogio()]
 
     def _confirmada(self, confirmacao: bytes) -> _EmCurso:
-        validas = [t for t in self._em_curso if t.limite > self._relogio()]
+        validas = self._validas()
         if not validas:
             raise ErroAutenticacao("nenhuma autenticação em curso")
         for troca in validas:
@@ -318,13 +328,13 @@ class Dispositivo:
         """Confere que quem respondeu é o hub verdadeiro e abre a sessão."""
         # Só com a confirmação conferida algo muda: uma tentativa falsa não
         # derruba a sessão em uso nem a troca em andamento.
-        epoca, transcricao, _ = self._confirmada(_exigir_bytes(confirmacao))
+        troca = self._confirmada(_exigir_bytes(confirmacao))
         self._em_curso.clear()
-        self._epoca_minima = epoca
+        self._epoca_minima = troca.epoca
         marca = object()
         self._sessao_atual = marca
         limite = self._relogio() + VALIDADE_SESSAO_S
-        return Sessao(self._base, epoca, transcricao, _DISPOSITIVO,
+        return Sessao(self._base, troca.epoca, troca.transcricao, _DISPOSITIVO,
                       lambda: self._sessao_atual is not marca or self._relogio() >= limite)
 
 
