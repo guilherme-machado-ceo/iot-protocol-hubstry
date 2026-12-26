@@ -14,12 +14,25 @@ jobs:
       contents: read
 
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # mesma versão fixada em deploy
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
       with:
         python-version: '3.13'
     - name: Autenticação, derivação de chaves e recusas (só biblioteca padrão)
       run: python3 -m unittest tests.python.test_seguranca -v
+
+  actions-fixadas:
+    name: Ações fixadas por hash
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - name: Recusar referência mutável (etiqueta ou ramo)
+      run: |
+        SOLTAS=$(grep -rnE '^[^#]*uses:' .github/workflows | grep -vE 'uses: +(\./|[^ ]+@[0-9a-f]{40}( |$))' || true)
+        [ -z "$SOLTAS" ] || { echo "::error::ação sem hash completo:"; echo "$SOLTAS"; exit 1; }
 
   documentation-check:
     name: Documentation Check
@@ -27,10 +40,10 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       
     - name: Setup Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: '18'
         
@@ -52,7 +65,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       
     - name: Run Trivy vulnerability scanner
       uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
@@ -63,7 +76,7 @@ jobs:
         output: 'trivy-results.sarif'
         
     - name: Upload Trivy scan results
-      uses: github/codeql-action/upload-sarif@v4
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
       if: always()
       with:
         sarif_file: 'trivy-results.sarif'

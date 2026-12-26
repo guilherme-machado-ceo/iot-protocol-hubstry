@@ -39,7 +39,7 @@ jobs:
     env:
       IMAGE_TAG: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0   # histórico completo para comparar migrações com o último deploy
 
@@ -51,14 +51,14 @@ jobs:
           grep -E '^[A-Z_]+=' deploy/aws/producao.env | cut -d= -f1 | tr '\n' ' '; echo
 
       - name: Credenciais AWS via OIDC (sem chave estática)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login no ECR
         id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2
 
       - name: Build e push — API e migração
         env:
@@ -125,7 +125,7 @@ jobs:
 
       - name: Atualizar serviço da API (ECS Express Mode)
         id: api_deploy
-        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        uses: aws-actions/amazon-ecs-deploy-express-service@fac9328e4cb23fdf572526b66626700cae2dfa39 # v1
         with:
           service-name: ${{ env.ECS_API_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
@@ -185,7 +185,7 @@ jobs:
 
       - name: Atualizar serviço do dashboard (ECS Express Mode)
         if: inputs.deploy_dashboard
-        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        uses: aws-actions/amazon-ecs-deploy-express-service@fac9328e4cb23fdf572526b66626700cae2dfa39 # v1
         with:
           service-name: ${{ env.ECS_DASHBOARD_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
