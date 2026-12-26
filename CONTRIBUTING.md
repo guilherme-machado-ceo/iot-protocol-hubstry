@@ -23,14 +23,13 @@ protocol project.
 This project adheres to the
 [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating,
 you are expected to uphold this code. Please report unacceptable behavior to
-<guilherme.ceo@hubstry.com>.
+<guilhermemachado.ceo@hubstry.dev>.
 
 ## Getting Started
 
 ### Prerequisites
 
-- C++ compiler (GCC, Clang, or MSVC)
-- CMake 3.10 or higher
+- Python 3.10+ and Node.js 24
 - Git for version control
 - Basic understanding of IoT protocols and signal processing
 
@@ -46,16 +45,14 @@ you are expected to uphold this code. Please report unacceptable behavior to
 2. **Build the project**
 
    ```bash
-   cd src
-   mkdir build && cd build
-   cmake ..
-   make
+   scripts/setup.sh
    ```
 
 3. **Run tests**
 
    ```bash
-   ./harmonic_protocol
+   python3 -m unittest discover -s tests/python
+   (cd server && npm test)
    ```
 
 ## How to Contribute
@@ -154,34 +151,12 @@ docs(readme): update installation instructions
 
 ## Coding Standards
 
-### C++ Guidelines
+### Code guidelines
 
-- **Follow C++17 standards**
-- **Use meaningful variable names**
-- **Comment complex algorithms**, especially harmonic calculations
-- **Include header guards** in all header files
-- **Use const correctness**
-- **Prefer RAII** for resource management
-
-### Code Style
-
-```cpp
-// Good: Clear naming and documentation
-class HarmonicChannel {
-private:
-    double fundamental_frequency_;  // f₀ in Hz
-    int harmonic_number_;          // n in Hn = n * f₀
-
-public:
-    /**
-     * @brief Calculate the harmonic frequency
-     * @return The frequency of this harmonic channel (Hn * f₀)
-     */
-    double getFrequency() const {
-        return harmonic_number_ * fundamental_frequency_;
-    }
-};
-```
+- **Follow the style of the file you edit** (Python, TypeScript)
+- **Use meaningful names** and comment the reason, not the syntax
+- **No dependency** when the standard library solves it
+- **No simulated value shown as real**; the emulated channel is always labeled
 
 ### Documentation Standards
 
@@ -201,21 +176,15 @@ public:
 
 ### Test Structure
 
-```cpp
-#include <gtest/gtest.h>
-#include "harmonic_channel.h"
+```python
+import unittest
 
-class HarmonicChannelTest : public ::testing::Test {
-protected:
-    void SetUp() override {
-        // Test setup
-    }
-};
+from hpg_core.omnigrid import compute_hn
 
-TEST_F(HarmonicChannelTest, CalculatesCorrectFrequency) {
-    HarmonicChannel channel(1000.0, 3);  // f₀=1kHz, H3
-    EXPECT_DOUBLE_EQ(channel.getFrequency(), 3000.0);
-}
+
+class CardinalidadeH16(unittest.TestCase):
+    def test_h16_tem_159_razoes(self):
+        self.assertEqual(len(compute_hn(16)), 159)
 ```
 
 ## Documentation
@@ -240,7 +209,7 @@ TEST_F(HarmonicChannelTest, CalculatesCorrectFrequency) {
 
 - **GitHub Issues**: Bug reports and feature requests
 - **GitHub Discussions**: General questions and ideas
-- **Email**: <guilherme.ceo@hubstry.com> for partnership inquiries
+- **Email**: <guilhermemachado.ceo@hubstry.dev> for partnership inquiries
 
 ### Getting Help
 
@@ -260,7 +229,7 @@ Contributors will be recognized in:
 ## 📄 License
 
 By contributing to this project, you agree that your contributions will be
-licensed under the [CC BY-NC-SA 4.0](LICENSE) license.
+licensed under the [Business Source License 1.1](LICENSE).
 
 ## 🙏 Acknowledgments
 
@@ -277,4 +246,4 @@ Thank you for helping make the Harmonic IoT Protocol better!
 ---
 
 **Questions?** Feel free to reach out via GitHub issues or email:
-<guilherme.ceo@hubstry.com>
+<guilhermemachado.ceo@hubstry.dev>

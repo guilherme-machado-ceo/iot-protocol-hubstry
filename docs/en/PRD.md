@@ -37,9 +37,9 @@ assignments.
 
 ### 2.1. Mission
 
-To create a mathematically robust, highly secure, and infinitely scalable
-communication protocol for the Internet of Things, inspired by the universal
-principles of harmony.
+To create a communication and addressing protocol for the Internet of Things in
+which the position in the harmonic series carries meaning, with 159 addresses in
+the H16 set and 318 in the Omnigrid.
 
 ### 2.2. Proposed Value
 
@@ -47,8 +47,8 @@ principles of harmony.
   communication channels.
 - **Enhanced Security:** Enables novel security paradigms like harmonic
   signatures and spectral cryptography.
-- **Infinite Scalability:** New devices or functions can be added by simply
-  assigning them to new harmonic channels.
+- **Addressing with Meaning:** The position in the series can identify the role
+  and proximity of each device.
 - **Omnichannel Integration:** Natively unifies disparate communication
   technologies like BLE, LoRa, and Wi-Fi.
 - **Native Efficiency:** Perfectly suited for digital signal processing and
@@ -120,7 +120,7 @@ principles of harmony.
 ## 7. Data Specifications
 
 - **DS1: Proof-of-Concept Implementation:** The initial development will be
-  based on the provided C++ prototype.
+  based on the Python core (`hpg_core/`, `hale_core/`).
 - **DS2: Documentation:** Detailed documentation of the protocol, including the
   mathematical foundations and implementation guidelines, will be maintained in
   a dedicated `docs/` directory.

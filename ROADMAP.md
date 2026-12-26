@@ -122,8 +122,8 @@ partner-supplied hardware.
 
 ### Other code paths
 
-The C++, Python, TypeScript, dashboard, and web demonstration paths are research
-or application components at different levels of completeness. Their existence
+The Python, TypeScript, dashboard, and web demonstration paths are research or
+application components at different levels of completeness. Their existence
 does not raise the communication technology above TRL 3.
 
 ## Development discipline
@@ -162,7 +162,7 @@ English and Portuguese roadmap equivalence.
 
 - **Project lead:** Guilherme Gonçalves Machado
 - **Organization:** Hubstry Deep Tech
-- **Contact:** [guilherme.ceo@hubstry.com](mailto:guilherme.ceo@hubstry.com)
+- **Contact:** [guilhermemachado.ceo@hubstry.dev](mailto:guilhermemachado.ceo@hubstry.dev)
 - **Repository license:** [Business Source License 1.1](LICENSE), under the
   parameters stated in the license file
 - **Copyright:** 2024-2026 Guilherme Gonçalves Machado
