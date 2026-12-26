@@ -62,8 +62,9 @@ def _gravar(r: Resultado, pasta: Path) -> None:
     chave.chmod(0o600)                           # só o dono lê, mesmo se o arquivo já existia
     chave.write_text(r.chave_compromisso.hex() + "\n", encoding="utf-8")
     (pasta / "leituras.senml.json").write_text(json.dumps(r.senml, indent=1) + "\n", encoding="utf-8")
-    print(f"\nGravado em {pasta}: trilha.jsonl, compromisso.json, chave-do-compromisso.txt, leituras.senml.json")
-    print("Guarde a chave longe da trilha: quem tem a chave pode refazer trilha e compromisso.")
+    print(f"\nGravado em {pasta}: trilha.jsonl, compromisso.json, chave-do-compromisso.txt, leituras.senml.json",
+          file=sys.stderr)
+    print("Guarde a chave longe da trilha: quem tem a chave pode refazer trilha e compromisso.", file=sys.stderr)
 
 
 def _ataques() -> int:
@@ -114,7 +115,7 @@ def _verificar(args: List[str]) -> int:
     a = leitor.parse_args(args)
     try:
         registros = trilha.ler(a.trilha)
-        compromisso = json.loads(a.compromisso.read_text(encoding="utf-8")) if a.compromisso else None
+        compromisso = trilha.ler_json(a.compromisso.read_text(encoding="utf-8")) if a.compromisso else None
         chave = bytes.fromhex(a.chave.read_text(encoding="utf-8").strip()) if a.chave else None
     except (OSError, ValueError) as erro:
         print(f"Não foi possível ler os arquivos: {erro}")

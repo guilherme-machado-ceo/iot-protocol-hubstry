@@ -115,6 +115,28 @@ class Trilha(unittest.TestCase):
         self.acusa(self.copia(), "compromisso não confere", compromisso=outra.compromisso)
         self.acusa(self.copia(), "último registro", compromisso=outra.compromisso, chave=outra.chave_compromisso)
 
+    def test_nenhum_campo_do_compromisso_muda_sem_acusar(self):
+        original = self.compromisso
+        trocas = [{"eventos": v} for v in (18.0, 18.9, "18", True, -1, None)] + [
+            {"versao": v} for v in (99, 2, 1.0, True, "1", None)] + [
+            {"dados": v} for v in ("reais", "", None)] + [
+            {"resumo_final": v} for v in (original["resumo_final"].upper() + " ", "zz", None)] + [
+            {"autenticacao": v} for v in ("", "é", "\ud800", None)] + [{"campo_a_mais": 1}]
+        for troca in trocas:
+            with self.subTest(troca):
+                self.acusa(self.copia(), "compromisso não confere", compromisso={**original, **troca})
+        for campo in original:
+            with self.subTest(falta=campo):
+                self.acusa(self.copia(), "compromisso não confere",
+                           compromisso={c: v for c, v in original.items() if c != campo})
+        self.acusa(self.copia(), "compromisso não confere", compromisso=["lista"])
+
+    def test_outra_versao_autenticada_e_recusada(self):
+        campos = {**self.compromisso, "versao": 2}
+        del campos["autenticacao"]
+        futuro = {**campos, "autenticacao": trilha._etiqueta(self.chave, campos)}
+        self.acusa(self.copia(), "compromisso não confere", compromisso=futuro)
+
     def test_sem_compromisso_a_verificacao_e_parcial(self):
         for compromisso, chave in ((None, None), (self.compromisso, None), (None, self.chave)):
             laudo = self.laudo(self.copia(), compromisso=compromisso, chave=chave)
@@ -170,6 +192,10 @@ class Trilha(unittest.TestCase):
             # Campo repetido: quem lê o arquivo vê um valor, e o programa ficaria com o outro.
             (pasta / "repetido.jsonl").write_text("".join(['{"evento": "falso", ' + linhas[0][1:]] + linhas[1:]), "utf-8")
             codigo, texto = saida("verificar", str(pasta / "repetido.jsonl"), c, "--chave", k)
+            self.assertEqual((codigo, "campo repetido" in texto), (1, True))
+            repetido = Path(c).read_text(encoding="utf-8").replace("{", '{"dados": "reais",', 1)
+            (pasta / "compromisso-repetido.json").write_text(repetido, encoding="utf-8")
+            codigo, texto = saida("verificar", t, str(pasta / "compromisso-repetido.json"), "--chave", k)
             self.assertEqual((codigo, "campo repetido" in texto), (1, True))
             processo = comando("verificar", t, c, "--chave", k)
             self.assertEqual((processo.returncode, "Verificação completa" in processo.stdout), (0, True))

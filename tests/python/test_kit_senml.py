@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -122,6 +123,16 @@ class SenML(unittest.TestCase):
         relativo = ler_senml('[{"bn":"a/","bt":10,"bu":"kg","bv":1,"n":"b","v":2,"t":5},{"n":"c","v":3,"u":"s"}]')
         self.assertEqual([(x["nome"], x["unidade"], x["valor"], x["instante"], x["absoluto"]) for x in relativo],
                          [("a/b", "kg", 3, 15, False), ("a/c", "s", 4, 10, False)])
+
+
+class SaidaPadrao(unittest.TestCase):
+    def test_senml_continua_json_puro_ao_gravar_arquivos(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            processo = comando("--senml", "--saida", pasta)
+            self.assertEqual(len(ler_senml(processo.stdout)), 15)
+            self.assertIn("Gravado em", processo.stderr)
+            gravado = (Path(pasta) / "leituras.senml.json").read_text(encoding="utf-8")
+            self.assertEqual(json.loads(gravado), json.loads(processo.stdout))
 
 
 if __name__ == "__main__":

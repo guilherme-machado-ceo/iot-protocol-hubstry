@@ -26,7 +26,9 @@ from typing import List, NamedTuple, Optional
 from security.key_rotation import exigir_chave, juntar
 
 GENESE = "0" * 64
+VERSAO = 1
 _CONTEXTO = b"nautam/kit/v1/compromisso"
+_TIPOS = {"versao": int, "dados": str, "eventos": int, "resumo_final": str, "autenticacao": str}
 
 
 def _canonico(dado: dict) -> bytes:
@@ -53,16 +55,16 @@ class Trilha:
         return compromisso(self.registros, chave)
 
 
-def _etiqueta(chave: bytes, eventos: int, final: str) -> str:
-    return hmac.digest(exigir_chave(chave), juntar(_CONTEXTO, eventos.to_bytes(8, "big"), bytes.fromhex(final)),
-                       "sha256").hex()
+def _etiqueta(chave: bytes, campos: dict) -> str:
+    """HMAC de todos os campos do compromisso, menos a própria etiqueta."""
+    return hmac.digest(exigir_chave(chave), juntar(_CONTEXTO, _canonico(campos)), "sha256").hex()
 
 
 def compromisso(registros: List[dict], chave: bytes) -> dict:
     """Resumo final e quantidade de eventos, autenticados com a chave do compromisso."""
     final = registros[-1]["resumo"] if registros else GENESE
-    return {"versao": 1, "dados": "virtuais", "eventos": len(registros), "resumo_final": final,
-            "autenticacao": _etiqueta(chave, len(registros), final)}
+    campos = {"versao": VERSAO, "dados": "virtuais", "eventos": len(registros), "resumo_final": final}
+    return {**campos, "autenticacao": _etiqueta(chave, campos)}
 
 
 class Laudo(NamedTuple):
@@ -112,11 +114,12 @@ def _corrente(registros: List[dict]) -> List[str]:
 
 
 def _compromisso_autentico(compromisso_: dict, chave: bytes) -> bool:
-    try:
-        eventos, final = int(compromisso_["eventos"]), str(compromisso_["resumo_final"])
-        return hmac.compare_digest(str(compromisso_["autenticacao"]), _etiqueta(chave, eventos, final))
-    except (KeyError, TypeError, ValueError, OverflowError):
+    """Campos exatos, com tipos exatos (1.0 e True não valem 1), versão conhecida e etiqueta correta."""
+    if not isinstance(compromisso_, dict) or {c: type(v) for c, v in compromisso_.items()} != _TIPOS:
         return False
+    campos = {c: v for c, v in compromisso_.items() if c != "autenticacao"}
+    etiqueta = compromisso_["autenticacao"].encode("utf-8", "replace")
+    return campos["versao"] == VERSAO and hmac.compare_digest(etiqueta, _etiqueta(chave, campos).encode())
 
 
 def _conferir_fim(registros: List[dict], eventos: int, final: str) -> List[str]:
@@ -137,7 +140,7 @@ def verificar(registros: List[dict], compromisso_: Optional[dict] = None, chave:
         return Laudo(not problemas, False, problemas)
     if not _compromisso_autentico(compromisso_, chave):
         return Laudo(False, False, problemas + ["compromisso não confere com a chave: foi alterado ou a chave é outra"])
-    problemas += _conferir_fim(registros, int(compromisso_["eventos"]), compromisso_["resumo_final"])
+    problemas += _conferir_fim(registros, compromisso_["eventos"], compromisso_["resumo_final"])
     return Laudo(not problemas, True, problemas)
 
 
@@ -150,13 +153,17 @@ def salvar(registros: List[dict], arquivo: Path) -> None:
 def _sem_campo_repetido(pares: List[tuple]) -> dict:
     campos = dict(pares)
     if len(campos) != len(pares):     # o JSON ficaria com o último valor e esconderia o outro da verificação
-        raise ValueError("registro com campo repetido")
+        raise ValueError("arquivo com campo repetido")
     return campos
+
+
+def ler_json(texto: str) -> object:
+    return json.loads(texto, object_pairs_hook=_sem_campo_repetido)
 
 
 def ler(arquivo: Path) -> List[dict]:
     linhas = Path(arquivo).read_text(encoding="utf-8").split("\n")
-    return [json.loads(linha, object_pairs_hook=_sem_campo_repetido) for linha in linhas if linha.strip()]
+    return [ler_json(linha) for linha in linhas if linha.strip()]
 
 
-__all__ = ["GENESE", "Laudo", "Trilha", "compromisso", "ler", "resumo", "salvar", "verificar"]
+__all__ = ["GENESE", "Laudo", "Trilha", "compromisso", "ler", "ler_json", "resumo", "salvar", "verificar"]
