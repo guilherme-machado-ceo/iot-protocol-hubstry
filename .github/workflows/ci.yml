@@ -7,54 +7,20 @@ on:
     branches: [ main, develop ]
 
 jobs:
-  build-and-test:
-    name: Build and Test
-    runs-on: ${{ matrix.os }}
-    
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        compiler: [gcc, clang]
-        exclude:
-          - os: windows-latest
-            compiler: clang
-          - os: macos-latest
-            compiler: gcc
-    
+  python-tests:
+    name: Python (segurança e núcleo)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-      
-    - name: Setup C++ environment
-      uses: aminya/setup-cpp@v1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # mesma versão fixada em deploy
+    - uses: actions/setup-python@v6
       with:
-        compiler: ${{ matrix.compiler }}
-        cmake: true
-        
-    - name: Configure CMake
-      run: |
-        cd src
-        mkdir -p build
-        cd build
-        cmake .. -DCMAKE_BUILD_TYPE=Release
-        
-    - name: Build project
-      run: |
-        cd src/build
-        cmake --build . --config Release
-        
-    - name: Run tests
-      run: |
-        cd src/build
-        ctest --output-on-failure
-        
-    - name: Upload build artifacts
-      uses: actions/upload-artifact@v7
-      if: success()
-      with:
-        name: harmonic-protocol-${{ matrix.os }}-${{ matrix.compiler }}
-        path: src/build/
-        
+        python-version: '3.13'
+    - name: Autenticação, derivação de chaves e recusas (só biblioteca padrão)
+      run: python3 -m unittest tests.python.test_seguranca -v
+
   documentation-check:
     name: Documentation Check
     runs-on: ubuntu-latest
@@ -75,40 +41,6 @@ jobs:
       run: |
         markdownlint README.md README.pt.md CONTRIBUTING.md CONTRIBUTING.pt.md
         markdownlint docs/**/*.md
-        
-    - name: Check bilingual consistency
-      run: |
-        echo "Checking bilingual documentation consistency..."
-        # Add custom script to verify EN/PT documentation sync
-        
-  code-quality:
-    name: Code Quality
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-      
-    - name: Setup C++ environment
-      uses: aminya/setup-cpp@v1
-      with:
-        compiler: gcc
-        cmake: true
-        cppcheck: true
-        
-    - name: Run static analysis
-      run: |
-        # Cppcheck cannot resolve runner system and optional third-party headers;
-        # missingIncludeSystem is informational and does not affect its analysis.
-        # checkersReport only reports analyzer coverage and is not a code finding.
-        cppcheck --enable=all --check-level=exhaustive \
-          --suppress=missingIncludeSystem \
-          --suppress=checkersReport \
-          --inline-suppr --error-exitcode=1 src/
-        
-    - name: Check code formatting
-      run: |
-        find src/ -name "*.cpp" -o -name "*.h" | xargs clang-format --dry-run --Werror
         
   security-scan:
     name: Security Scan

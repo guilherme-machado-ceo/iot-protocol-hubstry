@@ -47,8 +47,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - language: cpp
-            build-mode: manual
           - language: javascript-typescript   # server/ (API) e demo-web/
             build-mode: none
           - language: python                  # dashboard, hale_core, hpg_core, security, sdk
@@ -63,22 +61,6 @@ jobs:
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
-
-    - name: Setup C++ environment
-      if: matrix.language == 'cpp'
-      uses: aminya/setup-cpp@v1
-      with:
-        compiler: gcc
-        cmake: true
-
-    - name: Build project
-      if: matrix.language == 'cpp'
-      run: |
-        cd src
-        mkdir -p build
-        cd build
-        cmake .. -DCMAKE_BUILD_TYPE=Debug
-        cmake --build . --config Debug
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
@@ -155,36 +137,3 @@ jobs:
         fi
         
         echo "Security policy validation completed"
-        
-  harmonic-protocol-security:
-    name: Harmonic Protocol Security Analysis
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-      
-    - name: Analyze harmonic security features
-      run: |
-        echo "Analyzing harmonic protocol security features..."
-        
-        # Check for security-related code patterns
-        if grep -r "harmonic.*signature" src/; then
-          echo "✓ Harmonic signature implementation found"
-        else
-          echo "⚠ Harmonic signature implementation not detected"
-        fi
-        
-        if grep -r "spectral.*crypto" src/; then
-          echo "✓ Spectral cryptography implementation found"
-        else
-          echo "⚠ Spectral cryptography implementation not detected"
-        fi
-        
-        if grep -r "intrusion.*detection" src/; then
-          echo "✓ Intrusion detection implementation found"
-        else
-          echo "⚠ Intrusion detection implementation not detected"
-        fi
-        
-        echo "Harmonic protocol security analysis completed"

@@ -47,12 +47,6 @@ jobs:
 
           ${{ steps.changelog.outputs.CHANGELOG }}
 
-          ## Harmonic Protocol Features
-          - Mathematical robustness through harmonic series
-          - Enhanced security with spectral cryptography
-          - Infinite scalability with harmonic channels
-          - Omnichannel integration (BLE, LoRa, Wi-Fi)
-
           ## Documentation
           - [English Documentation](https://github.com/${{ github.repository }}/tree/v${{ steps.changelog.outputs.VERSION }}/docs/en)
           - [Portuguese Documentation](https://github.com/${{ github.repository }}/tree/v${{ steps.changelog.outputs.VERSION }}/docs/pt)
@@ -64,46 +58,6 @@ jobs:
           **Copyright (c) 2025 Guilherme Gonçalves Machado**
         draft: false
         prerelease: false
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  build-artifacts:
-    name: Build Release Artifacts
-    runs-on: ${{ matrix.os }}
-    needs: create-release
-
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Setup C++ environment
-      uses: aminya/setup-cpp@v1
-      with:
-        compiler: gcc
-        cmake: true
-
-    - name: Build release
-      run: |
-        cd src
-        mkdir -p build
-        cd build
-        cmake .. -DCMAKE_BUILD_TYPE=Release
-        cmake --build . --config Release
-
-    - name: Package artifacts
-      shell: bash
-      run: |
-        cd src/build
-        tar -czf harmonic-protocol-${{ matrix.os }}.tar.gz *
-
-    - name: Upload release assets
-      uses: softprops/action-gh-release@v3
-      with:
-        files: src/build/harmonic-protocol-${{ matrix.os }}.tar.gz
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
