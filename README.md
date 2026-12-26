@@ -78,6 +78,15 @@ P(a/b) = 1 / (a + b)
 T_sync = lcm(b₁, b₂, ...) / f₀
 ```
 
+## Elo: audio link in software
+
+`nautam_elo/` carries a real weather reading in a 1.2-second audio frame and
+recovers it with error checking, over an emulated channel. Version 2 adds
+stronger synchronization, compact data, and error correction, which account for
+its gain over version 1. In message recovery the harmonic grid performed on par
+with a uniform grid; its role in Nautam is **addressing with meaning**, where
+the position in the series identifies country, place, and sensor.
+
 ## Application status
 
 | Track | Current evidence status |
@@ -153,12 +162,13 @@ iot-protocol-hubstry/
 ├── server/src/live/              # Real-data ingestion and HPM-D48 path
 ├── server/src/index.ts           # Fastify, Nautam Live, and Swagger
 ├── sdk/raspberry-pi/             # Early software prototype
-├── security/                     # Experimental security components
+├── nautam_elo/                   # Audio link in software (emulated channel)
+├── security/                     # Device authentication (experimental)
 └── docs/                         # English and Portuguese documentation
 ```
 
 The HPM-D48 path generates and receives digital frames and applies an emulated
-Additive White Gaussian Noise (AWGN) channel. The C++, Python, TypeScript,
+Additive White Gaussian Noise (AWGN) channel. The Python, TypeScript,
 dashboard, and web paths contribute complementary evidence to the TRL 3 digital
 baseline. Validation on a physical channel is the next stage for radio, energy,
 range, and field-interference measurements.
@@ -246,7 +256,7 @@ grant, or a customer.
 
 ## Hubstry, author, and related repositories
 
-**Nautam** is developed by **Hubstry Deep Tech**, founded in 2023 in Brazil.
+**Nautam** is developed by **Hubstry Deep Tech**, founded in 2024 in Brazil.
 
 - **Author and project lead:** Guilherme Gonçalves Machado
 - **ORCID:**

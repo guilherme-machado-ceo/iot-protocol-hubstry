@@ -44,7 +44,7 @@ Describe what you're working on and what you're trying to accomplish.
 - Communication Interface: [if applicable]
 
 ### Code/Configuration
-```cpp
+```python
 // Include relevant code snippets if applicable
 ```
 
@@ -82,7 +82,7 @@ If applicable, include diagrams, examples, or visual aids to help explain your q
 **Your experience level with:**
 - IoT protocols: [Beginner/Intermediate/Advanced]
 - Signal processing: [Beginner/Intermediate/Advanced]
-- C++ programming: [Beginner/Intermediate/Advanced]
+- Python or TypeScript: [Beginner/Intermediate/Advanced]
 - Mathematical concepts: [Beginner/Intermediate/Advanced]
 
 ## 🔍 Additional Context

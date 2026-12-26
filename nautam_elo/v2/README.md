@@ -32,7 +32,10 @@ Mensagem completa recuperada, com intervalo de confiança de 95%. Cada célula t
 | −20 dB, relógio +0,3% | 32,4% (29,5–35,6) | 99,6% (98,9–99,8) | 93,4% (91,6–94,9) |
 | −20 dB, relógio +1% | 1,7% (1,0–2,7) | 99,2% (98,4–99,6) | 93,0% (91,1–94,5) |
 
-- Nenhuma mensagem errada foi aceita.
+- Nenhuma mensagem errada foi aceita nos 29.700 quadros ensaiados. Num quadro
+  muito corrompido, a proteção é o CRC-16: por cálculo, cerca de 1 em 94 mil
+  sequências totalmente aleatórias passaria.
+- A relação sinal/ruído é medida na banda inteira, de 24 kHz.
 - O ganho vem da sincronização, da compactação e da correção de erro. O ensaio
   não compara grades e nada diz sobre vantagem da série harmônica.
 - Na versão 1, a mensagem só conta se o tom de valor concordar com os dados.

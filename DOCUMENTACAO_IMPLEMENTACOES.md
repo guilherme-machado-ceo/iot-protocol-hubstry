@@ -151,15 +151,13 @@ independente de revisão por pares.
 
 O repositório contém demonstrações e pesquisa em:
 
-- HSL Challenge/Response;
-- detecção por desvio de fase;
-- rotação de chaves por LFSR;
-- configuração C++ com Argon2id, JWT e AES-256-GCM;
+- autenticação desafio-resposta (HSL) com HMAC-SHA-256, em `security/`;
+- derivação e rotação de chaves com HKDF (RFC 5869);
+- verificação de desvio de fase, como diagnóstico de sinal;
 - documentação de criptografia pós-quântica.
 
-Não há integração comprovada de `liboqs`, Kyber ou Dilithium no código C++ atual.
-Os métodos `pqcKeygen`, `pqcEncaps`, `pqcDecaps`, `pqcSign` e `pqcVerify` não
-existem em `SecureConfig`. A demo Next.js não apresenta métricas de PQC.
+Não há mecanismo pós-quântico implementado. O protótipo C++ foi arquivado na
+etiqueta `arquivo/cpp-2026-12`. A demo Next.js não apresenta métricas de PQC.
 
 Esses itens devem ser tratados como pesquisa ou demonstração até que existam
 implementação, testes e modelo de ameaça auditado.

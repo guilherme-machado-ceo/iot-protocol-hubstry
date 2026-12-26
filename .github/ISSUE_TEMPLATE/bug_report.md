@@ -40,7 +40,7 @@ Paste any relevant logs here
 **System Information:**
 - OS: [e.g. Windows 11, Ubuntu 22.04]
 - Compiler: [e.g. GCC 11.2, Clang 14.0]
-- CMake Version: [e.g. 3.22.1]
+- Python and Node.js versions: [e.g. 3.13, 24]
 - Hardware: [e.g. ESP32, Raspberry Pi 4]
 
 **Protocol Configuration:**

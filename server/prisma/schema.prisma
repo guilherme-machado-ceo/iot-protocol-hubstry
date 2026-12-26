@@ -80,6 +80,8 @@ model LiveRun {
   startedAt        DateTime  @default(now())
   completedAt      DateTime?
 
+  observations LiveObservation[]
+
   @@index([status, slotUtc])
   @@index([completedAt])
 }
@@ -100,6 +102,8 @@ model LiveObservation {
   licenseUrl  String
   attribution String
   sourceUrl   String
+
+  firstRun LiveRun? @relation(fields: [firstRunId], references: [id], onDelete: SetNull)
 
   @@unique([provider, sensorRef, observedAt])
   @@index([parameter, observedAt])

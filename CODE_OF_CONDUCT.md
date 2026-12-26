@@ -73,7 +73,7 @@ This Code of Conduct specifically applies to:
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
-guilherme.ceo@hubstry.com.
+guilhermemachado.ceo@hubstry.dev.
 
 All complaints will be reviewed and investigated promptly and fairly.
 
@@ -144,7 +144,7 @@ For answers to common questions about this code of conduct, see the FAQ at
 For questions about this Code of Conduct or to report violations, please contact:
 
 **Guilherme Gonçalves Machado**  
-Email: guilherme.ceo@hubstry.com  
+Email: guilhermemachado.ceo@hubstry.dev  
 Project: Harmonic IoT Protocol  
 Organization: Hubstry Deep Tech
 

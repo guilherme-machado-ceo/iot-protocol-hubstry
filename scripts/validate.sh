@@ -134,10 +134,10 @@ check_license_compliance() {
     # Check LICENSE file
     increment_total
     if [ -f "LICENSE" ]; then
-        if grep -q "Creative Commons Attribution-NonCommercial-ShareAlike 4.0" LICENSE; then
-            print_success "LICENSE file contains correct CC BY-NC-SA 4.0 text"
+        if grep -q "Business Source License 1.1" LICENSE; then
+            print_success "LICENSE file contains the Business Source License 1.1"
         else
-            print_error "LICENSE file does not contain CC BY-NC-SA 4.0 license"
+            print_error "LICENSE file does not contain the Business Source License 1.1"
         fi
     else
         print_error "LICENSE file not found"
@@ -216,7 +216,7 @@ check_project_structure() {
 
     # Required directories
     required_dirs=(
-        "src"
+        "server"
         "docs"
         "docs/en"
         "docs/pt"

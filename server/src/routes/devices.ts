@@ -5,10 +5,11 @@ import { requireScope } from '../auth'
 
 const RegisterBody = z.object({
   deviceId: z.string().min(1).max(128),
-  deviceType: z.string().default('generic'),
+  deviceType: z.string().min(1).max(64).default('generic'),
   fundamentalFreq: z.number().positive().default(1000),
   sensors: z.array(z.string().max(120)).max(64).default([]),
-  harmonicChannels: z.record(z.string(), z.string()).default({}),
+  harmonicChannels: z.record(z.string().max(32), z.string().max(64))
+    .refine((v) => Object.keys(v).length <= 64, { message: 'no máximo 64 canais' }).default({}),
   capabilities: z.array(z.string().max(120)).max(64).default([]),
 })
 

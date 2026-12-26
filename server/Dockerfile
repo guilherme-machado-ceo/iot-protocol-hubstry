@@ -71,6 +71,9 @@ COPY public ./public
 COPY package.json ./
 # O npm embutido na imagem base não é usado em execução e traz alertas do Trivy.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# No fim, para uma mudança de commit não invalidar as camadas anteriores.
+ARG GIT_COMMIT=desconhecido
+ENV GIT_COMMIT=${GIT_COMMIT}
 USER node
 EXPOSE 3001
 CMD ["node", "dist/index.js"]

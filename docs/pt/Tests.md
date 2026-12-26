@@ -94,8 +94,7 @@ no Documento de Requisitos do Produto (PRD) aprovado.
 
 - **ID do Caso de Teste:** TC-IMP-001
   - **ID do Requisito:** ED1
-  - **Cenário de Teste:** Verificar Compilação do Protótipo C++
-  - **Passos do Teste:** 1. Navegar para o diretório `src/`. 2. Executar o
-    comando de build (ex: `make` ou `g++`).
-  - **Resultado Esperado:** O código do protótipo C++ compila com sucesso sem
-    erros ou avisos.
+  - **Cenário de Teste:** Verificar o núcleo Python
+  - **Passos do Teste:** 1. Ir para a raiz do repositório. 2. Executar
+    `python3 -m unittest discover -s tests/python`.
+  - **Resultado Esperado:** Todos os testes passam.

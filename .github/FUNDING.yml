@@ -29,16 +29,16 @@ lfx_crowdfunding: # Replace with a single LFX Crowdfunding project-name e.g., cl
 
 # Custom URLs for funding
 custom:
-  - "mailto:guilherme.ceo@hubstry.com"
-  - "https://hubstry.com"
+  - "mailto:guilhermemachado.ceo@hubstry.dev"
+  - "https://hubstry.dev"
   - "https://hubstry-harmonic-protocol.vercel.app/"
 
 # Additional information
 # This project is developed by Hubstry Deep Tech
 # For investment opportunities, partnerships, or commercial licensing:
-# Contact: guilherme.ceo@hubstry.com
+# Contact: guilhermemachado.ceo@hubstry.dev
 #
-# The Harmonic IoT Protocol is available under CC BY-NC-SA 4.0 license
+# The Harmonic IoT Protocol is available under the Business Source License 1.1
 # Commercial licenses and enterprise support are available upon request
 #
 # Areas of collaboration:

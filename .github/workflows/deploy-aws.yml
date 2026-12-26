@@ -39,7 +39,7 @@ jobs:
     env:
       IMAGE_TAG: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0   # histórico completo para comparar migrações com o último deploy
 
@@ -51,20 +51,21 @@ jobs:
           grep -E '^[A-Z_]+=' deploy/aws/producao.env | cut -d= -f1 | tr '\n' ' '; echo
 
       - name: Credenciais AWS via OIDC (sem chave estática)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login no ECR
         id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2
 
       - name: Build e push — API e migração
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           docker build -f server/Dockerfile --target runtime \
+            --build-arg GIT_COMMIT="$IMAGE_TAG" \
             -t "$REGISTRY/$ECR_API_REPO:api-$IMAGE_TAG" server/
           docker build -f server/Dockerfile --target migrate \
             -t "$REGISTRY/$ECR_API_REPO:migrate-$IMAGE_TAG" server/
@@ -124,7 +125,7 @@ jobs:
 
       - name: Atualizar serviço da API (ECS Express Mode)
         id: api_deploy
-        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        uses: aws-actions/amazon-ecs-deploy-express-service@fac9328e4cb23fdf572526b66626700cae2dfa39 # v1
         with:
           service-name: ${{ env.ECS_API_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
@@ -147,19 +148,25 @@ jobs:
           secrets: >-
             [{"name":"DATABASE_URL","valueFrom":"${{ env.DATABASE_URL_SECRET_ARN }}"}]
 
-      - name: Teste pós-deploy (readiness)
+      - name: Teste pós-deploy (commit no ar, painel e dados públicos)
         env:
           # Usa a URL pública configurada; na falta dela, o endpoint do ALB.
           BASE_URL: ${{ env.API_BASE_URL || steps.api_deploy.outputs.endpoint }}
         run: |
           test -n "$BASE_URL" || { echo "::error::URL da API desconhecida"; exit 1; }
           case "$BASE_URL" in http*) ;; *) BASE_URL="https://$BASE_URL" ;; esac
-          echo "Verificando $BASE_URL/api/readyz"
+          echo "Esperando $BASE_URL responder com o commit $IMAGE_TAG"
           for i in $(seq 1 30); do
-            curl -sf --max-time 10 "$BASE_URL/api/readyz" && exit 0
-            echo "tentativa $i/30 sem resposta; aguardando 10s"; sleep 10
+            NO_AR=$(curl -sf --max-time 10 "$BASE_URL/api/health" | jq -r '.commit // "sem commit"' || true)
+            [ "$NO_AR" = "$IMAGE_TAG" ] && break
+            echo "tentativa $i/30: no ar '${NO_AR:-sem resposta}'; aguardando 10s"; sleep 10
           done
-          echo "::error::API não ficou pronta em $BASE_URL"; exit 1
+          [ "$NO_AR" = "$IMAGE_TAG" ] || { echo "::error::a versão no ar não é a deste deploy"; exit 1; }
+          curl -sf --max-time 10 "$BASE_URL/api/readyz" >/dev/null || { echo "::error::API sem banco"; exit 1; }
+          curl -sf --max-time 10 "$BASE_URL/live" | grep -q 'id="leituras"' || { echo "::error::painel /live não carregou"; exit 1; }
+          curl -sf --max-time 20 "$BASE_URL/api/live/public" | jq -e '.estado and (.leituras | type == "array")' >/dev/null \
+            || { echo "::error::/api/live/public sem o formato esperado"; exit 1; }
+          echo "Commit, banco, painel e dados públicos conferidos."
 
       - name: Registrar o commit implantado (referência para o próximo snapshot)
         run: |
@@ -178,7 +185,7 @@ jobs:
 
       - name: Atualizar serviço do dashboard (ECS Express Mode)
         if: inputs.deploy_dashboard
-        uses: aws-actions/amazon-ecs-deploy-express-service@v1
+        uses: aws-actions/amazon-ecs-deploy-express-service@fac9328e4cb23fdf572526b66626700cae2dfa39 # v1
         with:
           service-name: ${{ env.ECS_DASHBOARD_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}

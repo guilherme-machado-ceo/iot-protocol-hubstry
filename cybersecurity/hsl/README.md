@@ -1,138 +1,118 @@
-# HSL — Harmonic Security Layer
+# HSL: device authentication
 
-> **Defined in:** HPG 1.0 (Guilherme Gonçalves Machado, 2026)
-> **Parent:** [HALE Ecosystem](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
-> **Type:** Novel cryptographic primitive — spectral phase-based authentication
+HSL (Harmonic Security Layer) authenticates a device and its hub to each other
+and protects the messages that follow. Code: [`security/`](../../security/).
+Tests: [`tests/python/test_seguranca.py`](../../tests/python/test_seguranca.py).
 
----
+Status: experimental (TRL 3), Python standard library only, no independent
+security review yet.
 
-## Concept
+## Exchange
 
-In HPG 1.0, each channel is defined by:
-
-```
-f_{a,b} = (a/b) · f₀     where gcd(a,b) = 1, b ≤ N
-```
-
-Each carrier occupies a unique position in ℋ_N × {−1, +1}, where ±1 is the **phase**. The phase-inverted carrier (−f_{a,b}) is mathematically distinct from all channels in ℋ_N — provably unique. HSL exploits this as an authentication token.
-
----
-
-## Authentication Protocol
-
-```
-Prover (Device)                    Verifier (Gateway)
-──────────────                     ──────────────────
-Knows: harmonic address (a,b)      Knows: expected phase at (a,b)
-Knows: current f₀                  Knows: current f₀
-
-1. Verifier → CHALLENGE(timestamp, nonce)
-2. Prover   → φ_response = phase(f_{a,b}, t) XOR HMAC(nonce, channel_secret)
-3. Prover   → RESPONSE(φ_response, timestamp, nonce)
-4. Verifier → |φ_received - φ_expected| < ε AND timestamp valid AND nonce fresh
-5. OK       → authenticated for channel (a,b)
+```text
+hub                                             device
+ 1. challenge     epoch, hub number       ───▶  37 bytes
+ 2. response      device random, proof    ◀───  81 bytes
+ 3. confirmation  hub proof               ───▶  32 bytes
 ```
 
-Security properties:
-- Captured responses cannot be replayed (timestamp + nonce)
-- Without knowledge of (a,b) and f₀, correct phase cannot be computed
-- Credentials for channel (3/4)·f₀ do not grant access to (5/7)·f₀
+Each proof is an HMAC-SHA-256 over the whole exchange: both names, the epoch, and
+both numbers. The three messages add up to 150 bytes, transport excluded.
 
----
+The hub stores no open challenges. Its number carries the time, random bytes, and
+a tag only that hub process can produce, so it recognizes its own challenges.
 
-## Security Properties
+## Keys
 
-| Property | Guarantee |
-|---|---|
-| Authentication | Phase coherence + ML-DSA signature |
-| Integrity | Channel-bound HMAC + ML-DSA |
-| Confidentiality | ML-KEM session key per channel |
-| Replay prevention | Nonce + timestamp + phase window |
-| Quantum resistance | ML-KEM + ML-DSA (FIPS 203/204) |
-| Channel isolation | Spectral separability (mathematical) |
-| Forward secrecy | ML-KEM ephemeral key per session |
+```text
+master key (hub only)
+└── device key              one per device, stored in it
+    └── epoch key           one per use (authentication, session) and epoch
+        └── message keys    one per direction, new in every session
+```
 
----
+All derivations use HKDF-SHA-256 (RFC 5869) with a distinct context.
 
-## HSL vs TLS 1.3
+## What is refused
 
-| Dimension | TLS 1.3 | HSL (HPG 1.0) |
-|---|---|---|
-| Handshake overhead | ~8KB | ~200B phase exchange |
-| PKI dependency | Required | f₀ shared fundamental |
-| Quantum safety | PQC extension needed | Native (ML-KEM/ML-DSA) |
-| Embedded suitability | Limited | Designed for constrained |
-| Channel binding | No | Yes (address-specific) |
+| Case | Defense |
+| --- | --- |
+| Repeated response | Each challenge accepts one valid response, within 30 seconds |
+| Repeated or reordered message | Counter that only increases |
+| Altered message or response | HMAC, compared in constant time |
+| Wrong key, or one device posing as another | Key and name bound to the proof |
+| False hub | Device checks the hub's confirmation |
+| Message sent back to its author | One key per direction |
+| Previous epoch | Rotation ends sessions and pending challenges |
+| Revoked device | The hub refuses it at once; the name is not reused |
+| Previous session | Ends on the device at confirmation, and in the hub at the first message received in the new one |
 
-HSL is purpose-built for **multi-channel IoT/embedded** where traditional PKI is impractical.
+## Interference by third parties
 
----
+Someone who controls the medium can always block messages. Without the key, they
+cannot forge messages or end the session in use, but they can interrupt an
+authentication in progress. The device then authenticates again.
 
-## Reference Implementation
+| Attempt | Result |
+| --- | --- |
+| Forged response to a real challenge | Refused; the real response still works |
+| Flood of challenge requests | No memory used; other devices unaffected |
+| Challenge replayed to the device | Same response; the exchange in progress continues |
+| Up to three other challenges sent to the device | The exchange in progress continues |
+| Four or more other challenges within 30 seconds | **The exchange in progress is lost**; the session in use continues |
+| Relayed authentication whose confirmation is withheld | The session in use continues |
+
+For the last case, the application keeps the current hub session until the new one
+opens its first message.
+
+## Hub restart
+
+Challenges and sessions end with the process, and devices authenticate again.
+Registrations, epochs, and revocations must survive, so the application stores
+them:
 
 ```python
-import math, hmac, hashlib, time, secrets
-from dataclasses import dataclass
+from pathlib import Path
 
-@dataclass
-class HPGChannel:
-    a: int; b: int; f0: float
+from security import Hub
 
-    def __post_init__(self):
-        assert math.gcd(self.a, self.b) == 1
-
-    @property
-    def frequency(self): return (self.a / self.b) * self.f0
-
-    @property
-    def channel_id(self): return f"HPG:{self.a}/{self.b}"
-
-
-class HSLAuthenticator:
-    PHASE_TOLERANCE = 0.05  # radians
-    TIMESTAMP_WINDOW = 30   # seconds
-
-    def __init__(self, channel: HPGChannel, secret: bytes):
-        self.channel = channel
-        self.secret = secret
-        self._seen_nonces = set()
-
-    def compute_phase(self, t: float) -> float:
-        return (2 * math.pi * self.channel.frequency * t) % (2 * math.pi)
-
-    def generate_challenge(self) -> dict:
-        return {"nonce": secrets.token_hex(8), "timestamp": time.time()}
-
-    def compute_response(self, challenge: dict) -> dict:
-        t, nonce = challenge["timestamp"], challenge["nonce"]
-        phase = self.compute_phase(t)
-        h = hmac.new(self.secret, nonce.encode(), hashlib.sha256).digest()
-        phase_offset = int.from_bytes(h[:4], 'big') / 1e7
-        return {"phase": phase + phase_offset, "timestamp": t,
-                "nonce": nonce, "channel": self.channel.channel_id}
-
-    def verify_response(self, response: dict, challenge: dict) -> bool:
-        nonce = response["nonce"]
-        if nonce in self._seen_nonces: return False
-        if abs(time.time() - response["timestamp"]) > self.TIMESTAMP_WINDOW: return False
-        if response["channel"] != self.channel.channel_id: return False
-        expected = self.compute_response(challenge)
-        if abs(response["phase"] - expected["phase"]) > self.PHASE_TOLERANCE: return False
-        self._seen_nonces.add(nonce)
-        return True
-
-
-# Demo
-ch = HPGChannel(a=3, b=4, f0=1000.0)
-auth = HSLAuthenticator(ch, b"channel-secret-256bit")
-challenge = auth.generate_challenge()
-response = auth.compute_response(challenge)
-print(f"{ch.channel_id} authenticated: {auth.verify_response(response, challenge)}")
+def abrir_hub(mestra: bytes, arquivo: Path) -> Hub:
+    estado = arquivo.read_bytes() if arquivo.exists() else None
+    return Hub(mestra, "loja-01", estado=estado, guardar=arquivo.write_bytes)
 ```
 
----
+`guardar` runs before each change takes effect; if it fails, the change does not
+happen. Real use needs an atomic write (temporary file, then rename). The state
+is authenticated and holds no keys, but an older genuine copy, or a missing file,
+is not detected: it would undo later revocations. Without `guardar`, a restart
+forgets rotations and revocations.
 
-## References
-- HPG 1.0 Paper — Section 5: Harmonic Security Layer
-- [HALE Framework](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
-- [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)
+## Scope
+
+- Content is authenticated, not encrypted.
+- `Sessao.perdidas` counts messages that never arrived. Loss after the last
+  message received is not visible.
+- Rotation and revocation take effect in the hub immediately, but the device is
+  not notified. Until it authenticates again, its session expires (one hour), or
+  the application calls `encerrar()`, it can still seal messages, which the hub
+  refuses, and open messages the hub had sealed before.
+- Rotation limits the use of an exposed epoch key. An exposed device key requires
+  revoking that device; there is no forward secrecy.
+- Post-quantum mechanisms are not implemented.
+
+## Example
+
+```python
+import secrets
+
+from security import Dispositivo, Hub
+
+hub = Hub(secrets.token_bytes(32), "loja-01")
+sensor = Dispositivo("sensor-pele", hub.cadastrar("sensor-pele"), "loja-01")
+
+resposta = sensor.responder(hub.desafiar("sensor-pele"))
+confirmacao, no_hub = hub.conferir("sensor-pele", resposta)
+no_sensor = sensor.concluir(confirmacao)
+
+print(no_hub.abrir(no_sensor.selar(b"hidratacao=41")))
+```

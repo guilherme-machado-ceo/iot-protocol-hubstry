@@ -14,12 +14,12 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0
 
     - name: Setup Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: '20'
 
@@ -39,19 +39,13 @@ jobs:
 
     - name: Create GitHub Release
       id: create_release
-      uses: softprops/action-gh-release@v3
+      uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
       with:
         name: Harmonic IoT Protocol v${{ steps.changelog.outputs.VERSION }}
         body: |
           # Harmonic IoT Protocol v${{ steps.changelog.outputs.VERSION }}
 
           ${{ steps.changelog.outputs.CHANGELOG }}
-
-          ## Harmonic Protocol Features
-          - Mathematical robustness through harmonic series
-          - Enhanced security with spectral cryptography
-          - Infinite scalability with harmonic channels
-          - Omnichannel integration (BLE, LoRa, Wi-Fi)
 
           ## Documentation
           - [English Documentation](https://github.com/${{ github.repository }}/tree/v${{ steps.changelog.outputs.VERSION }}/docs/en)
@@ -67,46 +61,6 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  build-artifacts:
-    name: Build Release Artifacts
-    runs-on: ${{ matrix.os }}
-    needs: create-release
-
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Setup C++ environment
-      uses: aminya/setup-cpp@v1
-      with:
-        compiler: gcc
-        cmake: true
-
-    - name: Build release
-      run: |
-        cd src
-        mkdir -p build
-        cd build
-        cmake .. -DCMAKE_BUILD_TYPE=Release
-        cmake --build . --config Release
-
-    - name: Package artifacts
-      shell: bash
-      run: |
-        cd src/build
-        tar -czf harmonic-protocol-${{ matrix.os }}.tar.gz *
-
-    - name: Upload release assets
-      uses: softprops/action-gh-release@v3
-      with:
-        files: src/build/harmonic-protocol-${{ matrix.os }}.tar.gz
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   update-documentation:
     name: Update Documentation
     runs-on: ubuntu-latest
@@ -114,7 +68,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
 

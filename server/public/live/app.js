@@ -56,6 +56,14 @@ function renderEstado(d) {
   $('#gerado-em').textContent = `Resumo gerado em ${utc(d.geradoEm)} UTC. Atualiza a cada minuto.`
 }
 
+// Fidelidade: erro de amplitude dividido pela escala útil (0,9) equivale ao erro relativo à faixa declarada.
+// Série saturada fica fora: o original não cabia na faixa e não é recuperável.
+function fidelidade(rx) {
+  const comValor = rx.filter((r) => r.amplitudeEnviada != null && r.presente && !r.clipped)
+  const dentro = comValor.filter((r) => Math.abs(r.amplitudeRecebida - r.amplitudeEnviada) / 0.9 <= TOLERANCIA).length
+  return { total: comValor.length, dentro, texto: comValor.length ? `${dentro} de ${comValor.length}` : '—' }
+}
+
 function renderIndicadores(d) {
   const box = $('#indicadores')
   box.replaceChildren()
@@ -70,9 +78,7 @@ function renderIndicadores(d) {
   const excluidas = p.metricas.excluidas || []
   const saturadas = rx.filter((r) => r.clipped).length
   const noQuadro = rx.filter((r) => r.amplitudeEnviada != null).length
-  // Fidelidade: erro de amplitude dividido pela escala útil (0,9) equivale ao erro relativo à faixa declarada.
-  const comValor = rx.filter((r) => r.amplitudeEnviada != null && r.presente)
-  const dentro = comValor.filter((r) => Math.abs(r.amplitudeRecebida - r.amplitudeEnviada) / 0.9 <= TOLERANCIA).length
+  const fiel = fidelidade(rx)
   const grupo = (titulo, ...itens) => el('div', { class: 'grupo' }, el('div', { class: 'grupo-titulo' }, titulo), el('div', { class: 'indicadores' }, ...itens))
   box.append(
     grupo('Cobertura',
@@ -84,7 +90,7 @@ function renderIndicadores(d) {
       indicador('Precisão da detecção', pct(ex.precisao), `${ex.fp} falsos positivos`, ex.precisao >= 0.99 ? 'ok' : 'ruim'),
     ),
     grupo('Fidelidade dos valores',
-      indicador(`Valores dentro de ±${num(TOLERANCIA * 100, 0)}% da faixa, entre canais detectados`, comValor.length ? `${dentro} de ${comValor.length}` : '—', 'em relação ao valor transmitido, já limitado à faixa', comValor.length && dentro === comValor.length ? 'ok' : 'ruim'),
+      indicador(`Valores dentro de ±${num(TOLERANCIA * 100, 0)}% da faixa, entre canais detectados`, fiel.texto, 'séries saturadas não entram na conta', fiel.total && fiel.dentro === fiel.total ? 'ok' : 'ruim'),
       indicador('Erro médio de amplitude', num(ex.maeAmplitude, 4), `≈ ${num((ex.maeAmplitude ?? 0) / 0.9 * 100, 2)}% da faixa`),
     ),
     grupo('Quadro PCM',
@@ -99,7 +105,15 @@ function renderIndicadores(d) {
   const cego = p.canais.decodificadorCego
   const motivos = excluidas.length ? ` Excluídas: ${excluidas.map((x) => `${x.chave} (${x.motivo})`).join('; ')}.` : ''
   const sat = saturadas ? ` Saturadas (acima da faixa, valor recuperado limitado ao máximo): ${rx.filter((r) => r.clipped).map((r) => r.chave).join(', ')}.` : ''
-  $('#nota-execucao').textContent = `Execução de ${utc(p.slotUtc)} UTC, semente ${p.semente}. Detectar um canal não garante o valor exato; por isso a fidelidade é medida à parte, só entre os canais detectados (os não detectados já aparecem no recall). Ela compara o valor recebido com o valor transmitido: numa série saturada, o original estava fora da faixa e não é recuperável. Na mesma execução, o decodificador cego encontrou ${cego.picosTotais} picos, dos quais ${cego.falsos} falsos.${motivos}${sat}`
+  $('#nota-execucao').textContent = `Execução de ${utc(p.slotUtc)} UTC, semente ${p.semente}. Detectar um canal não garante o valor exato; por isso a fidelidade é medida à parte, só entre os canais detectados (os não detectados já aparecem no recall). Séries saturadas ficam fora dessa conta: o original estava além da faixa e não é recuperável. Na mesma execução, o decodificador cego encontrou ${cego.picosTotais} picos, dos quais ${cego.falsos} falsos.${motivos}${sat}`
+}
+
+// Original e recuperado saem do mesmo quadro. A última leitura do banco só
+// aparece quando a série não entrou nele (ou em quadros antigos, sem o instante).
+function valoresDaLinha(l, r) {
+  if (r && r.valorOriginal != null && r.observadoEm) return { original: r.valorOriginal, instante: r.observadoEm, recuperado: r.valorRecuperado }
+  const mesmoValor = r && r.valorOriginal === l.value
+  return { original: l.value, instante: l.observedAt, recuperado: mesmoValor ? r.valorRecuperado : null }
 }
 
 function renderLeituras(d) {
@@ -108,14 +122,16 @@ function renderLeituras(d) {
   const rx = new Map(((d.protocolo && d.protocolo.canais.receptorHpm) || []).map((r) => [r.chave, r]))
   for (const l of d.leituras) {
     const r = rx.get(l.chave)
+    const { original, instante, recuperado } = valoresDaLinha(l, r)
+    const mostrar = (v) => (v == null ? '—' : `${num(v, casas)} ${l.unit}`)
     const { nome, meta } = nomeSerie(l.chave, l)
     const casas = casasPara(l.unit)
     const tr = el('tr', { 'data-chave': l.chave, 'aria-selected': String(l.chave === estado.serie), tabindex: '0' },
       el('td', null, el('div', { class: 'serie-nome' }, nome), el('div', { class: 'serie-meta' }, meta)),
       el('td', null, r ? el('span', { class: 'canal' }, `${r.canal} · ${r.razao}`) : '—'),
-      el('td', { class: 'num' }, `${num(l.value, casas)} ${l.unit}`),
-      el('td', { class: 'num' }, r && r.valorRecuperado != null ? `${num(r.valorRecuperado, casas)} ${l.unit}` : '—'),
-      el('td', null, utc(l.observedAt), l.idadeHoras != null ? el('div', { class: 'serie-meta' }, idade(l.idadeHoras)) : null),
+      el('td', { class: 'num' }, mostrar(original)),
+      el('td', { class: 'num' }, mostrar(recuperado)),
+      el('td', null, utc(instante), el('div', { class: 'serie-meta' }, idade((Date.parse(d.geradoEm) - Date.parse(instante)) / 3_600_000))),
       el('td', { class: 'fonte' }, el('a', { href: l.sourceUrl, rel: 'noopener' }, l.attribution), el('br'), el('a', { href: l.licenseUrl, rel: 'noopener' }, l.licenseName), el('br'), l.natureza),
     )
     const escolher = () => { estado.serie = l.chave; $('#sel-serie').value = l.chave; marcarLinha(); carregarSerie() }

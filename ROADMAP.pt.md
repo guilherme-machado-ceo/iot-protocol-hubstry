@@ -126,7 +126,7 @@ hardware fornecido por parceiro.
 
 ### Outros caminhos de código
 
-Os caminhos em C++, Python, TypeScript, painel e demonstração web são componentes
+Os caminhos em Python, TypeScript, painel e demonstração web são componentes
 de pesquisa ou aplicação em diferentes níveis de completude. Sua existência não
 eleva a tecnologia de comunicação acima de TRL 3.
 
@@ -166,7 +166,7 @@ devem preservar a equivalência dos roadmaps em inglês e português.
 
 - **Líder do projeto:** Guilherme Gonçalves Machado
 - **Organização:** Hubstry Deep Tech
-- **Contato:** [guilherme.ceo@hubstry.com](mailto:guilherme.ceo@hubstry.com)
+- **Contato:** [guilhermemachado.ceo@hubstry.dev](mailto:guilhermemachado.ceo@hubstry.dev)
 - **Licença do repositório:** [Business Source License 1.1](LICENSE), conforme os
   parâmetros descritos no arquivo de licença
 - **Copyright:** 2024-2026 Guilherme Gonçalves Machado

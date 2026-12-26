@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { coletarOpenAQ } from '../../src/live/openaq'
 import { coletarONS, instanteOnsParaUtc, interpretarCauda } from '../../src/live/ons'
-import { executar, slotDe, type BancoLive } from '../../src/live/ingestao'
+import { PRAZO_EXECUCAO_MS, executar, slotDe } from '../../src/live/ingestao'
+import { bancoFalso } from './banco-live-falso'
 import type { Fetch } from '../../src/live/tipos'
 
 const LIC_PD = { id: 33, name: 'US Public Domain', commercialUseAllowed: true, redistributionAllowed: true, attributionRequired: false, sourceUrl: 'http://www.usa.gov/publicdomain/label/1.0/' }
@@ -107,28 +108,6 @@ describe('ONS', () => {
   })
 })
 
-function bancoFalso() {
-  const runs: { id: number; slotUtc: Date; [k: string]: unknown }[] = []
-  const obs = new Map<string, unknown>()
-  const db: BancoLive = {
-    liveRun: {
-      async create({ data }) {
-        if (runs.some((r) => r.slotUtc.getTime() === data.slotUtc.getTime())) throw Object.assign(new Error('unique'), { code: 'P2002' })
-        const r = { id: runs.length + 1, ...data }; runs.push(r); return r
-      },
-      async update({ where, data }) { Object.assign(runs.find((r) => r.id === where.id)!, data); return {} },
-    },
-    liveObservation: {
-      async createMany({ data }) {
-        let count = 0
-        for (const o of data) { const k = `${o.provider}|${o.sensorRef}|${o.observedAt.toISOString()}`; if (!obs.has(k)) { obs.set(k, o); count++ } }
-        return { count }
-      },
-    },
-  }
-  return { db, runs, obs }
-}
-
 describe('job de ingestão', () => {
   const rotas = { '/locations/162': { results: [local(162)] }, '/licenses/33': { results: [LIC_PD] }, '/locations/162/latest': ultimas(162), 'SUBSISTEMA_2026.csv': CAUDA }
   const so162 = { location: 162 }
@@ -148,7 +127,7 @@ describe('job de ingestão', () => {
     const c = await executar(db, { agora: new Date(AGORA.getTime() + 5 * 60_000), chaveOpenAQ: 'k', f })
     expect(c.status).toBe('no_new_data')
     expect(runs).toHaveLength(2)
-    expect(obs.size).toBe(a.novas)
+    expect(obs).toHaveLength(a.novas)
     void so162
   })
 
@@ -165,8 +144,63 @@ describe('job de ingestão', () => {
     const depois = new Date(AGORA.getTime() + 10 * 24 * 3_600_000) // as fixtures ficam com ~10 dias
     const r = await executar(db, { agora: depois, chaveOpenAQ: 'k', f: fakeFetch(rotas) })
     expect(r.coletadas).toBe(0)
-    expect(obs.size).toBe(0)
+    expect(obs).toHaveLength(0)
     expect(r.rejeitadas.filter((x) => x.motivo.startsWith('leitura antiga'))).not.toHaveLength(0)
+  })
+
+  it('slot que falhou é refeito, sem duplicar a execução', async () => {
+    const { db, runs, obs } = bancoFalso()
+    expect((await executar(db, { agora: AGORA, chaveOpenAQ: 'k', f: fakeFetch({}) })).status).toBe('failed')
+    const r = await executar(db, { agora: AGORA, chaveOpenAQ: 'k', f: fakeFetch(rotas) })
+    expect(r.status).toBe('succeeded')
+    expect(runs).toHaveLength(1)
+    expect(runs[0]).toMatchObject({ id: r.runId, status: 'succeeded', errorCode: null })
+    expect(obs.every((o) => o.firstRunId === r.runId)).toBe(true)
+  })
+
+  it('slot preso em running só é retomado depois do prazo', async () => {
+    const { db, runs } = bancoFalso()
+    const slotUtc = slotDe(AGORA)
+    await db.liveRun.create({ data: { slotUtc, status: 'running', sources: [], startedAt: new Date() } })
+    const f = fakeFetch(rotas)
+    expect((await executar(db, { agora: AGORA, f })).status).toBe('slot_ocupado')
+    runs[0].startedAt = new Date(Date.now() - PRAZO_EXECUCAO_MS - 1000)
+    expect((await executar(db, { agora: AGORA, f })).status).toBe('succeeded')
+  })
+
+  it('duas tentativas simultâneas no slot que falhou: só uma roda', async () => {
+    const { db } = bancoFalso()
+    await executar(db, { agora: AGORA, f: fakeFetch({}) })
+    const f = fakeFetch(rotas)
+    const r = await Promise.all([executar(db, { agora: AGORA, f }), executar(db, { agora: AGORA, f })])
+    expect(r.map((x) => x.status).sort()).toEqual(['slot_ocupado', 'succeeded'])
+  })
+
+  it('execução lenta, já retomada por outra, não grava leituras nem sobrescreve o resultado', async () => {
+    const { db, runs, obs } = bancoFalso()
+    const base = fakeFetch(rotas)
+    const f = (async (...a: Parameters<typeof base>) => { runs[0].startedAt = new Date(0); return base(...a) }) as typeof base
+    await expect(executar(db, { agora: AGORA, f })).rejects.toThrow('retomado')
+    expect(obs).toHaveLength(0)
+    expect(runs[0].status).toBe('running')
+  })
+
+  it('falha ao fechar a execução desfaz as leituras; a nova tentativa grava tudo', async () => {
+    const { db, runs, obs } = bancoFalso()
+    const original = db.liveRun.updateMany
+    db.liveRun.updateMany = async (a) => { if ('newObservations' in a.data) throw new Error('banco caiu'); return original(a) }
+    const f = fakeFetch(rotas)
+    await expect(executar(db, { agora: AGORA, f })).rejects.toThrow('banco caiu')
+    expect(obs).toHaveLength(0)
+    expect(runs[0]).toMatchObject({ status: 'failed', errorCode: 'excecao' })
+    db.liveRun.updateMany = original
+    expect((await executar(db, { agora: AGORA, f })).novas).toBe(4)
+  })
+
+  it('--slot fora do múltiplo de 5 minutos é arredondado', async () => {
+    const { db, runs } = bancoFalso()
+    await executar(db, { slot: new Date('2026-11-03T12:07:13Z'), agora: AGORA, f: fakeFetch(rotas) })
+    expect(runs[0].slotUtc.toISOString()).toBe('2026-11-03T12:05:00.000Z')
   })
 
   it('nenhuma fonte responde: run termina como failed', async () => {

@@ -3,11 +3,13 @@
 **EN** |
 [![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](../pt/Guia-Seguranca-PQC.md)
 
+> **Status:** reference study. Nothing in this document is implemented in Nautam,
+> and the code samples are illustrative. See [`SECURITY.md`](../../SECURITY.md).
+
 ## Overview
 
-This guide provides comprehensive instructions for implementing Post-Quantum
-Cryptography (PQC) in the Harmonic IoT Protocol, creating a hybrid architecture
-that combines innovative harmonic security with quantum-resistant protection.
+This study outlines how Post-Quantum Cryptography (PQC) could be added to Nautam
+in a future hybrid architecture.
 
 ## 1. When to Use PQC?
 
@@ -581,7 +583,7 @@ performance:
 
 ### Gradual PQC Adoption
 
-1. **Phase 1**: Deploy harmonic authentication (already quantum-resistant)
+1. **Phase 1**: Deploy harmonic authentication (experimental, no independent review)
 2. **Phase 2**: Add PQC for new sensitive operations
 3. **Phase 3**: Migrate existing sensitive data to PQC protection
 4. **Phase 4**: Full hybrid deployment with anomaly detection
@@ -603,7 +605,7 @@ performance:
 - **Device Type:** **Legacy IoT**
   - **Harmonic Auth:** ✅ Full
   - **PQC Support:** ❌ None
-  - **Recommended Config:** Harmonic only (still secure)
+  - **Recommended Config:** Not covered by this study
 
 ## 📚 Additional Resources
 
