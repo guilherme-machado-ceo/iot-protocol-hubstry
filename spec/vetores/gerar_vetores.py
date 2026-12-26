@@ -24,6 +24,8 @@ from nautam_elo.v2 import modem  # noqa: E402
 
 ARQUIVO_SAIDA = Path(__file__).with_name("elo-v2.json")
 TOLERANCIA_AUDIO = 1e-6
+BASE = fm.Mensagem(Fraction(9, 11), 29965560, 48)
+MAX_MINUTO = fm.EPOCA + (1 << fm.BITS_MINUTO) - 1
 
 
 def _frac_str(r: Fraction) -> str:
@@ -38,9 +40,8 @@ def _montar_bruto(codigo14: int, delta22: int, crc_override: int | None = None) 
     return fm.proteger(dados)
 
 
-def _caso_valido(nome: str, categoria: str, razao: Fraction, minuto_unix: int, passo: int,
-                 descricao: str) -> Dict[str, Any]:
-    msg = fm.Mensagem(razao, minuto_unix, passo)
+def _caso_valido(nome: str, categoria: str, msg: fm.Mensagem, descricao: str) -> Dict[str, Any]:
+    razao, minuto_unix, passo = msg
     simbolos = fm.codificar(msg)
     lida = fm.decodificar(simbolos)
     assert lida == msg
@@ -70,9 +71,8 @@ def _caso_valido(nome: str, categoria: str, razao: Fraction, minuto_unix: int, p
     }
 
 
-def _caso_codificar_recusado(nome: str, categoria: str, razao: Fraction, minuto_unix: int,
-                             passo: int, motivo: str) -> Dict[str, Any]:
-    msg = fm.Mensagem(razao, minuto_unix, passo)
+def _caso_codificar_recusado(nome: str, categoria: str, msg: fm.Mensagem, motivo: str) -> Dict[str, Any]:
+    razao, minuto_unix, passo = msg
     try:
         fm.codificar(msg)
     except ValueError:
@@ -95,12 +95,11 @@ def _caso_codificar_recusado(nome: str, categoria: str, razao: Fraction, minuto_
     }
 
 
-def _caso_decodificar_corrigido(nome: str, base_msg: fm.Mensagem, pos: int, xor_erro: int,
-                                descricao: str) -> Dict[str, Any]:
-    certo = fm.codificar(base_msg)
+def _caso_decodificar_corrigido(nome: str, pos: int, xor_erro: int, descricao: str) -> Dict[str, Any]:
+    certo = fm.codificar(BASE)
     ruim = list(certo)
     ruim[pos] ^= xor_erro
-    assert fm.decodificar(ruim) == base_msg
+    assert fm.decodificar(ruim) == BASE
     return {
         "id": nome,
         "categoria": "um_erro_corrigivel",
@@ -113,25 +112,21 @@ def _caso_decodificar_corrigido(nome: str, base_msg: fm.Mensagem, pos: int, xor_
         },
         "esperado": {
             "valido": True,
-            "razao": _frac_str(base_msg.razao),
-            "minuto_unix": base_msg.minuto_unix,
-            "passo": base_msg.passo,
+            "razao": _frac_str(BASE.razao),
+            "minuto_unix": BASE.minuto_unix,
+            "passo": BASE.passo,
             "simbolos_corrigidos": certo,
         },
     }
 
 
-def _caso_decodificar_recusado(nome: str, categoria: str, simbolos: List[int],
-                               descricao: str, extra: Dict[str, Any] | None = None) -> Dict[str, Any]:
+def _caso_decodificar_recusado(nome: str, categoria: str, descricao: str, entrada: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        fm.decodificar(simbolos)
+        fm.decodificar(entrada["simbolos"])
     except ValueError as erro:
         motivo_ref = str(erro)
     else:
         raise AssertionError(f"esperava recusa na decodificação para {nome}")
-    entrada: Dict[str, Any] = {"simbolos": simbolos}
-    if extra:
-        entrada.update(extra)
     return {
         "id": nome,
         "categoria": categoria,
@@ -179,10 +174,6 @@ def _pontos_audio(msg: fm.Mensagem, razao_valor: float, com_tom: bool,
     }
 
 
-BASE = fm.Mensagem(Fraction(9, 11), 29965560, 48)
-MAX_MINUTO = fm.EPOCA + (1 << fm.BITS_MINUTO) - 1
-
-
 def _validos() -> List[Dict[str, Any]]:
     """Válidos (12 casos)."""
     casos: List[Dict[str, Any]] = []
@@ -213,7 +204,7 @@ def _validos() -> List[Dict[str, Any]]:
          "Instante próximo ao meio da janela de 22 bits"),
     ]
     for nome, r, minuto, passo, desc in validos:
-        casos.append(_caso_valido(nome, "valido", r, minuto, passo, desc))
+        casos.append(_caso_valido(nome, "valido", fm.Mensagem(r, minuto, passo), desc))
     return casos
 
 
@@ -235,13 +226,13 @@ def _extremos() -> List[Dict[str, Any]]:
          "Passo máximo (80) em endereço intermediário"),
     ]
     for nome, r, minuto, passo, desc in extremos_validos:
-        casos.append(_caso_valido(nome, "extremo", r, minuto, passo, desc))
+        casos.append(_caso_valido(nome, "extremo", fm.Mensagem(r, minuto, passo), desc))
 
     casos.append(_caso_codificar_recusado(
-        "extremo_passo_negativo_recusado", "extremo", Fraction(9, 11), 29965560, -1,
+        "extremo_passo_negativo_recusado", "extremo", fm.Mensagem(Fraction(9, 11), 29965560, -1),
         "Passo negativo (-1) deve ser recusado na codificação"))
     casos.append(_caso_codificar_recusado(
-        "extremo_passo_81_recusado", "extremo", Fraction(9, 11), 29965560, 81,
+        "extremo_passo_81_recusado", "extremo", fm.Mensagem(Fraction(9, 11), 29965560, 81),
         "Passo 81 (acima de 80) deve ser recusado na codificação"))
     return casos
 
@@ -250,22 +241,22 @@ def _minutos_limite() -> List[Dict[str, Any]]:
     """Minuto nos limites (6 casos)."""
     casos: List[Dict[str, Any]] = []
     casos.append(_caso_valido(
-        "minuto_limite_inferior_exato", "minuto_limite", Fraction(9, 11), fm.EPOCA, 48,
+        "minuto_limite_inferior_exato", "minuto_limite", fm.Mensagem(Fraction(9, 11), fm.EPOCA, 48),
         "Minuto exatamente na época (delta = 0, 2026-12-01T00:00Z)"))
     casos.append(_caso_valido(
-        "minuto_limite_inferior_mais_1", "minuto_limite", Fraction(9, 11), fm.EPOCA + 1, 48,
+        "minuto_limite_inferior_mais_1", "minuto_limite", fm.Mensagem(Fraction(9, 11), fm.EPOCA + 1, 48),
         "Um minuto após a época (delta = 1)"))
     casos.append(_caso_valido(
-        "minuto_limite_superior_menos_1", "minuto_limite", Fraction(9, 11), MAX_MINUTO - 1, 48,
+        "minuto_limite_superior_menos_1", "minuto_limite", fm.Mensagem(Fraction(9, 11), MAX_MINUTO - 1, 48),
         "Um minuto antes do limite superior (delta = 4.194.302)"))
     casos.append(_caso_valido(
-        "minuto_limite_superior_exato", "minuto_limite", Fraction(9, 11), MAX_MINUTO, 48,
+        "minuto_limite_superior_exato", "minuto_limite", fm.Mensagem(Fraction(9, 11), MAX_MINUTO, 48),
         "Minuto máximo representável em 22 bits (delta = 4.194.303, 2034-11-21T17:03Z)"))
     casos.append(_caso_codificar_recusado(
-        "minuto_antes_da_epoca_recusado", "minuto_limite", Fraction(9, 11), fm.EPOCA - 1, 48,
+        "minuto_antes_da_epoca_recusado", "minuto_limite", fm.Mensagem(Fraction(9, 11), fm.EPOCA - 1, 48),
         "Minuto anterior à época (EPOCA - 1) deve ser recusado"))
     casos.append(_caso_codificar_recusado(
-        "minuto_acima_do_maximo_recusado", "minuto_limite", Fraction(9, 11), MAX_MINUTO + 1, 48,
+        "minuto_acima_do_maximo_recusado", "minuto_limite", fm.Mensagem(Fraction(9, 11), MAX_MINUTO + 1, 48),
         "Minuto acima de 22 bits (EPOCA + 2^22) deve ser recusado"))
     return casos
 
@@ -277,7 +268,7 @@ def _um_erro() -> List[Dict[str, Any]]:
     for pos, mascara in enumerate(mascaras_1_erro):
         parte = "paridade RS" if pos >= 13 else ("CRC" if pos >= 9 else "dados")
         casos.append(_caso_decodificar_corrigido(
-            f"um_erro_pos_{pos:02d}", BASE, pos, mascara,
+            f"um_erro_pos_{pos:02d}", pos, mascara,
             f"1 símbolo errado na posição {pos} ({parte}), máscara XOR {mascara}"))
     return casos
 
@@ -304,8 +295,8 @@ def _dois_erros() -> List[Dict[str, Any]]:
         ruim[p1] ^= m1
         ruim[p2] ^= m2
         casos.append(_caso_decodificar_recusado(
-            nome, "dois_erros_recusados", ruim, desc,
-            {"posicoes_erro": [p1, p2], "mascaras_xor": [m1, m2]}))
+            nome, "dois_erros_recusados", desc,
+            {"simbolos": ruim, "posicoes_erro": [p1, p2], "mascaras_xor": [m1, m2]}))
     return casos
 
 
@@ -319,38 +310,38 @@ def _crc_invalidos() -> List[Dict[str, Any]]:
 
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_lsb", "crc_invalido",
-        _montar_bruto(base_cod14, base_delta22, base_crc ^ 0x0001),
-        "Bit menos significativo do CRC invertido, paridade RS recalculada"))
+        "Bit menos significativo do CRC invertido, paridade RS recalculada",
+        {"simbolos": _montar_bruto(base_cod14, base_delta22, base_crc ^ 0x0001)}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_msb", "crc_invalido",
-        _montar_bruto(base_cod14, base_delta22, base_crc ^ 0x8000),
-        "Bit mais significativo do CRC invertido, paridade RS recalculada"))
+        "Bit mais significativo do CRC invertido, paridade RS recalculada",
+        {"simbolos": _montar_bruto(base_cod14, base_delta22, base_crc ^ 0x8000)}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_invertido", "crc_invalido",
-        _montar_bruto(base_cod14, base_delta22, base_crc ^ 0xFFFF),
-        "Todos os 16 bits do CRC invertidos, paridade RS recalculada"))
+        "Todos os 16 bits do CRC invertidos, paridade RS recalculada",
+        {"simbolos": _montar_bruto(base_cod14, base_delta22, base_crc ^ 0xFFFF)}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_zerado", "crc_invalido",
-        _montar_bruto(base_cod14, base_delta22, 0x0000),
-        "CRC zerado (0x0000) com paridade RS válida"))
+        "CRC zerado (0x0000) com paridade RS válida",
+        {"simbolos": _montar_bruto(base_cod14, base_delta22, 0x0000)}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_codigo_alterado", "crc_invalido",
-        _montar_bruto(base_cod14 ^ 1, base_delta22, base_crc),
-        "Campo de 14 bits alterado em 1 bit mantendo CRC original e RS válido"))
+        "Campo de 14 bits alterado em 1 bit mantendo CRC original e RS válido",
+        {"simbolos": _montar_bruto(base_cod14 ^ 1, base_delta22, base_crc)}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_minuto_alterado", "crc_invalido",
-        _montar_bruto(base_cod14, base_delta22 ^ 1, base_crc),
-        "Minuto alterado em 1 bit mantendo CRC original e RS válido"))
+        "Minuto alterado em 1 bit mantendo CRC original e RS válido",
+        {"simbolos": _montar_bruto(base_cod14, base_delta22 ^ 1, base_crc)}))
     crc_ruim_com_erro_rs = _montar_bruto(base_cod14, base_delta22, base_crc ^ 0x00FF)
     crc_ruim_com_erro_rs[7] ^= 5
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_apos_correcao_rs", "crc_invalido",
-        crc_ruim_com_erro_rs,
-        "CRC inválido com 1 erro RS: correção RS recupera payload ainda com CRC errado"))
+        "CRC inválido com 1 erro RS: correção RS recupera payload ainda com CRC errado",
+        {"simbolos": crc_ruim_com_erro_rs}))
     casos.append(_caso_decodificar_recusado(
         "crc_invalido_tudo_zero", "crc_invalido",
-        [0] * 15,
-        "Quadro todo zerado (síndromes RS nulas, mas CRC de 36 zeros não é zero)"))
+        "Quadro todo zerado (síndromes RS nulas, mas CRC de 36 zeros não é zero)",
+        {"simbolos": [0] * 15}))
     return casos
 
 
@@ -368,15 +359,15 @@ def _reservados() -> List[Dict[str, Any]]:
     ]
     for nome, cod14, delta22, desc in reservados:
         casos.append(_caso_decodificar_recusado(
-            nome, "codigo_reservado", _montar_bruto(cod14, delta22), desc,
-            {"codigo_14_bits": cod14, "delta_minuto": delta22}))
+            nome, "codigo_reservado", desc,
+            {"simbolos": _montar_bruto(cod14, delta22), "codigo_14_bits": cod14, "delta_minuto": delta22}))
 
     res_com_erro = _montar_bruto(12879, 30840)
     res_com_erro[2] ^= 11
     casos.append(_caso_decodificar_recusado(
-        "reservado_12879_apos_correcao_rs", "codigo_reservado", res_com_erro,
+        "reservado_12879_apos_correcao_rs", "codigo_reservado",
         "Código reservado 12.879 com 1 erro RS: mesmo após correção RS e CRC válido, deve ser recusado",
-        {"codigo_14_bits": 12879, "delta_minuto": 30840, "posicao_erro": 2, "mascara_xor": 11}))
+        {"simbolos": res_com_erro, "codigo_14_bits": 12879, "delta_minuto": 30840, "posicao_erro": 2, "mascara_xor": 11}))
     return casos
 
 

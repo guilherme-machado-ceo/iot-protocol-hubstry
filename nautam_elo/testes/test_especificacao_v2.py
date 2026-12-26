@@ -6,7 +6,7 @@ import importlib.util
 import json
 import unittest
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, product
 from pathlib import Path
 
 from nautam_elo import formato as v1
@@ -35,6 +35,21 @@ def _montar_com_codigo14(codigo14: int, delta22: int = 30840) -> list[int]:
 
 def _mensagem(campos: dict) -> fm.Mensagem:
     return fm.Mensagem(Fraction(campos["razao"]), campos["minuto_unix"], campos["passo"])
+
+
+def _crc16_linear(bits: list[int]) -> int:
+    """CRC-16 com início zero: a parte linear, que diz como um erro muda o CRC."""
+    return v1.crc16(bits) ^ v1.crc16([0] * len(bits))
+
+
+def _palavras_de_peso_3():
+    """Todas as palavras-código RS(15, 13) com exatamente 3 símbolos não nulos."""
+    for (i, j, k), ei in product(combinations(range(fm.N_SIMBOLOS), 3), range(1, 16)):
+        ai, aj, ak = fm._EXP[i], fm._EXP[j], fm._EXP[k]
+        ek = fm._vezes(fm._vezes(ai ^ aj, ei), fm._EXP[-fm._LOG[aj ^ ak] % 15])
+        palavra = [0] * fm.N_SIMBOLOS
+        palavra[i], palavra[j], palavra[k] = ei, ei ^ ek, ek
+        yield palavra
 
 
 class VetoresEspecificacaoV2(unittest.TestCase):
@@ -132,30 +147,12 @@ class CodigosReservadosEPropriedadesV2(unittest.TestCase):
     def test_prova_exaustiva_nenhum_erro_duplo_passa_no_crc16(self):
         # Qualquer erro de 2 símbolos que passe pelas síndromes gera erro efetivo de peso 3 em RS(15, 13).
         # Como RS e CRC-16 são lineares em GF(2), basta testar as 6.825 palavras-código RS de peso 3.
-        def crc16_init_zero(bits: list[int]) -> int:
-            crc = 0
-            for bit in bits:
-                topo = (crc >> 15) & 1
-                crc = (crc << 1) & 0xFFFF
-                if topo ^ bit:
-                    crc ^= 0x1021
-            return crc
-
         colisoes = 0
-        total = 0
-        for i, j, k in combinations(range(fm.N_SIMBOLOS), 3):
-            ai, aj, ak = fm._EXP[i], fm._EXP[j], fm._EXP[k]
-            inv_jk = fm._EXP[-fm._LOG[aj ^ ak] % 15]
-            for ei in range(1, 16):
-                ek = fm._vezes(fm._vezes(ai ^ aj, ei), inv_jk)
-                ej = ei ^ ek
-                total += 1
-                cw = [0] * fm.N_SIMBOLOS
-                cw[i], cw[j], cw[k] = ei, ej, ek
-                bits = [b for s in cw[:fm.N_DADOS] for b in fm._bits(s, 4)]
-                if crc16_init_zero(bits[:36]) == fm._inteiro(bits[36:]):
-                    colisoes += 1
-        self.assertEqual(total, 6825)
+        palavras = list(_palavras_de_peso_3())
+        for palavra in palavras:
+            bits = [b for s in palavra[:fm.N_DADOS] for b in fm._bits(s, 4)]
+            colisoes += _crc16_linear(bits[:36]) == fm._inteiro(bits[36:])
+        self.assertEqual(len(palavras), 6825)
         self.assertEqual(colisoes, 0)
 
 

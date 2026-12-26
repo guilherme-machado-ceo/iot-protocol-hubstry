@@ -48,7 +48,8 @@ function vezes(a: number, b: number): number {
 }
 
 function exigirInteiro(valor: number, minimo: number, maximo: number, erro: string): void {
-  if (!Number.isInteger(valor) || valor < minimo || valor > maximo) throw new Error(erro);
+  const naFaixa = valor >= minimo && valor <= maximo;
+  if (!Number.isInteger(valor) || !naFaixa) throw new Error(erro);
 }
 
 function validarSimbolos(simbolos: readonly number[], esperado: number): void {
