@@ -64,6 +64,16 @@ for _ in range(14):
 _LOG = {x: i for i, x in enumerate(_EXP)}
 
 
+def _inteiro_entre(valor: object, minimo: int, maximo: int) -> bool:
+    """Inteiro estrito: True e 1.0 não contam como 1."""
+    return type(valor) is int and minimo <= valor <= maximo
+
+
+def _exigir_simbolos(simbolos: List[int], quantos: int) -> None:
+    if len(simbolos) != quantos or not all(_inteiro_entre(s, 0, 15) for s in simbolos):
+        raise ValueError(f"são precisos {quantos} símbolos inteiros de 0 a 15")
+
+
 def _vezes(a: int, b: int) -> int:
     return _EXP[(_LOG[a] + _LOG[b]) % 15] if a and b else 0
 
@@ -78,6 +88,7 @@ def _sindromes(simbolos: List[int]) -> tuple:
 
 def proteger(dados: List[int]) -> List[int]:
     """Acrescenta 2 símbolos para que as duas síndromes deem zero."""
+    _exigir_simbolos(dados, N_DADOS)
     s0, s1 = _sindromes(dados)
     a, b = _EXP[N_DADOS], _EXP[N_DADOS + 1]
     # p + q = s0  e  a.p + b.q = s1
@@ -87,6 +98,7 @@ def proteger(dados: List[int]) -> List[int]:
 
 def corrigir(simbolos: List[int]) -> List[int]:
     """Desfaz até 1 símbolo errado. Mais do que isso: ValueError ou CRC errado."""
+    _exigir_simbolos(simbolos, N_SIMBOLOS)
     s0, s1 = _sindromes(simbolos)
     if s0 == s1 == 0:
         return simbolos[:N_DADOS]
@@ -111,8 +123,12 @@ def _inteiro(bits: List[int]) -> int:
 
 
 def codificar(m: Mensagem) -> List[int]:
-    if not 0 <= m.passo < VALORES:
+    if not isinstance(m.razao, Fraction) or m.razao not in NOS:
+        raise ValueError("endereço fora do H16")
+    if not _inteiro_entre(m.passo, 0, VALORES - 1):
         raise ValueError("valor fora da faixa do plano")
+    if not _inteiro_entre(m.minuto_unix, EPOCA, EPOCA + (1 << BITS_MINUTO) - 1):
+        raise ValueError("minuto fora da faixa suportada")
     corpo = _bits(RAZOES.index(m.razao) * VALORES + m.passo, 14) + _bits(m.minuto_unix - EPOCA, BITS_MINUTO)
     todos = corpo + _bits(v1.crc16(corpo), 16)
     return proteger([_inteiro(todos[i:i + 4]) for i in range(0, len(todos), 4)])

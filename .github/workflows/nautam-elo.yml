@@ -5,10 +5,10 @@ name: Nautam Elo
 on:
   pull_request:
     branches: [ main ]
-    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'spec/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
   push:
     branches: [ main ]
-    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
+    paths: [ 'nautam_elo/**', 'demo-web/harmonic-demo/**', 'spec/**', 'hpg_core/**', 'hale_core/**', '.github/workflows/nautam-elo.yml' ]
 
 permissions:
   contents: read
@@ -24,6 +24,26 @@ jobs:
       - run: pip install -q numpy -c constraints-dashboard.txt
       - name: Testes (leituras reais gravadas, canal emulado, sem rede)
         run: python3 -m unittest discover -s nautam_elo/testes -t . -v
+      - name: Vetores Elo v2 conferem com o Python
+        run: python3 spec/vetores/gerar_vetores.py --verificar
+
+  especificacao-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with: { python-version: '3.13' }
+      - run: pip install -q numpy -c constraints-dashboard.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: '24' }
+      - name: Vetores Elo v2 gerados pelo Python sem divergência
+        run: python3 spec/vetores/gerar_vetores.py --verificar
+      - name: Testes da especificação, códigos reservados e defeitos provados (Python)
+        run: python3 -m unittest nautam_elo.testes.test_especificacao_v2 -v
+      - name: Codec Elo v2 contra spec/vetores/elo-v2.json (TypeScript)
+        run: node --test testes/v2-vetores.test.ts
+        working-directory: demo-web/harmonic-demo
 
   paridade:
     runs-on: ubuntu-latest

@@ -44,3 +44,6 @@ Mensagem completa recuperada, com intervalo de confiança de 95%. Cada célula t
 
 Números em `resultado-v2.json`, refeitos com `python3 -m nautam_elo.v2.comparar`
 (cerca de 9 minutos em 2 núcleos).
+
+O formato completo, com vetores de teste, está em
+[`spec/elo-v2.md`](../../spec/elo-v2.md).
