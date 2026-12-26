@@ -120,6 +120,11 @@ jobs:
           NAUTAM_DB_TEST: '1'
         run: npx vitest run tests/integracao/
 
+      - name: Migração de proveniência num banco povoado, e a sua recuperação
+        env:
+          PGURL_ADMIN: postgresql://ci:ci@localhost:5432/postgres
+        run: tests/integracao/testar-migracao-proveniencia.sh
+
       - name: Verificar que as migrações batem com o schema (sem drift)
         run: |
           psql "postgresql://ci:ci@localhost:5432/nautam" -c "CREATE DATABASE shadow;"
