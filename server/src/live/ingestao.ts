@@ -89,6 +89,15 @@ async function fechar(db: BancoLive, r: Reserva, data: Record<string, unknown>):
   if (count === 0) throw new Error('slot retomado por outra execução')
 }
 
+// Trava a linha da execução até o fim da transação e confere que a reserva ainda é
+// desta tentativa. Quem quiser retomar o slot espera, e quem o perdeu não grava nada.
+async function exigirReserva(tx: BancoLive, r: Reserva): Promise<void> {
+  const { count } = await tx.liveRun.updateMany({
+    where: { id: r.id, status: 'running', startedAt: r.startedAt }, data: { status: 'running' },
+  })
+  if (count === 0) throw new Error('slot retomado por outra execução')
+}
+
 export async function executar(
   db: BancoLiveCompleto,
   opts: { agora?: Date; slot?: Date; chaveOpenAQ?: string; f?: Fetch; mobilidade?: boolean } = {},
@@ -123,12 +132,14 @@ export async function executar(
     const maisRecente = obs.reduce<Date | null>((m, o) => (!m || o.observedAt > m ? o.observedAt : m), null)
     // E2: as leituras do slot (novas ou repetidas) passam pelo protocolo Nautam.
     const protocolo = obs.length ? executarProtocolo(obs, slot.toISOString()) : null
-    const mobilidade = await processarMobilidade({ db, smtr, runId, slot })
+    const mobilidade = await processarMobilidade({ db, smtr, reserva, slot })
     const retencao = await pRetencao
 
     // Leituras e fechamento numa só transação: ou os dois ficam, ou nenhum.
-    // A mobilidade grava antes, à parte, para um erro dela não derrubar as fontes principais.
+    // A mobilidade grava antes, em transação própria, para um erro dela não derrubar as
+    // fontes principais. As duas conferem a reserva do slot antes de gravar.
     const { status, count } = await db.$transaction(async (tx) => {
+      await exigirReserva(tx, reserva)
       const count = await gravarObservacoes(tx, obs, runId)
       const status = obs.length === 0 ? 'failed' as const : count === 0 ? 'no_new_data' as const : 'succeeded' as const
       await fechar(tx, reserva, {
@@ -195,12 +206,15 @@ async function retencaoHoraria(db: BancoLiveCompleto, slot: Date, agora: Date): 
 
 // Grava as observações dos veículos do mapa e monta o quadro de mobilidade.
 // Qualquer erro aqui fica restrito à mobilidade.
-async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr | null; runId: number; slot: Date }) {
-  const { db, smtr, runId, slot } = c
+async function processarMobilidade(c: { db: BancoLiveCompleto; smtr: ResultadoSmtr | null; reserva: Reserva; slot: Date }) {
+  const { db, smtr, reserva, slot } = c
   if (!smtr) return null
   if (!smtr.ok) return { quadro: quadroIndisponivel(smtr), resumo: { ok: false, erro: smtr.erro } }
   try {
-    const count = await gravarObservacoes(db, observacoesMobilidade(smtr), runId)
+    const count = await db.$transaction(async (tx) => {
+      await exigirReserva(tx, reserva)
+      return gravarObservacoes(tx, observacoesMobilidade(smtr), reserva.id)
+    })
     const q = executarQuadroMobilidade(smtr, slot.toISOString())
     const quadro = { ...q, persistencia: { novas: count } }
     const m = q.metricas

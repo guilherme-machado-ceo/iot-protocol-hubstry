@@ -1,35 +1,11 @@
 // NAUTAM-DT-02 — isolamento da mobilidade no job de ingestão.
 // OpenAQ/ONS com as mesmas respostas simuladas de live.test.ts; SMTR com fixture
 // real (precisão geográfica reduzida) ou com falha.
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { executar, mobilidadeAtiva } from '../../src/live/ingestao'
 import { bancoFalso as banco } from './banco-live-falso'
-import type { Fetch } from '../../src/live/tipos'
+import { AGORA, SMTR, fetchCom } from './fontes-falsas'
 import { SMTR_TIMEOUT_MS } from '../../src/live/config'
-
-const DIR = join(__dirname, '..', 'fixtures', 'smtr')
-const SMTR = JSON.parse(readFileSync(join(DIR, readdirSync(DIR).filter((n) => n.endsWith('.json')).sort()[0]), 'utf8'))
-// O job roda 2 min e alguns segundos depois do minuto consultado, como em produção.
-const AGORA = new Date(new Date(SMTR.minuto_utc).getTime() + 2 * 60_000 + 20_000)
-
-const CAUDA = `SIN;SISTEMA INTERLIGADO NACIONAL;${new Date(AGORA.getTime() - 30 * 3_600_000 - 3 * 3_600_000).toISOString().slice(0, 13).replace('T', ' ')}:00:00;51080.512;11371.368;11567.566;0.0;74019.45;0.0\n`
-
-const pendente = (init?: RequestInit) =>
-  new Promise<Response>((_, rej) => init!.signal!.addEventListener('abort', () => rej(new DOMException('timeout', 'TimeoutError'))))
-const RESPOSTA_SMTR = {
-  ok: () => Response.json(SMTR),
-  falha: () => new Response('erro', { status: 502 }),
-  lenta: (init?: RequestInit) => pendente(init),
-}
-function fetchCom(smtr: keyof typeof RESPOSTA_SMTR): Fetch {
-  return (async (url: string | URL, init?: RequestInit) => {
-    const u = String(url)
-    if (u.startsWith('https://its.mobilidade.rio/')) return RESPOSTA_SMTR[smtr](init)
-    return u.includes('BALANCO_ENERGIA_SUBSISTEMA_') ? new Response(CAUDA, { status: 206 }) : new Response('nf', { status: 404 })
-  }) as unknown as Fetch
-}
 
 // Compara o run sem a mobilidade e sem tempos medidos (tempoMs e completedAt variam entre execuções).
 const semMob = (r: Record<string, any>) => {
@@ -152,5 +128,14 @@ describe('mobilidade no job de ingestão', () => {
     expect(r.status).not.toBe('failed')
     expect(r.retencaoMobilidade).toMatchObject({ erro: 'retenção: banco ocupado' })
     expect(runs[0].status).toBe(r.status)
+  })
+
+  it('execução que perdeu a reserva do slot não grava mobilidade nem leituras principais', async () => {
+    const { db, runs, obs } = banco()
+    const ok = fetchCom('ok')
+    const f = (async (...a: Parameters<typeof ok>) => { runs[0].startedAt = new Date(0); return ok(...a) }) as typeof ok
+    await expect(executar(db, { agora: AGORA, f, mobilidade: true })).rejects.toThrow('retomado')
+    expect(obs).toHaveLength(0)
+    expect(runs[0]).toMatchObject({ status: 'running' })
   })
 })
