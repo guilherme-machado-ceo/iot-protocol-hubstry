@@ -1,0 +1,2792 @@
+{
+  "especificacao": "spec/elo-v2.md",
+  "versao_formato": "elo-v2",
+  "gerador": "spec/vetores/gerar_vetores.py",
+  "parametros": {
+    "taxa_hz": 48000,
+    "f0_hz": 2400.0,
+    "n_dados": 13,
+    "n_paridade": 2,
+    "n_simbolos": 15,
+    "valores": 81,
+    "epoca_minuto_unix": 29934720,
+    "bits_minuto": 22,
+    "codigo_reservado_inicio": 12879,
+    "codigo_reservado_fim": 16383,
+    "crc16_check_123456789": "0x29B1"
+  },
+  "total_casos_simbolicos": 69,
+  "casos": [
+    {
+      "id": "valido_exemplo_spec_sbrj_temp",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Exemplo resolvido da especificação (SBRJ, 28 °C, 2026-12-22T10:00Z)",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 29965560,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5313,
+        "delta_minuto": 30840,
+        "crc16_hex": "0xA174",
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "valido_sbrj_vento",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de vento SBRJ (2 nós)",
+      "entrada": {
+        "razao": "6/7",
+        "indice_razao": 68,
+        "minuto_unix": 29965560,
+        "passo": 2
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5510,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x840C",
+        "simbolos": [
+          5,
+          6,
+          1,
+          8,
+          0,
+          7,
+          8,
+          7,
+          8,
+          8,
+          4,
+          0,
+          12,
+          14,
+          4
+        ]
+      }
+    },
+    {
+      "id": "valido_sumu_temp",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de temperatura SUMU (20 °C)",
+      "entrada": {
+        "razao": "1/6",
+        "indice_razao": 12,
+        "minuto_unix": 29965560,
+        "passo": 40
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 1012,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x15AC",
+        "simbolos": [
+          0,
+          15,
+          13,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          1,
+          5,
+          10,
+          12,
+          13,
+          13
+        ]
+      }
+    },
+    {
+      "id": "valido_sabe_vento",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de vento SABE (7 nós)",
+      "entrada": {
+        "razao": "4/9",
+        "indice_razao": 35,
+        "minuto_unix": 29965560,
+        "passo": 7
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 2842,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x5883",
+        "simbolos": [
+          2,
+          12,
+          6,
+          8,
+          0,
+          7,
+          8,
+          7,
+          8,
+          5,
+          8,
+          8,
+          3,
+          10,
+          12
+        ]
+      }
+    },
+    {
+      "id": "valido_scvm_temp",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de temperatura SCVM (17 °C)",
+      "entrada": {
+        "razao": "7/12",
+        "indice_razao": 46,
+        "minuto_unix": 29965560,
+        "passo": 37
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 3763,
+        "delta_minuto": 30840,
+        "crc16_hex": "0xDE06",
+        "simbolos": [
+          3,
+          10,
+          12,
+          12,
+          0,
+          7,
+          8,
+          7,
+          8,
+          13,
+          14,
+          0,
+          6,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "valido_spjc_vento",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de vento SPJC (12 nós)",
+      "entrada": {
+        "razao": "9/7",
+        "indice_razao": 97,
+        "minuto_unix": 29965560,
+        "passo": 12
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 7869,
+        "delta_minuto": 30840,
+        "crc16_hex": "0xF786",
+        "simbolos": [
+          7,
+          10,
+          15,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          15,
+          7,
+          8,
+          6,
+          15,
+          15
+        ]
+      }
+    },
+    {
+      "id": "valido_segu_temp",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de temperatura SEGU (27 °C)",
+      "entrada": {
+        "razao": "12/7",
+        "indice_razao": 112,
+        "minuto_unix": 29965560,
+        "passo": 47
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 9119,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x427A",
+        "simbolos": [
+          8,
+          14,
+          7,
+          12,
+          0,
+          7,
+          8,
+          7,
+          8,
+          4,
+          2,
+          7,
+          10,
+          0,
+          6
+        ]
+      }
+    },
+    {
+      "id": "valido_skcg_vento",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de vento SKCG (15 nós)",
+      "entrada": {
+        "razao": "5/2",
+        "indice_razao": 127,
+        "minuto_unix": 29965560,
+        "passo": 15
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 10302,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x1A7D",
+        "simbolos": [
+          10,
+          0,
+          15,
+          8,
+          0,
+          7,
+          8,
+          7,
+          8,
+          1,
+          10,
+          7,
+          13,
+          11,
+          7
+        ]
+      }
+    },
+    {
+      "id": "valido_mmvr_temp",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Leitura de temperatura MMVR (22 °C)",
+      "entrada": {
+        "razao": "13/3",
+        "indice_razao": 140,
+        "minuto_unix": 29965560,
+        "passo": 42
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 11382,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x46E3",
+        "simbolos": [
+          11,
+          1,
+          13,
+          8,
+          0,
+          7,
+          8,
+          7,
+          8,
+          4,
+          6,
+          14,
+          3,
+          4,
+          4
+        ]
+      }
+    },
+    {
+      "id": "valido_raiz_1_1",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Razão central 1/1 (índice 79)",
+      "entrada": {
+        "razao": "1/1",
+        "indice_razao": 79,
+        "minuto_unix": 30000000,
+        "passo": 40
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 6439,
+        "delta_minuto": 65280,
+        "crc16_hex": "0xB86E",
+        "simbolos": [
+          6,
+          4,
+          9,
+          12,
+          0,
+          15,
+          15,
+          0,
+          0,
+          11,
+          8,
+          6,
+          14,
+          1,
+          13
+        ]
+      }
+    },
+    {
+      "id": "valido_paridade_zero",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Mensagem válida cuja paridade RS é [0, 0]",
+      "entrada": {
+        "razao": "1/16",
+        "indice_razao": 0,
+        "minuto_unix": 29934760,
+        "passo": 0
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 0,
+        "delta_minuto": 40,
+        "crc16_hex": "0x6862",
+        "simbolos": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          8,
+          6,
+          8,
+          6,
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "valido_meio_janela_tempo",
+      "categoria": "valido",
+      "operacao": "ida_e_volta",
+      "descricao": "Instante próximo ao meio da janela de 22 bits",
+      "entrada": {
+        "razao": "11/13",
+        "indice_razao": 67,
+        "minuto_unix": 32031871,
+        "passo": 55
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5482,
+        "delta_minuto": 2097151,
+        "crc16_hex": "0xBAC8",
+        "simbolos": [
+          5,
+          5,
+          10,
+          9,
+          15,
+          15,
+          15,
+          15,
+          15,
+          11,
+          10,
+          12,
+          8,
+          5,
+          12
+        ]
+      }
+    },
+    {
+      "id": "extremo_codigo_0",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Menor endereço (1/16), menor passo (0) e minuto na época",
+      "entrada": {
+        "razao": "1/16",
+        "indice_razao": 0,
+        "minuto_unix": 29934720,
+        "passo": 0
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 0,
+        "delta_minuto": 0,
+        "crc16_hex": "0xCD08",
+        "simbolos": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          12,
+          13,
+          0,
+          8,
+          2,
+          11
+        ]
+      }
+    },
+    {
+      "id": "extremo_codigo_12878",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Maior endereço (16/1), maior passo (80), código 12.878 e minuto máximo",
+      "entrada": {
+        "razao": "16/1",
+        "indice_razao": 158,
+        "minuto_unix": 34129023,
+        "passo": 80
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 12878,
+        "delta_minuto": 4194303,
+        "crc16_hex": "0xD4A1",
+        "simbolos": [
+          12,
+          9,
+          3,
+          11,
+          15,
+          15,
+          15,
+          15,
+          15,
+          13,
+          4,
+          10,
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "extremo_menor_razao_passo_80",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Menor razão (1/16) com passo máximo (80)",
+      "entrada": {
+        "razao": "1/16",
+        "indice_razao": 0,
+        "minuto_unix": 29965560,
+        "passo": 80
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 80,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x6231",
+        "simbolos": [
+          0,
+          1,
+          4,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          6,
+          2,
+          3,
+          1,
+          13,
+          14
+        ]
+      }
+    },
+    {
+      "id": "extremo_maior_razao_passo_0",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Maior razão (16/1) com passo mínimo (0)",
+      "entrada": {
+        "razao": "16/1",
+        "indice_razao": 158,
+        "minuto_unix": 29965560,
+        "passo": 0
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 12798,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x958D",
+        "simbolos": [
+          12,
+          7,
+          15,
+          8,
+          0,
+          7,
+          8,
+          7,
+          8,
+          9,
+          5,
+          8,
+          13,
+          10,
+          15
+        ]
+      }
+    },
+    {
+      "id": "extremo_passo_0",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Passo mínimo (0) em endereço intermediário",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 29965560,
+        "passo": 0
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5265,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x7022",
+        "simbolos": [
+          5,
+          2,
+          4,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          7,
+          0,
+          2,
+          2,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "extremo_passo_80",
+      "categoria": "extremo",
+      "operacao": "ida_e_volta",
+      "descricao": "Passo máximo (80) em endereço intermediário",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 29965560,
+        "passo": 80
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5345,
+        "delta_minuto": 30840,
+        "crc16_hex": "0x24B7",
+        "simbolos": [
+          5,
+          3,
+          8,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          2,
+          4,
+          11,
+          7,
+          15,
+          15
+        ]
+      }
+    },
+    {
+      "id": "extremo_passo_negativo_recusado",
+      "categoria": "extremo",
+      "operacao": "codificar_recusado",
+      "descricao": "Passo negativo (-1) deve ser recusado na codificação",
+      "entrada": {
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": -1
+      },
+      "esperado": {
+        "valido": false
+      }
+    },
+    {
+      "id": "extremo_passo_81_recusado",
+      "categoria": "extremo",
+      "operacao": "codificar_recusado",
+      "descricao": "Passo 81 (acima de 80) deve ser recusado na codificação",
+      "entrada": {
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 81
+      },
+      "esperado": {
+        "valido": false
+      }
+    },
+    {
+      "id": "minuto_limite_inferior_exato",
+      "categoria": "minuto_limite",
+      "operacao": "ida_e_volta",
+      "descricao": "Minuto exatamente na época (delta = 0, 2026-12-01T00:00Z)",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 29934720,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5313,
+        "delta_minuto": 0,
+        "crc16_hex": "0xDF1B",
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13,
+          15,
+          1,
+          11,
+          14,
+          4
+        ]
+      }
+    },
+    {
+      "id": "minuto_limite_inferior_mais_1",
+      "categoria": "minuto_limite",
+      "operacao": "ida_e_volta",
+      "descricao": "Um minuto após a época (delta = 1)",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 29934721,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5313,
+        "delta_minuto": 1,
+        "crc16_hex": "0xCF3A",
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          1,
+          12,
+          15,
+          3,
+          10,
+          11,
+          2
+        ]
+      }
+    },
+    {
+      "id": "minuto_limite_superior_menos_1",
+      "categoria": "minuto_limite",
+      "operacao": "ida_e_volta",
+      "descricao": "Um minuto antes do limite superior (delta = 4.194.302)",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 34129022,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5313,
+        "delta_minuto": 4194302,
+        "crc16_hex": "0x3BA1",
+        "simbolos": [
+          5,
+          3,
+          0,
+          7,
+          15,
+          15,
+          15,
+          15,
+          14,
+          3,
+          11,
+          10,
+          1,
+          8,
+          4
+        ]
+      }
+    },
+    {
+      "id": "minuto_limite_superior_exato",
+      "categoria": "minuto_limite",
+      "operacao": "ida_e_volta",
+      "descricao": "Minuto máximo representável em 22 bits (delta = 4.194.303, 2034-11-21T17:03Z)",
+      "entrada": {
+        "razao": "9/11",
+        "indice_razao": 65,
+        "minuto_unix": 34129023,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": true,
+        "codigo_14_bits": 5313,
+        "delta_minuto": 4194303,
+        "crc16_hex": "0x2B80",
+        "simbolos": [
+          5,
+          3,
+          0,
+          7,
+          15,
+          15,
+          15,
+          15,
+          15,
+          2,
+          11,
+          8,
+          0,
+          13,
+          2
+        ]
+      }
+    },
+    {
+      "id": "minuto_antes_da_epoca_recusado",
+      "categoria": "minuto_limite",
+      "operacao": "codificar_recusado",
+      "descricao": "Minuto anterior à época (EPOCA - 1) deve ser recusado",
+      "entrada": {
+        "razao": "9/11",
+        "minuto_unix": 29934719,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": false
+      }
+    },
+    {
+      "id": "minuto_acima_do_maximo_recusado",
+      "categoria": "minuto_limite",
+      "operacao": "codificar_recusado",
+      "descricao": "Minuto acima de 22 bits (EPOCA + 2^22) deve ser recusado",
+      "entrada": {
+        "razao": "9/11",
+        "minuto_unix": 34129024,
+        "passo": 48
+      },
+      "esperado": {
+        "valido": false
+      }
+    },
+    {
+      "id": "um_erro_pos_00",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 0 (dados), máscara XOR 1",
+      "entrada": {
+        "simbolos": [
+          4,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 0,
+        "mascara_xor": 1
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_01",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 1 (dados), máscara XOR 2",
+      "entrada": {
+        "simbolos": [
+          5,
+          1,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 1,
+        "mascara_xor": 2
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_02",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 2 (dados), máscara XOR 3",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          3,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 2,
+        "mascara_xor": 3
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_03",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 3 (dados), máscara XOR 4",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 3,
+        "mascara_xor": 4
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_04",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 4 (dados), máscara XOR 5",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          5,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 4,
+        "mascara_xor": 5
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_05",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 5 (dados), máscara XOR 7",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          0,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 5,
+        "mascara_xor": 7
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_06",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 6 (dados), máscara XOR 6",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          14,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 6,
+        "mascara_xor": 6
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_07",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 7 (dados), máscara XOR 8",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          15,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 7,
+        "mascara_xor": 8
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_08",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 8 (dados), máscara XOR 10",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          2,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 8,
+        "mascara_xor": 10
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_09",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 9 (CRC), máscara XOR 11",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          1,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 9,
+        "mascara_xor": 11
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_10",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 10 (CRC), máscara XOR 12",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          13,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 10,
+        "mascara_xor": 12
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_11",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 11 (CRC), máscara XOR 13",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          10,
+          4,
+          6,
+          12
+        ],
+        "posicao_erro": 11,
+        "mascara_xor": 13
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_12",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 12 (CRC), máscara XOR 14",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          10,
+          6,
+          12
+        ],
+        "posicao_erro": 12,
+        "mascara_xor": 14
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_13",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 13 (paridade RS), máscara XOR 15",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          9,
+          12
+        ],
+        "posicao_erro": 13,
+        "mascara_xor": 15
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "um_erro_pos_14",
+      "categoria": "um_erro_corrigivel",
+      "operacao": "decodificar",
+      "descricao": "1 símbolo errado na posição 14 (paridade RS), máscara XOR 9",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          5
+        ],
+        "posicao_erro": 14,
+        "mascara_xor": 9
+      },
+      "esperado": {
+        "valido": true,
+        "razao": "9/11",
+        "minuto_unix": 29965560,
+        "passo": 48,
+        "simbolos_corrigidos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ]
+      }
+    },
+    {
+      "id": "dois_erros_s0_zero_0_1",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Mesma máscara em 0 e 1 (S0 = 0, S1 != 0)",
+      "entrada": {
+        "simbolos": [
+          0,
+          6,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          0,
+          1
+        ],
+        "mascaras_xor": [
+          5,
+          5
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_s0_zero_4_10",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Mesma máscara em 4 e 10 (S0 = 0, S1 != 0)",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          12,
+          7,
+          8,
+          7,
+          8,
+          10,
+          13,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          4,
+          10
+        ],
+        "mascaras_xor": [
+          12,
+          12
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_s0_zero_paridade",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Mesma máscara nas duas paridades (S0 = 0, S1 != 0)",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          15,
+          5
+        ],
+        "posicoes_erro": [
+          13,
+          14
+        ],
+        "mascaras_xor": [
+          9,
+          9
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_s1_zero_0_1",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Combinação com S1 = 0, S0 != 0 nas posições 0 e 1",
+      "entrada": {
+        "simbolos": [
+          7,
+          2,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          0,
+          1
+        ],
+        "mascaras_xor": [
+          2,
+          1
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_s1_zero_2_5",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Combinação com S1 = 0, S0 != 0 nas posições 2 e 5",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          8,
+          4,
+          0,
+          6,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          2,
+          5
+        ],
+        "mascaras_xor": [
+          8,
+          1
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_s1_zero_12_14",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Combinação com S1 = 0, S0 != 0 em CRC e paridade",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          0,
+          6,
+          13
+        ],
+        "posicoes_erro": [
+          12,
+          14
+        ],
+        "mascaras_xor": [
+          4,
+          1
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_0_2",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Dois erros em dados (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          4,
+          3,
+          3,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          0,
+          2
+        ],
+        "mascaras_xor": [
+          1,
+          3
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_3_8",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Dois erros em dados (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          3,
+          0,
+          7,
+          8,
+          7,
+          3,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          3,
+          8
+        ],
+        "mascaras_xor": [
+          7,
+          11
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_5_11",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Erro em dado e CRC (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          1,
+          8,
+          7,
+          8,
+          10,
+          1,
+          9,
+          4,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          5,
+          11
+        ],
+        "mascaras_xor": [
+          6,
+          14
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_9_12",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Dois erros no CRC (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          14,
+          1,
+          7,
+          13,
+          6,
+          12
+        ],
+        "posicoes_erro": [
+          9,
+          12
+        ],
+        "mascaras_xor": [
+          4,
+          9
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "mais de um símbolo errado"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_1_13",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Erro em dado e paridade p (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          5,
+          12,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          4,
+          12
+        ],
+        "posicoes_erro": [
+          1,
+          13
+        ],
+        "mascaras_xor": [
+          15,
+          2
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "dois_erros_crc_pega_0_14",
+      "categoria": "dois_erros_recusados",
+      "operacao": "decodificar",
+      "descricao": "Extremos 0 e 14 (S0 != 0, S1 != 0), recusado pelo CRC",
+      "entrada": {
+        "simbolos": [
+          15,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          10
+        ],
+        "posicoes_erro": [
+          0,
+          14
+        ],
+        "mascaras_xor": [
+          10,
+          6
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_lsb",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Bit menos significativo do CRC invertido, paridade RS recalculada",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          5,
+          14,
+          5
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_msb",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Bit mais significativo do CRC invertido, paridade RS recalculada",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          2,
+          1,
+          7,
+          4,
+          0,
+          2
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_invertido",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Todos os 16 bits do CRC invertidos, paridade RS recalculada",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          5,
+          14,
+          8,
+          11,
+          4,
+          14
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_zerado",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "CRC zerado (0x0000) com paridade RS válida",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          0,
+          0,
+          0,
+          0,
+          12,
+          14
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_codigo_alterado",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Campo de 14 bits alterado em 1 bit mantendo CRC original e RS válido",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          7,
+          9
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_minuto_alterado",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Minuto alterado em 1 bit mantendo CRC original e RS válido",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          9,
+          10,
+          1,
+          7,
+          4,
+          5,
+          14
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_apos_correcao_rs",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "CRC inválido com 1 erro RS: correção RS recupera payload ainda com CRC errado",
+      "entrada": {
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          2,
+          8,
+          10,
+          1,
+          8,
+          11,
+          1,
+          11
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "crc_invalido_tudo_zero",
+      "categoria": "crc_invalido",
+      "operacao": "decodificar",
+      "descricao": "Quadro todo zerado (síndromes RS nulas, mas CRC de 36 zeros não é zero)",
+      "entrada": {
+        "simbolos": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "CRC não confere"
+      }
+    },
+    {
+      "id": "reservado_12879_inicio",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Primeiro código reservado (12.879, índice 159, passo 0)",
+      "entrada": {
+        "simbolos": [
+          12,
+          9,
+          3,
+          12,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          13,
+          9,
+          7,
+          11,
+          1
+        ],
+        "codigo_14_bits": 12879,
+        "delta_minuto": 0
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_12880",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Código reservado 12.880 (índice 159, passo 1)",
+      "entrada": {
+        "simbolos": [
+          12,
+          9,
+          4,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          3,
+          4,
+          2,
+          2,
+          3,
+          5
+        ],
+        "codigo_14_bits": 12880,
+        "delta_minuto": 30840
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_12959",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Código reservado 12.959 (índice 159, passo 80)",
+      "entrada": {
+        "simbolos": [
+          12,
+          10,
+          7,
+          12,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          5,
+          14,
+          0,
+          9,
+          5
+        ],
+        "codigo_14_bits": 12959,
+        "delta_minuto": 30840
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_12960",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Código reservado 12.960 (índice 160, passo 0)",
+      "entrada": {
+        "simbolos": [
+          12,
+          10,
+          8,
+          0,
+          1,
+          8,
+          6,
+          10,
+          0,
+          1,
+          10,
+          7,
+          2,
+          1,
+          4
+        ],
+        "codigo_14_bits": 12960,
+        "delta_minuto": 100000
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_14000",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Código reservado no meio da faixa (14.000)",
+      "entrada": {
+        "simbolos": [
+          13,
+          10,
+          12,
+          1,
+          14,
+          8,
+          4,
+          8,
+          0,
+          5,
+          7,
+          8,
+          0,
+          7,
+          13
+        ],
+        "codigo_14_bits": 14000,
+        "delta_minuto": 2000000
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_16382",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Penúltimo código reservado (16.382)",
+      "entrada": {
+        "simbolos": [
+          15,
+          15,
+          15,
+          11,
+          15,
+          15,
+          15,
+          15,
+          14,
+          3,
+          12,
+          11,
+          2,
+          10,
+          6
+        ],
+        "codigo_14_bits": 16382,
+        "delta_minuto": 4194302
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_16383_fim",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Último código reservado (16.383, todos os 14 bits em 1)",
+      "entrada": {
+        "simbolos": [
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          15,
+          3,
+          1,
+          3,
+          14,
+          7,
+          7
+        ],
+        "codigo_14_bits": 16383,
+        "delta_minuto": 4194303
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    },
+    {
+      "id": "reservado_12879_apos_correcao_rs",
+      "categoria": "codigo_reservado",
+      "operacao": "decodificar",
+      "descricao": "Código reservado 12.879 com 1 erro RS: mesmo após correção RS e CRC válido, deve ser recusado",
+      "entrada": {
+        "simbolos": [
+          12,
+          9,
+          8,
+          12,
+          0,
+          7,
+          8,
+          7,
+          8,
+          4,
+          3,
+          15,
+          8,
+          3,
+          9
+        ],
+        "codigo_14_bits": 12879,
+        "delta_minuto": 30840,
+        "posicao_erro": 2,
+        "mascara_xor": 11
+      },
+      "esperado": {
+        "valido": false,
+        "motivo_referencia": "endereço inexistente"
+      }
+    }
+  ],
+  "audio": {
+    "metodo": "pontos_de_controle_com_tolerancia",
+    "justificativa": "Funções trigonométricas em ponto flutuante (sin/cos) podem variar em alguns ULPs entre versões do NumPy, bibliotecas matemáticas e arquiteturas; pontos de controle com tolerância declarada validam a forma de onda sem fragilidade de hash binário.",
+    "tolerancia_padrao_float64": 1e-06,
+    "perfis": [
+      {
+        "id": "audio_padrao",
+        "perfil": {
+          "com_tom": false,
+          "amostras_por_simbolo": 2816
+        },
+        "entrada": {
+          "razao": "9/11",
+          "minuto_unix": 29965560,
+          "passo": 48,
+          "razao_valor": 0.819333333333
+        },
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "total_amostras": 57600,
+        "tolerancia_amostra": 1e-06,
+        "energia_soma_quadrados": 6695.367034,
+        "tolerancia_energia": 0.0001,
+        "pontos_de_controle": [
+          {
+            "indice": 0,
+            "segmento": "varredura_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 72,
+            "segmento": "varredura_rampa_subida",
+            "valor": 0.035225308
+          },
+          {
+            "indice": 1000,
+            "segmento": "varredura_corpo_1",
+            "valor": -0.443505417
+          },
+          {
+            "indice": 4800,
+            "segmento": "varredura_meio",
+            "valor": 0.0
+          },
+          {
+            "indice": 9528,
+            "segmento": "varredura_rampa_descida",
+            "valor": 0.034456872
+          },
+          {
+            "indice": 9599,
+            "segmento": "varredura_fim",
+            "valor": -0.0
+          },
+          {
+            "indice": 9600,
+            "segmento": "pausa_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 10080,
+            "segmento": "pausa_meio",
+            "valor": 0.0
+          },
+          {
+            "indice": 10559,
+            "segmento": "pausa_fim",
+            "valor": 0.0
+          },
+          {
+            "indice": 10560,
+            "segmento": "piloto_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 10635,
+            "segmento": "piloto_rampa_subida",
+            "valor": -0.266350782
+          },
+          {
+            "indice": 12965,
+            "segmento": "piloto_corpo",
+            "valor": 0.5
+          },
+          {
+            "indice": 15359,
+            "segmento": "piloto_fim",
+            "valor": -0.0
+          },
+          {
+            "indice": 15360,
+            "segmento": "simbolo_00_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 15435,
+            "segmento": "simbolo_00_rampa",
+            "valor": 0.261232927
+          },
+          {
+            "indice": 16773,
+            "segmento": "simbolo_00_corpo",
+            "valor": 0.058768699
+          },
+          {
+            "indice": 30140,
+            "segmento": "simbolo_05_corpo",
+            "valor": 0.353553391
+          },
+          {
+            "indice": 49852,
+            "segmento": "simbolo_12_corpo",
+            "valor": 0.0
+          },
+          {
+            "indice": 55484,
+            "segmento": "simbolo_14_corpo",
+            "valor": 0.0
+          },
+          {
+            "indice": 57599,
+            "segmento": "quadro_fim",
+            "valor": 0.0
+          }
+        ]
+      },
+      {
+        "id": "audio_com_tom",
+        "perfil": {
+          "com_tom": true,
+          "amostras_por_simbolo": 2176
+        },
+        "entrada": {
+          "razao": "9/11",
+          "minuto_unix": 29965560,
+          "passo": 48,
+          "razao_valor": 0.819333333333
+        },
+        "simbolos": [
+          5,
+          3,
+          0,
+          4,
+          0,
+          7,
+          8,
+          7,
+          8,
+          10,
+          1,
+          7,
+          4,
+          6,
+          12
+        ],
+        "total_amostras": 57600,
+        "tolerancia_amostra": 1e-06,
+        "energia_soma_quadrados": 6672.742056,
+        "tolerancia_energia": 0.0001,
+        "pontos_de_controle": [
+          {
+            "indice": 0,
+            "segmento": "varredura_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 72,
+            "segmento": "varredura_rampa_subida",
+            "valor": 0.035225308
+          },
+          {
+            "indice": 4800,
+            "segmento": "varredura_meio",
+            "valor": 0.0
+          },
+          {
+            "indice": 9600,
+            "segmento": "pausa_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 10635,
+            "segmento": "piloto_rampa_subida",
+            "valor": -0.266350782
+          },
+          {
+            "indice": 12965,
+            "segmento": "piloto_corpo",
+            "valor": 0.5
+          },
+          {
+            "indice": 15360,
+            "segmento": "tom_valor_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 15435,
+            "segmento": "tom_valor_rampa_subida",
+            "valor": 0.117178142
+          },
+          {
+            "indice": 20166,
+            "segmento": "tom_valor_corpo",
+            "valor": -0.328766529
+          },
+          {
+            "indice": 24886,
+            "segmento": "tom_valor_rampa_descida",
+            "valor": 0.255441866
+          },
+          {
+            "indice": 24959,
+            "segmento": "tom_valor_fim",
+            "valor": 0.0
+          },
+          {
+            "indice": 24960,
+            "segmento": "simbolo_00_inicio",
+            "valor": 0.0
+          },
+          {
+            "indice": 25035,
+            "segmento": "simbolo_00_rampa",
+            "valor": 0.261232927
+          },
+          {
+            "indice": 25965,
+            "segmento": "simbolo_00_corpo",
+            "valor": -0.097545161
+          },
+          {
+            "indice": 36846,
+            "segmento": "simbolo_05_corpo",
+            "valor": 0.426320082
+          },
+          {
+            "indice": 52077,
+            "segmento": "simbolo_12_corpo",
+            "valor": 0.5
+          },
+          {
+            "indice": 56429,
+            "segmento": "simbolo_14_corpo",
+            "valor": 0.0
+          },
+          {
+            "indice": 57599,
+            "segmento": "quadro_fim",
+            "valor": 0.0
+          }
+        ]
+      }
+    ]
+  }
+}
