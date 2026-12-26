@@ -293,13 +293,19 @@ class Medicao(unittest.TestCase):
         for c, versao, celulas in self._medidos():
             self.assertEqual(list(celulas), [escada._nome(db) for db in c.snrs[versao]])
 
+    def _celulas(self, serve):
+        return [cel for c, versao, celulas in self._medidos() if serve(c, versao) for cel in celulas.values()]
+
     def test_contagens_versionadas_fecham(self):
-        for _, _, celulas in self._medidos():
-            for cel in celulas.values():
-                self._conferir_contagem(cel["atual"])
-        for cel in [x for _, versao, cs in self._medidos() if versao == "v2" for x in cs.values()]:
+        for cel in self._celulas(lambda c, versao: True):
+            self._conferir_contagem(cel["atual"])
+
+    def test_receptor_suave_versionado_fecha(self):
+        for cel in self._celulas(lambda c, versao: versao == "v2"):
             self._conferir_v2(cel)
-        for cel in [x for c, _, cs in self._medidos() if c.sala for x in cs.values()]:
+
+    def test_contagem_por_sala_fecha(self):
+        for cel in self._celulas(lambda c, versao: c.sala):
             self._conferir_salas(cel)
 
     def test_readme_repete_os_niveis_de_90_por_cento_do_json(self):
