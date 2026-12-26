@@ -1,0 +1,1190 @@
+{
+ "conjunto": "ajuste",
+ "repeticoes_a_partir_de": 1000,
+ "colunas": "por variante: [mensagens certas, erradas aceitas]",
+ "tentativas_extras": {
+  "só relógio e eco, sem troca": 1,
+  "2 trocas": 4,
+  "3 trocas, 2 apagáveis": 9,
+  "4 trocas, 3 apagáveis (escolhida)": 19,
+  "5 trocas, 4 apagáveis": 38,
+  "6 trocas, 4 apagáveis": 70,
+  "escolhida, sem desconto do eco": 19,
+  "escolhida, relógio só pelo piloto": 19
+ },
+ "escolhida": "4 trocas, 3 apagáveis (escolhida)",
+ "total": {
+  "quadros": 3204,
+  "atual": 1878,
+  "só relógio e eco, sem troca": [
+   2196,
+   0
+  ],
+  "2 trocas": [
+   2442,
+   0
+  ],
+  "3 trocas, 2 apagáveis": [
+   2538,
+   0
+  ],
+  "4 trocas, 3 apagáveis (escolhida)": [
+   2614,
+   0
+  ],
+  "5 trocas, 4 apagáveis": [
+   2650,
+   0
+  ],
+  "6 trocas, 4 apagáveis": [
+   2675,
+   0
+  ],
+  "escolhida, sem desconto do eco": [
+   2496,
+   0
+  ],
+  "escolhida, relógio só pelo piloto": [
+   2532,
+   0
+  ]
+ },
+ "canais": {
+  "C0 ruído gaussiano": {
+   "-20": {
+    "quadros": 90,
+    "atual": 90,
+    "só relógio e eco, sem troca": [
+     90,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   },
+   "-21": {
+    "quadros": 90,
+    "atual": 82,
+    "só relógio e eco, sem troca": [
+     87,
+     0
+    ],
+    "2 trocas": [
+     89,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   },
+   "-22": {
+    "quadros": 90,
+    "atual": 58,
+    "só relógio e eco, sem troca": [
+     74,
+     0
+    ],
+    "2 trocas": [
+     80,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     81,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     84,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     84,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     77,
+     0
+    ]
+   },
+   "-23": {
+    "quadros": 90,
+    "atual": 20,
+    "só relógio e eco, sem troca": [
+     37,
+     0
+    ],
+    "2 trocas": [
+     55,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     59,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     63,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     67,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     68,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     63,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     51,
+     0
+    ]
+   }
+  },
+  "C1 relógio +1%": {
+   "-21": {
+    "quadros": 90,
+    "atual": 82,
+    "só relógio e eco, sem troca": [
+     88,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     89,
+     0
+    ]
+   },
+   "-22": {
+    "quadros": 90,
+    "atual": 64,
+    "só relógio e eco, sem troca": [
+     72,
+     0
+    ],
+    "2 trocas": [
+     80,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     80,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     82,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     82,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     82,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     82,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     76,
+     0
+    ]
+   },
+   "-23": {
+    "quadros": 90,
+    "atual": 26,
+    "só relógio e eco, sem troca": [
+     34,
+     0
+    ],
+    "2 trocas": [
+     45,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     50,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     54,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     55,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     55,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     54,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     49,
+     0
+    ]
+   }
+  },
+  "C2 eco 0,3 s": {
+   "sem ruido": {
+    "quadros": 90,
+    "atual": 83,
+    "só relógio e eco, sem troca": [
+     89,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   },
+   "-14": {
+    "quadros": 90,
+    "atual": 72,
+    "só relógio e eco, sem troca": [
+     79,
+     0
+    ],
+    "2 trocas": [
+     89,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     89,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   }
+  },
+  "C2 eco 0,6 s": {
+   "sem ruido": {
+    "quadros": 90,
+    "atual": 46,
+    "só relógio e eco, sem troca": [
+     69,
+     0
+    ],
+    "2 trocas": [
+     78,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     82,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     83,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     83,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     75,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     83,
+     0
+    ]
+   },
+   "-14": {
+    "quadros": 90,
+    "atual": 39,
+    "só relógio e eco, sem troca": [
+     56,
+     0
+    ],
+    "2 trocas": [
+     69,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     74,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     76,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     77,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     77,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     68,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     75,
+     0
+    ]
+   },
+   "-18": {
+    "quadros": 90,
+    "atual": 12,
+    "só relógio e eco, sem troca": [
+     25,
+     0
+    ],
+    "2 trocas": [
+     42,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     49,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     52,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     55,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     57,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     49,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     37,
+     0
+    ]
+   }
+  },
+  "C2 eco 1,2 s": {
+   "sem ruido": {
+    "quadros": 90,
+    "atual": 49,
+    "só relógio e eco, sem troca": [
+     59,
+     0
+    ],
+    "2 trocas": [
+     77,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     80,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     82,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     86,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     77,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     81,
+     0
+    ]
+   },
+   "-14": {
+    "quadros": 90,
+    "atual": 38,
+    "só relógio e eco, sem troca": [
+     52,
+     0
+    ],
+    "2 trocas": [
+     64,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     71,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     77,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     78,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     80,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     69,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     74,
+     0
+    ]
+   }
+  },
+  "C3 salas medidas": {
+   "sem ruido": {
+    "quadros": 144,
+    "atual": 66,
+    "só relógio e eco, sem troca": [
+     102,
+     0
+    ],
+    "2 trocas": [
+     121,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     126,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     130,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     133,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     136,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     113,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     131,
+     0
+    ]
+   },
+   "-10": {
+    "quadros": 144,
+    "atual": 59,
+    "só relógio e eco, sem troca": [
+     87,
+     0
+    ],
+    "2 trocas": [
+     104,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     115,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     127,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     131,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     133,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     99,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     124,
+     0
+    ]
+   },
+   "-18": {
+    "quadros": 144,
+    "atual": 27,
+    "só relógio e eco, sem troca": [
+     32,
+     0
+    ],
+    "2 trocas": [
+     41,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     48,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     51,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     54,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     55,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     50,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     43,
+     0
+    ]
+   }
+  },
+  "C4 ruído gravado": {
+   "-6": {
+    "quadros": 108,
+    "atual": 107,
+    "só relógio e eco, sem troca": [
+     107,
+     0
+    ],
+    "2 trocas": [
+     108,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     108,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     108,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     108,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     108,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     108,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     108,
+     0
+    ]
+   },
+   "-10": {
+    "quadros": 108,
+    "atual": 104,
+    "só relógio e eco, sem troca": [
+     104,
+     0
+    ],
+    "2 trocas": [
+     106,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     107,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     108,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     108,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     108,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     108,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     108,
+     0
+    ]
+   },
+   "-14": {
+    "quadros": 108,
+    "atual": 89,
+    "só relógio e eco, sem troca": [
+     90,
+     0
+    ],
+    "2 trocas": [
+     94,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     95,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     95,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     96,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     98,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     95,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     95,
+     0
+    ]
+   },
+   "-18": {
+    "quadros": 108,
+    "atual": 80,
+    "só relógio e eco, sem troca": [
+     80,
+     0
+    ],
+    "2 trocas": [
+     83,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     84,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     85,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     85,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     85,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     87,
+     0
+    ]
+   },
+   "-22": {
+    "quadros": 108,
+    "atual": 65,
+    "só relógio e eco, sem troca": [
+     65,
+     0
+    ],
+    "2 trocas": [
+     66,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     67,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     68,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     69,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     69,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     68,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     67,
+     0
+    ]
+   }
+  },
+  "C5 Opus 16 kbit/s": {
+   "-13": {
+    "quadros": 90,
+    "atual": 90,
+    "só relógio e eco, sem troca": [
+     90,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   },
+   "-15": {
+    "quadros": 90,
+    "atual": 79,
+    "só relógio e eco, sem troca": [
+     84,
+     0
+    ],
+    "2 trocas": [
+     88,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     89,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     89,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     89,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     89,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     89,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     89,
+     0
+    ]
+   },
+   "-17": {
+    "quadros": 90,
+    "atual": 36,
+    "só relógio e eco, sem troca": [
+     49,
+     0
+    ],
+    "2 trocas": [
+     59,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     65,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     72,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     73,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     73,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     70,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     66,
+     0
+    ]
+   }
+  },
+  "C5 Opus 32 kbit/s": {
+   "-17": {
+    "quadros": 90,
+    "atual": 89,
+    "só relógio e eco, sem troca": [
+     89,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     90,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     90,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     90,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     90,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     90,
+     0
+    ]
+   },
+   "-19": {
+    "quadros": 90,
+    "atual": 62,
+    "só relógio e eco, sem troca": [
+     75,
+     0
+    ],
+    "2 trocas": [
+     83,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     87,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     87,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     87,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     87,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     87,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     85,
+     0
+    ]
+   },
+   "-21": {
+    "quadros": 90,
+    "atual": 15,
+    "só relógio e eco, sem troca": [
+     21,
+     0
+    ],
+    "2 trocas": [
+     28,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     35,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     43,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     47,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     49,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     43,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     26,
+     0
+    ]
+   }
+  },
+  "C6 relógio, sala e ruído gravado": {
+   "sem ruido": {
+    "quadros": 144,
+    "atual": 66,
+    "só relógio e eco, sem troca": [
+     101,
+     0
+    ],
+    "2 trocas": [
+     118,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     124,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     127,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     129,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     132,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     110,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     131,
+     0
+    ]
+   },
+   "-10": {
+    "quadros": 144,
+    "atual": 57,
+    "só relógio e eco, sem troca": [
+     80,
+     0
+    ],
+    "2 trocas": [
+     90,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     95,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     101,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     103,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     107,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     84,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     102,
+     0
+    ]
+   },
+   "-20": {
+    "quadros": 144,
+    "atual": 26,
+    "só relógio e eco, sem troca": [
+     29,
+     0
+    ],
+    "2 trocas": [
+     35,
+     0
+    ],
+    "3 trocas, 2 apagáveis": [
+     37,
+     0
+    ],
+    "4 trocas, 3 apagáveis (escolhida)": [
+     40,
+     0
+    ],
+    "5 trocas, 4 apagáveis": [
+     41,
+     0
+    ],
+    "6 trocas, 4 apagáveis": [
+     41,
+     0
+    ],
+    "escolhida, sem desconto do eco": [
+     37,
+     0
+    ],
+    "escolhida, relógio só pelo piloto": [
+     38,
+     0
+    ]
+   }
+  }
+ }
+}

@@ -52,6 +52,9 @@ itself prove that a corresponding interface was deployed.
 
 ### Added
 
+- Elo v2 soft receiver (`nautam_elo/v2/receber_suave.py`): same frame, about 1 dB
+  or more of extra noise tolerance in three of the emulated channels when the
+  receiver knows the current time. Channel tests are in `nautam_elo/canais/`.
 - `nautam_kit`: a virtual store in software, with addressed devices, mutual
   authentication, a verifiable audit trail, and SenML output. Example values only.
 - `nautam_elo/v2/`: experimental second version of the audio link, kept apart

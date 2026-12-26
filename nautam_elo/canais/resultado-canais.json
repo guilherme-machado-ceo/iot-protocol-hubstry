@@ -1,0 +1,5431 @@
+{
+ "canal": "emulado em software",
+ "leituras": "reais (NOAA, METAR)",
+ "conjunto": "avaliacao",
+ "quadros_por_celula": 900,
+ "repeticoes": [
+  0,
+  50
+ ],
+ "snr": "na banda de 0 a 24 kHz, medida na entrada do receptor, antes do codec (ver canal.py)",
+ "canais": {
+  "C0 ruído gaussiano": {
+   "v1": {
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 1
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 889,
+       "n": 900,
+       "pct": 98.8,
+       "ic95": [
+        97.8,
+        99.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 11
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 832,
+       "n": 900,
+       "pct": 92.4,
+       "ic95": [
+        90.5,
+        94.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 68
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 371,
+       "n": 900,
+       "pct": 41.2,
+       "ic95": [
+        38.1,
+        44.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 529
+     },
+     "inicio_no_lugar": {
+      "certos": 854,
+      "n": 900,
+      "pct": 94.9,
+      "ic95": [
+       93.2,
+       96.1
+      ]
+     }
+    }
+   },
+   "v2": {
+    "-19": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 0,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 0,
+      "correcao": 0
+     },
+     "suave_ganha": 0,
+     "suave_perde": 0
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 889,
+       "n": 900,
+       "pct": 98.8,
+       "ic95": [
+        97.8,
+        99.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 11
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 11,
+      "inicio": 0,
+      "piloto": 7,
+      "simbolos": 0,
+      "correcao": 4
+     },
+     "suave_ganha": 11,
+     "suave_perde": 0
+    },
+    "-21": {
+     "atual": {
+      "certas": {
+       "certos": 839,
+       "n": 900,
+       "pct": 93.2,
+       "ic95": [
+        91.4,
+        94.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 61
+     },
+     "suave": {
+      "certas": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 1
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 61,
+      "inicio": 0,
+      "piloto": 26,
+      "simbolos": 3,
+      "correcao": 32
+     },
+     "suave_ganha": 60,
+     "suave_perde": 0
+    },
+    "-22": {
+     "atual": {
+      "certas": {
+       "certos": 676,
+       "n": 900,
+       "pct": 75.1,
+       "ic95": [
+        72.2,
+        77.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 224
+     },
+     "suave": {
+      "certas": {
+       "certos": 873,
+       "n": 900,
+       "pct": 97.0,
+       "ic95": [
+        95.7,
+        97.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 27
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 895,
+       "n": 900,
+       "pct": 99.4,
+       "ic95": [
+        98.7,
+        99.8
+       ]
+      },
+      "perdidos": 224,
+      "inicio": 5,
+      "piloto": 81,
+      "simbolos": 44,
+      "correcao": 94
+     },
+     "suave_ganha": 197,
+     "suave_perde": 0
+    },
+    "-23": {
+     "atual": {
+      "certas": {
+       "certos": 359,
+       "n": 900,
+       "pct": 39.9,
+       "ic95": [
+        36.7,
+        43.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 541
+     },
+     "suave": {
+      "certas": {
+       "certos": 721,
+       "n": 900,
+       "pct": 80.1,
+       "ic95": [
+        77.4,
+        82.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 179
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 871,
+       "n": 900,
+       "pct": 96.8,
+       "ic95": [
+        95.4,
+        97.7
+       ]
+      },
+      "perdidos": 541,
+      "inicio": 28,
+      "piloto": 158,
+      "simbolos": 165,
+      "correcao": 190
+     },
+     "suave_ganha": 362,
+     "suave_perde": 0
+    },
+    "-24": {
+     "atual": {
+      "certas": {
+       "certos": 111,
+       "n": 900,
+       "pct": 12.3,
+       "ic95": [
+        10.3,
+        14.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 789
+     },
+     "suave": {
+      "certas": {
+       "certos": 362,
+       "n": 900,
+       "pct": 40.2,
+       "ic95": [
+        37.1,
+        43.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 538
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 775,
+       "n": 900,
+       "pct": 86.1,
+       "ic95": [
+        83.7,
+        88.2
+       ]
+      },
+      "perdidos": 789,
+      "inicio": 124,
+      "piloto": 194,
+      "simbolos": 339,
+      "correcao": 132
+     },
+     "suave_ganha": 251,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": -18.09,
+    "v2": -21.18,
+    "v2_suave": -22.41,
+    "ganho_do_suave_db": 1.23,
+    "ganho_minimo_db": 1.03
+   }
+  },
+  "C1 relógio +0,3%": {
+   "v1": {
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 894,
+       "n": 900,
+       "pct": 99.3,
+       "ic95": [
+        98.6,
+        99.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 6
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 831,
+       "n": 900,
+       "pct": 92.3,
+       "ic95": [
+        90.4,
+        93.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 69
+     },
+     "inicio_no_lugar": {
+      "certos": 891,
+      "n": 900,
+      "pct": 99.0,
+      "ic95": [
+       98.1,
+       99.5
+      ]
+     }
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 292,
+       "n": 900,
+       "pct": 32.4,
+       "ic95": [
+        29.5,
+        35.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 608
+     },
+     "inicio_no_lugar": {
+      "certos": 676,
+      "n": 900,
+      "pct": 75.1,
+      "ic95": [
+       72.2,
+       77.8
+      ]
+     }
+    }
+   },
+   "v2": {
+    "-19": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 0,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 0,
+      "correcao": 0
+     },
+     "suave_ganha": 0,
+     "suave_perde": 0
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 4
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 4,
+      "inicio": 0,
+      "piloto": 2,
+      "simbolos": 0,
+      "correcao": 2
+     },
+     "suave_ganha": 4,
+     "suave_perde": 0
+    },
+    "-21": {
+     "atual": {
+      "certas": {
+       "certos": 858,
+       "n": 900,
+       "pct": 95.3,
+       "ic95": [
+        93.8,
+        96.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 42
+     },
+     "suave": {
+      "certas": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 4
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "perdidos": 42,
+      "inicio": 4,
+      "piloto": 13,
+      "simbolos": 2,
+      "correcao": 23
+     },
+     "suave_ganha": 38,
+     "suave_perde": 0
+    },
+    "-22": {
+     "atual": {
+      "certas": {
+       "certos": 686,
+       "n": 900,
+       "pct": 76.2,
+       "ic95": [
+        73.3,
+        78.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 214
+     },
+     "suave": {
+      "certas": {
+       "certos": 861,
+       "n": 900,
+       "pct": 95.7,
+       "ic95": [
+        94.1,
+        96.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 39
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 878,
+       "n": 900,
+       "pct": 97.6,
+       "ic95": [
+        96.3,
+        98.4
+       ]
+      },
+      "perdidos": 214,
+      "inicio": 22,
+      "piloto": 56,
+      "simbolos": 34,
+      "correcao": 102
+     },
+     "suave_ganha": 175,
+     "suave_perde": 0
+    },
+    "-23": {
+     "atual": {
+      "certas": {
+       "certos": 344,
+       "n": 900,
+       "pct": 38.2,
+       "ic95": [
+        35.1,
+        41.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 556
+     },
+     "suave": {
+      "certas": {
+       "certos": 673,
+       "n": 900,
+       "pct": 74.8,
+       "ic95": [
+        71.8,
+        77.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 227
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 803,
+       "n": 900,
+       "pct": 89.2,
+       "ic95": [
+        87.0,
+        91.1
+       ]
+      },
+      "perdidos": 556,
+      "inicio": 97,
+      "piloto": 130,
+      "simbolos": 154,
+      "correcao": 175
+     },
+     "suave_ganha": 329,
+     "suave_perde": 0
+    },
+    "-24": {
+     "atual": {
+      "certas": {
+       "certos": 87,
+       "n": 900,
+       "pct": 9.7,
+       "ic95": [
+        7.9,
+        11.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 813
+     },
+     "suave": {
+      "certas": {
+       "certos": 297,
+       "n": 900,
+       "pct": 33.0,
+       "ic95": [
+        30.0,
+        36.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 603
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 616,
+       "n": 900,
+       "pct": 68.4,
+       "ic95": [
+        65.3,
+        71.4
+       ]
+      },
+      "perdidos": 813,
+      "inicio": 284,
+      "piloto": 155,
+      "simbolos": 276,
+      "correcao": 98
+     },
+     "suave_ganha": 210,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": -18.08,
+    "v2": -21.28,
+    "v2_suave": -22.27,
+    "ganho_do_suave_db": 0.99,
+    "ganho_minimo_db": 0.81
+   }
+  },
+  "C1 relógio +1%": {
+   "v1": {
+    "-12": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "inicio_no_lugar": {
+      "certos": 118,
+      "n": 900,
+      "pct": 13.1,
+      "ic95": [
+       11.1,
+       15.5
+      ]
+     }
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 890,
+       "n": 900,
+       "pct": 98.9,
+       "ic95": [
+        98.0,
+        99.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 10
+     },
+     "inicio_no_lugar": {
+      "certos": 143,
+      "n": 900,
+      "pct": 15.9,
+      "ic95": [
+       13.6,
+       18.4
+      ]
+     }
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 649,
+       "n": 900,
+       "pct": 72.1,
+       "ic95": [
+        69.1,
+        74.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 251
+     },
+     "inicio_no_lugar": {
+      "certos": 114,
+      "n": 900,
+      "pct": 12.7,
+      "ic95": [
+       10.7,
+       15.0
+      ]
+     }
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 167,
+       "n": 900,
+       "pct": 18.6,
+       "ic95": [
+        16.2,
+        21.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 733
+     },
+     "inicio_no_lugar": {
+      "certos": 35,
+      "n": 900,
+      "pct": 3.9,
+      "ic95": [
+       2.8,
+       5.4
+      ]
+     }
+    }
+   },
+   "v2": {
+    "-19": {
+     "atual": {
+      "certas": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 1
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 1,
+      "inicio": 0,
+      "piloto": 1,
+      "simbolos": 0,
+      "correcao": 0
+     },
+     "suave_ganha": 1,
+     "suave_perde": 0
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 893,
+       "n": 900,
+       "pct": 99.2,
+       "ic95": [
+        98.4,
+        99.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 7
+     },
+     "suave": {
+      "certas": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 1
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "perdidos": 7,
+      "inicio": 1,
+      "piloto": 2,
+      "simbolos": 0,
+      "correcao": 4
+     },
+     "suave_ganha": 6,
+     "suave_perde": 0
+    },
+    "-21": {
+     "atual": {
+      "certas": {
+       "certos": 819,
+       "n": 900,
+       "pct": 91.0,
+       "ic95": [
+        89.0,
+        92.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 81
+     },
+     "suave": {
+      "certas": {
+       "certos": 876,
+       "n": 900,
+       "pct": 97.3,
+       "ic95": [
+        96.1,
+        98.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 24
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 878,
+       "n": 900,
+       "pct": 97.6,
+       "ic95": [
+        96.3,
+        98.4
+       ]
+      },
+      "perdidos": 81,
+      "inicio": 22,
+      "piloto": 23,
+      "simbolos": 1,
+      "correcao": 35
+     },
+     "suave_ganha": 57,
+     "suave_perde": 0
+    },
+    "-22": {
+     "atual": {
+      "certas": {
+       "certos": 592,
+       "n": 900,
+       "pct": 65.8,
+       "ic95": [
+        62.6,
+        68.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 308
+     },
+     "suave": {
+      "certas": {
+       "certos": 766,
+       "n": 900,
+       "pct": 85.1,
+       "ic95": [
+        82.6,
+        87.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 134
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 785,
+       "n": 900,
+       "pct": 87.2,
+       "ic95": [
+        84.9,
+        89.2
+       ]
+      },
+      "perdidos": 308,
+      "inicio": 114,
+      "piloto": 74,
+      "simbolos": 19,
+      "correcao": 101
+     },
+     "suave_ganha": 174,
+     "suave_perde": 0
+    },
+    "-23": {
+     "atual": {
+      "certas": {
+       "certos": 232,
+       "n": 900,
+       "pct": 25.8,
+       "ic95": [
+        23.0,
+        28.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 668
+     },
+     "suave": {
+      "certas": {
+       "certos": 481,
+       "n": 900,
+       "pct": 53.4,
+       "ic95": [
+        50.2,
+        56.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 419
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 584,
+       "n": 900,
+       "pct": 64.9,
+       "ic95": [
+        61.7,
+        67.9
+       ]
+      },
+      "perdidos": 668,
+      "inicio": 314,
+      "piloto": 125,
+      "simbolos": 83,
+      "correcao": 146
+     },
+     "suave_ganha": 249,
+     "suave_perde": 0
+    },
+    "-24": {
+     "atual": {
+      "certas": {
+       "certos": 40,
+       "n": 900,
+       "pct": 4.4,
+       "ic95": [
+        3.3,
+        6.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 860
+     },
+     "suave": {
+      "certas": {
+       "certos": 157,
+       "n": 900,
+       "pct": 17.4,
+       "ic95": [
+        15.1,
+        20.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 743
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 335,
+       "n": 900,
+       "pct": 37.2,
+       "ic95": [
+        34.1,
+        40.4
+       ]
+      },
+      "perdidos": 860,
+      "inicio": 563,
+      "piloto": 111,
+      "simbolos": 133,
+      "correcao": 53
+     },
+     "suave_ganha": 117,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": -14.66,
+    "v2": -21.04,
+    "v2_suave": -21.6,
+    "ganho_do_suave_db": 0.56,
+    "ganho_minimo_db": 0.34
+   }
+  },
+  "C2 eco 0,3 s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 238,
+       "n": 900,
+       "pct": 26.4,
+       "ic95": [
+        23.7,
+        29.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 662
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 217,
+       "n": 900,
+       "pct": 24.1,
+       "ic95": [
+        21.4,
+        27.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 683
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 193,
+       "n": 900,
+       "pct": 21.4,
+       "ic95": [
+        18.9,
+        24.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 707
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 660,
+       "n": 900,
+       "pct": 73.3,
+       "ic95": [
+        70.3,
+        76.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 240
+     },
+     "suave": {
+      "certas": {
+       "certos": 879,
+       "n": 900,
+       "pct": 97.7,
+       "ic95": [
+        96.5,
+        98.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 21
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 240,
+      "inicio": 0,
+      "piloto": 55,
+      "simbolos": 70,
+      "correcao": 115
+     },
+     "suave_ganha": 219,
+     "suave_perde": 0
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 668,
+       "n": 900,
+       "pct": 74.2,
+       "ic95": [
+        71.3,
+        77.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 232
+     },
+     "suave": {
+      "certas": {
+       "certos": 877,
+       "n": 900,
+       "pct": 97.4,
+       "ic95": [
+        96.2,
+        98.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 23
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 232,
+      "inicio": 0,
+      "piloto": 58,
+      "simbolos": 72,
+      "correcao": 102
+     },
+     "suave_ganha": 209,
+     "suave_perde": 0
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 634,
+       "n": 900,
+       "pct": 70.4,
+       "ic95": [
+        67.4,
+        73.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 266
+     },
+     "suave": {
+      "certas": {
+       "certos": 856,
+       "n": 900,
+       "pct": 95.1,
+       "ic95": [
+        93.5,
+        96.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 44
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 266,
+      "inicio": 0,
+      "piloto": 75,
+      "simbolos": 81,
+      "correcao": 110
+     },
+     "suave_ganha": 222,
+     "suave_perde": 0
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 564,
+       "n": 900,
+       "pct": 62.7,
+       "ic95": [
+        59.5,
+        65.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 336
+     },
+     "suave": {
+      "certas": {
+       "certos": 824,
+       "n": 900,
+       "pct": 91.6,
+       "ic95": [
+        89.6,
+        93.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 76
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 336,
+      "inicio": 0,
+      "piloto": 110,
+      "simbolos": 102,
+      "correcao": 124
+     },
+     "suave_ganha": 260,
+     "suave_perde": 0
+    },
+    "-15": {
+     "atual": {
+      "certas": {
+       "certos": 522,
+       "n": 900,
+       "pct": 58.0,
+       "ic95": [
+        54.7,
+        61.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 378
+     },
+     "suave": {
+      "certas": {
+       "certos": 802,
+       "n": 900,
+       "pct": 89.1,
+       "ic95": [
+        86.9,
+        91.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 98
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 378,
+      "inicio": 0,
+      "piloto": 112,
+      "simbolos": 116,
+      "correcao": 150
+     },
+     "suave_ganha": 280,
+     "suave_perde": 0
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 470,
+       "n": 900,
+       "pct": 52.2,
+       "ic95": [
+        49.0,
+        55.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 430
+     },
+     "suave": {
+      "certas": {
+       "certos": 766,
+       "n": 900,
+       "pct": 85.1,
+       "ic95": [
+        82.6,
+        87.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 134
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 430,
+      "inicio": 0,
+      "piloto": 138,
+      "simbolos": 145,
+      "correcao": 147
+     },
+     "suave_ganha": 296,
+     "suave_perde": 0
+    },
+    "-17": {
+     "atual": {
+      "certas": {
+       "certos": 408,
+       "n": 900,
+       "pct": 45.3,
+       "ic95": [
+        42.1,
+        48.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 492
+     },
+     "suave": {
+      "certas": {
+       "certos": 715,
+       "n": 900,
+       "pct": 79.4,
+       "ic95": [
+        76.7,
+        82.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 185
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 492,
+      "inicio": 0,
+      "piloto": 155,
+      "simbolos": 183,
+      "correcao": 154
+     },
+     "suave_ganha": 307,
+     "suave_perde": 0
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 323,
+       "n": 900,
+       "pct": 35.9,
+       "ic95": [
+        32.8,
+        39.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 577
+     },
+     "suave": {
+      "certas": {
+       "certos": 624,
+       "n": 900,
+       "pct": 69.3,
+       "ic95": [
+        66.2,
+        72.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 276
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 897,
+       "n": 900,
+       "pct": 99.7,
+       "ic95": [
+        99.0,
+        99.9
+       ]
+      },
+      "perdidos": 577,
+      "inicio": 3,
+      "piloto": 176,
+      "simbolos": 228,
+      "correcao": 170
+     },
+     "suave_ganha": 301,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": -14.64,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  },
+  "C2 eco 0,6 s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 334,
+       "n": 900,
+       "pct": 37.1,
+       "ic95": [
+        34.0,
+        40.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 566
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 311,
+       "n": 900,
+       "pct": 34.6,
+       "ic95": [
+        31.5,
+        37.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 589
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 252,
+       "n": 900,
+       "pct": 28.0,
+       "ic95": [
+        25.2,
+        31.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 648
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 574,
+       "n": 900,
+       "pct": 63.8,
+       "ic95": [
+        60.6,
+        66.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 326
+     },
+     "suave": {
+      "certas": {
+       "certos": 882,
+       "n": 900,
+       "pct": 98.0,
+       "ic95": [
+        96.9,
+        98.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 18
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 326,
+      "inicio": 0,
+      "piloto": 47,
+      "simbolos": 124,
+      "correcao": 155
+     },
+     "suave_ganha": 308,
+     "suave_perde": 0
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 562,
+       "n": 900,
+       "pct": 62.4,
+       "ic95": [
+        59.2,
+        65.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 338
+     },
+     "suave": {
+      "certas": {
+       "certos": 884,
+       "n": 900,
+       "pct": 98.2,
+       "ic95": [
+        97.1,
+        98.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 16
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 338,
+      "inicio": 0,
+      "piloto": 52,
+      "simbolos": 138,
+      "correcao": 148
+     },
+     "suave_ganha": 322,
+     "suave_perde": 0
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 510,
+       "n": 900,
+       "pct": 56.7,
+       "ic95": [
+        53.4,
+        59.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 390
+     },
+     "suave": {
+      "certas": {
+       "certos": 864,
+       "n": 900,
+       "pct": 96.0,
+       "ic95": [
+        94.5,
+        97.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 36
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 390,
+      "inicio": 0,
+      "piloto": 82,
+      "simbolos": 160,
+      "correcao": 148
+     },
+     "suave_ganha": 354,
+     "suave_perde": 0
+    },
+    "-15": {
+     "atual": {
+      "certas": {
+       "certos": 401,
+       "n": 900,
+       "pct": 44.6,
+       "ic95": [
+        41.3,
+        47.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 499
+     },
+     "suave": {
+      "certas": {
+       "certos": 780,
+       "n": 900,
+       "pct": 86.7,
+       "ic95": [
+        84.3,
+        88.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 120
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 499,
+      "inicio": 0,
+      "piloto": 135,
+      "simbolos": 201,
+      "correcao": 163
+     },
+     "suave_ganha": 379,
+     "suave_perde": 0
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 365,
+       "n": 900,
+       "pct": 40.6,
+       "ic95": [
+        37.4,
+        43.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 535
+     },
+     "suave": {
+      "certas": {
+       "certos": 739,
+       "n": 900,
+       "pct": 82.1,
+       "ic95": [
+        79.5,
+        84.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 161
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 535,
+      "inicio": 0,
+      "piloto": 159,
+      "simbolos": 208,
+      "correcao": 168
+     },
+     "suave_ganha": 374,
+     "suave_perde": 0
+    },
+    "-17": {
+     "atual": {
+      "certas": {
+       "certos": 308,
+       "n": 900,
+       "pct": 34.2,
+       "ic95": [
+        31.2,
+        37.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 592
+     },
+     "suave": {
+      "certas": {
+       "certos": 679,
+       "n": 900,
+       "pct": 75.4,
+       "ic95": [
+        72.5,
+        78.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 221
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 592,
+      "inicio": 0,
+      "piloto": 186,
+      "simbolos": 239,
+      "correcao": 167
+     },
+     "suave_ganha": 371,
+     "suave_perde": 0
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 251,
+       "n": 900,
+       "pct": 27.9,
+       "ic95": [
+        25.1,
+        30.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 649
+     },
+     "suave": {
+      "certas": {
+       "certos": 592,
+       "n": 900,
+       "pct": 65.8,
+       "ic95": [
+        62.6,
+        68.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 308
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "perdidos": 649,
+      "inicio": 1,
+      "piloto": 220,
+      "simbolos": 280,
+      "correcao": 148
+     },
+     "suave_ganha": 341,
+     "suave_perde": 0
+    },
+    "-19": {
+     "atual": {
+      "certas": {
+       "certos": 158,
+       "n": 900,
+       "pct": 17.6,
+       "ic95": [
+        15.2,
+        20.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 742
+     },
+     "suave": {
+      "certas": {
+       "certos": 495,
+       "n": 900,
+       "pct": 55.0,
+       "ic95": [
+        51.7,
+        58.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 405
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 890,
+       "n": 900,
+       "pct": 98.9,
+       "ic95": [
+        98.0,
+        99.4
+       ]
+      },
+      "perdidos": 742,
+      "inicio": 10,
+      "piloto": 259,
+      "simbolos": 316,
+      "correcao": 157
+     },
+     "suave_ganha": 337,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": -13.23,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  },
+  "C2 eco 1,2 s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 358,
+       "n": 900,
+       "pct": 39.8,
+       "ic95": [
+        36.6,
+        43.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 542
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 354,
+       "n": 900,
+       "pct": 39.3,
+       "ic95": [
+        36.2,
+        42.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 546
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 275,
+       "n": 900,
+       "pct": 30.6,
+       "ic95": [
+        27.6,
+        33.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 625
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 627,
+       "n": 900,
+       "pct": 69.7,
+       "ic95": [
+        66.6,
+        72.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 273
+     },
+     "suave": {
+      "certas": {
+       "certos": 881,
+       "n": 900,
+       "pct": 97.9,
+       "ic95": [
+        96.7,
+        98.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 19
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 273,
+      "inicio": 0,
+      "piloto": 55,
+      "simbolos": 81,
+      "correcao": 137
+     },
+     "suave_ganha": 254,
+     "suave_perde": 0
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 614,
+       "n": 900,
+       "pct": 68.2,
+       "ic95": [
+        65.1,
+        71.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 286
+     },
+     "suave": {
+      "certas": {
+       "certos": 878,
+       "n": 900,
+       "pct": 97.6,
+       "ic95": [
+        96.3,
+        98.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 22
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 286,
+      "inicio": 0,
+      "piloto": 55,
+      "simbolos": 84,
+      "correcao": 147
+     },
+     "suave_ganha": 264,
+     "suave_perde": 0
+    },
+    "-6": {
+     "atual": {
+      "certas": {
+       "certos": 592,
+       "n": 900,
+       "pct": 65.8,
+       "ic95": [
+        62.6,
+        68.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 308
+     },
+     "suave": {
+      "certas": {
+       "certos": 869,
+       "n": 900,
+       "pct": 96.6,
+       "ic95": [
+        95.2,
+        97.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 31
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 308,
+      "inicio": 0,
+      "piloto": 59,
+      "simbolos": 93,
+      "correcao": 156
+     },
+     "suave_ganha": 277,
+     "suave_perde": 0
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 550,
+       "n": 900,
+       "pct": 61.1,
+       "ic95": [
+        57.9,
+        64.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 350
+     },
+     "suave": {
+      "certas": {
+       "certos": 863,
+       "n": 900,
+       "pct": 95.9,
+       "ic95": [
+        94.4,
+        97.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 37
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 350,
+      "inicio": 0,
+      "piloto": 67,
+      "simbolos": 123,
+      "correcao": 160
+     },
+     "suave_ganha": 313,
+     "suave_perde": 0
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 462,
+       "n": 900,
+       "pct": 51.3,
+       "ic95": [
+        48.1,
+        54.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 438
+     },
+     "suave": {
+      "certas": {
+       "certos": 817,
+       "n": 900,
+       "pct": 90.8,
+       "ic95": [
+        88.7,
+        92.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 83
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 438,
+      "inicio": 0,
+      "piloto": 99,
+      "simbolos": 178,
+      "correcao": 161
+     },
+     "suave_ganha": 355,
+     "suave_perde": 0
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 213,
+       "n": 900,
+       "pct": 23.7,
+       "ic95": [
+        21.0,
+        26.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 687
+     },
+     "suave": {
+      "certas": {
+       "certos": 567,
+       "n": 900,
+       "pct": 63.0,
+       "ic95": [
+        59.8,
+        66.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 333
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 687,
+      "inicio": 0,
+      "piloto": 196,
+      "simbolos": 329,
+      "correcao": 162
+     },
+     "suave_ganha": 354,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": -14.12,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  },
+  "C3 salas medidas": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 354,
+       "n": 900,
+       "pct": 39.3,
+       "ic95": [
+        36.2,
+        42.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 546
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       30
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       84
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       6
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 318,
+       "n": 900,
+       "pct": 35.3,
+       "ic95": [
+        32.3,
+        38.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 582
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       31
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       46
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       7
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 268,
+       "n": 900,
+       "pct": 29.8,
+       "ic95": [
+        26.9,
+        32.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 632
+     },
+     "inicio_no_lugar": {
+      "certos": 879,
+      "n": 900,
+      "pct": 97.7,
+      "ic95": [
+       96.5,
+       98.5
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       123
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       6
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       27
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       5
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       107
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 604,
+       "n": 900,
+       "pct": 67.1,
+       "ic95": [
+        64.0,
+        70.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 296
+     },
+     "suave": {
+      "certas": {
+       "certos": 738,
+       "n": 900,
+       "pct": 82.0,
+       "ic95": [
+        79.4,
+        84.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 162
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 296,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 237,
+      "correcao": 59
+     },
+     "suave_ganha": 134,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       70,
+       126
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       54
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       102,
+       108
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       108,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       90,
+       108
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "10": {
+     "atual": {
+      "certas": {
+       "certos": 608,
+       "n": 900,
+       "pct": 67.6,
+       "ic95": [
+        64.4,
+        70.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 292
+     },
+     "suave": {
+      "certas": {
+       "certos": 734,
+       "n": 900,
+       "pct": 81.6,
+       "ic95": [
+        78.9,
+        84.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 166
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 292,
+      "inicio": 0,
+      "piloto": 23,
+      "simbolos": 228,
+      "correcao": 41
+     },
+     "suave_ganha": 126,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       66,
+       126
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       50
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       102,
+       108
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       108,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       98,
+       108
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 593,
+       "n": 900,
+       "pct": 65.9,
+       "ic95": [
+        62.7,
+        68.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 307
+     },
+     "suave": {
+      "certas": {
+       "certos": 729,
+       "n": 900,
+       "pct": 81.0,
+       "ic95": [
+        78.3,
+        83.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 171
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 307,
+      "inicio": 0,
+      "piloto": 34,
+      "simbolos": 222,
+      "correcao": 51
+     },
+     "suave_ganha": 136,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       54,
+       123
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       48
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       100,
+       108
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       108,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       97,
+       108
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 565,
+       "n": 900,
+       "pct": 62.8,
+       "ic95": [
+        59.6,
+        65.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 335
+     },
+     "suave": {
+      "certas": {
+       "certos": 709,
+       "n": 900,
+       "pct": 78.8,
+       "ic95": [
+        76.0,
+        81.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 191
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 895,
+       "n": 900,
+       "pct": 99.4,
+       "ic95": [
+        98.7,
+        99.8
+       ]
+      },
+      "perdidos": 335,
+      "inicio": 5,
+      "piloto": 59,
+      "simbolos": 215,
+      "correcao": 56
+     },
+     "suave_ganha": 144,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       41,
+       110
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       2,
+       42
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       88,
+       107
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       106,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       94,
+       108
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 477,
+       "n": 900,
+       "pct": 53.0,
+       "ic95": [
+        49.7,
+        56.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 423
+     },
+     "suave": {
+      "certas": {
+       "certos": 646,
+       "n": 900,
+       "pct": 71.8,
+       "ic95": [
+        68.7,
+        74.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 254
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 875,
+       "n": 900,
+       "pct": 97.2,
+       "ic95": [
+        95.9,
+        98.1
+       ]
+      },
+      "perdidos": 423,
+      "inicio": 24,
+      "piloto": 90,
+      "simbolos": 218,
+      "correcao": 91
+     },
+     "suave_ganha": 169,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       24,
+       86
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       2,
+       23
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       55,
+       93
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       95,
+       107
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       70,
+       103
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       105,
+       108
+      ]
+     }
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 242,
+       "n": 900,
+       "pct": 26.9,
+       "ic95": [
+        24.1,
+        29.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 658
+     },
+     "suave": {
+      "certas": {
+       "certos": 398,
+       "n": 900,
+       "pct": 44.2,
+       "ic95": [
+        41.0,
+        47.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 502
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 785,
+       "n": 900,
+       "pct": 87.2,
+       "ic95": [
+        84.9,
+        89.2
+       ]
+      },
+      "perdidos": 658,
+      "inicio": 111,
+      "piloto": 152,
+      "simbolos": 284,
+      "correcao": 111
+     },
+     "suave_ganha": 156,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       112,
+       125
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       1,
+       29
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       8
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       9,
+       20
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       40,
+       68
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       14,
+       47
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       66,
+       101
+      ]
+     }
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": null,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  },
+  "C4 ruído gravado": {
+   "v1": {
+    "4": {
+     "atual": {
+      "certas": {
+       "certos": 888,
+       "n": 900,
+       "pct": 98.7,
+       "ic95": [
+        97.7,
+        99.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 12
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "2": {
+     "atual": {
+      "certas": {
+       "certos": 849,
+       "n": 900,
+       "pct": 94.3,
+       "ic95": [
+        92.6,
+        95.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 51
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 805,
+       "n": 900,
+       "pct": 89.4,
+       "ic95": [
+        87.3,
+        91.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 95
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-2": {
+     "atual": {
+      "certas": {
+       "certos": 711,
+       "n": 900,
+       "pct": 79.0,
+       "ic95": [
+        76.2,
+        81.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 189
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-6": {
+     "atual": {
+      "certas": {
+       "certos": 516,
+       "n": 900,
+       "pct": 57.3,
+       "ic95": [
+        54.1,
+        60.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 384
+     },
+     "inicio_no_lugar": {
+      "certos": 899,
+      "n": 900,
+      "pct": 99.9,
+      "ic95": [
+       99.4,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "-8": {
+     "atual": {
+      "certas": {
+       "certos": 881,
+       "n": 900,
+       "pct": 97.9,
+       "ic95": [
+        96.7,
+        98.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 19
+     },
+     "suave": {
+      "certas": {
+       "certos": 893,
+       "n": 900,
+       "pct": 99.2,
+       "ic95": [
+        98.4,
+        99.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 7
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 19,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 8,
+      "correcao": 11
+     },
+     "suave_ganha": 12,
+     "suave_perde": 0
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 859,
+       "n": 900,
+       "pct": 95.4,
+       "ic95": [
+        93.9,
+        96.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 41
+     },
+     "suave": {
+      "certas": {
+       "certos": 892,
+       "n": 900,
+       "pct": 99.1,
+       "ic95": [
+        98.3,
+        99.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 8
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "perdidos": 41,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 12,
+      "correcao": 29
+     },
+     "suave_ganha": 33,
+     "suave_perde": 0
+    },
+    "-11": {
+     "atual": {
+      "certas": {
+       "certos": 843,
+       "n": 900,
+       "pct": 93.7,
+       "ic95": [
+        91.9,
+        95.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 57
+     },
+     "suave": {
+      "certas": {
+       "certos": 889,
+       "n": 900,
+       "pct": 98.8,
+       "ic95": [
+        97.8,
+        99.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 11
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 897,
+       "n": 900,
+       "pct": 99.7,
+       "ic95": [
+        99.0,
+        99.9
+       ]
+      },
+      "perdidos": 57,
+      "inicio": 2,
+      "piloto": 0,
+      "simbolos": 20,
+      "correcao": 35
+     },
+     "suave_ganha": 46,
+     "suave_perde": 0
+    },
+    "-12": {
+     "atual": {
+      "certas": {
+       "certos": 818,
+       "n": 900,
+       "pct": 90.9,
+       "ic95": [
+        88.8,
+        92.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 82
+     },
+     "suave": {
+      "certas": {
+       "certos": 875,
+       "n": 900,
+       "pct": 97.2,
+       "ic95": [
+        95.9,
+        98.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 25
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 894,
+       "n": 900,
+       "pct": 99.3,
+       "ic95": [
+        98.6,
+        99.7
+       ]
+      },
+      "perdidos": 82,
+      "inicio": 5,
+      "piloto": 4,
+      "simbolos": 28,
+      "correcao": 45
+     },
+     "suave_ganha": 57,
+     "suave_perde": 0
+    },
+    "-13": {
+     "atual": {
+      "certas": {
+       "certos": 778,
+       "n": 900,
+       "pct": 86.4,
+       "ic95": [
+        84.1,
+        88.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 122
+     },
+     "suave": {
+      "certas": {
+       "certos": 857,
+       "n": 900,
+       "pct": 95.2,
+       "ic95": [
+        93.6,
+        96.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 43
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 889,
+       "n": 900,
+       "pct": 98.8,
+       "ic95": [
+        97.8,
+        99.3
+       ]
+      },
+      "perdidos": 122,
+      "inicio": 10,
+      "piloto": 11,
+      "simbolos": 37,
+      "correcao": 64
+     },
+     "suave_ganha": 79,
+     "suave_perde": 0
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 745,
+       "n": 900,
+       "pct": 82.8,
+       "ic95": [
+        80.2,
+        85.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 155
+     },
+     "suave": {
+      "certas": {
+       "certos": 827,
+       "n": 900,
+       "pct": 91.9,
+       "ic95": [
+        89.9,
+        93.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 73
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 885,
+       "n": 900,
+       "pct": 98.3,
+       "ic95": [
+        97.3,
+        99.0
+       ]
+      },
+      "perdidos": 155,
+      "inicio": 14,
+      "piloto": 12,
+      "simbolos": 62,
+      "correcao": 67
+     },
+     "suave_ganha": 82,
+     "suave_perde": 0
+    },
+    "-15": {
+     "atual": {
+      "certas": {
+       "certos": 698,
+       "n": 900,
+       "pct": 77.6,
+       "ic95": [
+        74.7,
+        80.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 202
+     },
+     "suave": {
+      "certas": {
+       "certos": 787,
+       "n": 900,
+       "pct": 87.4,
+       "ic95": [
+        85.1,
+        89.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 113
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 873,
+       "n": 900,
+       "pct": 97.0,
+       "ic95": [
+        95.7,
+        97.9
+       ]
+      },
+      "perdidos": 202,
+      "inicio": 26,
+      "piloto": 18,
+      "simbolos": 82,
+      "correcao": 76
+     },
+     "suave_ganha": 89,
+     "suave_perde": 0
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 671,
+       "n": 900,
+       "pct": 74.6,
+       "ic95": [
+        71.6,
+        77.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 229
+     },
+     "suave": {
+      "certas": {
+       "certos": 752,
+       "n": 900,
+       "pct": 83.6,
+       "ic95": [
+        81.0,
+        85.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 148
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 865,
+       "n": 900,
+       "pct": 96.1,
+       "ic95": [
+        94.6,
+        97.2
+       ]
+      },
+      "perdidos": 229,
+      "inicio": 34,
+      "piloto": 21,
+      "simbolos": 103,
+      "correcao": 71
+     },
+     "suave_ganha": 81,
+     "suave_perde": 0
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 506,
+       "n": 900,
+       "pct": 56.2,
+       "ic95": [
+        53.0,
+        59.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 394
+     },
+     "suave": {
+      "certas": {
+       "certos": 616,
+       "n": 900,
+       "pct": 68.4,
+       "ic95": [
+        65.3,
+        71.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 284
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 767,
+       "n": 900,
+       "pct": 85.2,
+       "ic95": [
+        82.8,
+        87.4
+       ]
+      },
+      "perdidos": 394,
+      "inicio": 130,
+      "piloto": 35,
+      "simbolos": 146,
+      "correcao": 83
+     },
+     "suave_ganha": 110,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": 0.24,
+    "v2": -12.2,
+    "v2_suave": -14.42,
+    "ganho_do_suave_db": 2.22,
+    "ganho_minimo_db": 1.34
+   }
+  },
+  "C5 Opus 8 kbit/s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 0,
+       "n": 900,
+       "pct": 0.0,
+       "ic95": [
+        0.0,
+        0.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 900
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 150,
+       "n": 900,
+       "pct": 16.7,
+       "ic95": [
+        14.4,
+        19.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 750
+     },
+     "suave": {
+      "certas": {
+       "certos": 250,
+       "n": 900,
+       "pct": 27.8,
+       "ic95": [
+        25.0,
+        30.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 650
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 750,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 650,
+      "correcao": 100
+     },
+     "suave_ganha": 100,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": null,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  },
+  "C5 Opus 16 kbit/s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-8": {
+     "atual": {
+      "certas": {
+       "certos": 894,
+       "n": 900,
+       "pct": 99.3,
+       "ic95": [
+        98.6,
+        99.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 6
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 875,
+       "n": 900,
+       "pct": 97.2,
+       "ic95": [
+        95.9,
+        98.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 25
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-12": {
+     "atual": {
+      "certas": {
+       "certos": 696,
+       "n": 900,
+       "pct": 77.3,
+       "ic95": [
+        74.5,
+        79.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 204
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 258,
+       "n": 900,
+       "pct": 28.7,
+       "ic95": [
+        25.8,
+        31.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 642
+     },
+     "inicio_no_lugar": {
+      "certos": 899,
+      "n": 900,
+      "pct": 99.9,
+      "ic95": [
+       99.4,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 0,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 0,
+      "correcao": 0
+     },
+     "suave_ganha": 0,
+     "suave_perde": 0
+    },
+    "-13": {
+     "atual": {
+      "certas": {
+       "certos": 897,
+       "n": 900,
+       "pct": 99.7,
+       "ic95": [
+        99.0,
+        99.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 3
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 3,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 1,
+      "correcao": 2
+     },
+     "suave_ganha": 3,
+     "suave_perde": 0
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 876,
+       "n": 900,
+       "pct": 97.3,
+       "ic95": [
+        96.1,
+        98.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 24
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 24,
+      "inicio": 0,
+      "piloto": 2,
+      "simbolos": 0,
+      "correcao": 22
+     },
+     "suave_ganha": 24,
+     "suave_perde": 0
+    },
+    "-15": {
+     "atual": {
+      "certas": {
+       "certos": 813,
+       "n": 900,
+       "pct": 90.3,
+       "ic95": [
+        88.2,
+        92.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 87
+     },
+     "suave": {
+      "certas": {
+       "certos": 890,
+       "n": 900,
+       "pct": 98.9,
+       "ic95": [
+        98.0,
+        99.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 10
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 87,
+      "inicio": 0,
+      "piloto": 13,
+      "simbolos": 10,
+      "correcao": 64
+     },
+     "suave_ganha": 77,
+     "suave_perde": 0
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 660,
+       "n": 900,
+       "pct": 73.3,
+       "ic95": [
+        70.3,
+        76.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 240
+     },
+     "suave": {
+      "certas": {
+       "certos": 853,
+       "n": 900,
+       "pct": 94.8,
+       "ic95": [
+        93.1,
+        96.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 47
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 240,
+      "inicio": 0,
+      "piloto": 34,
+      "simbolos": 56,
+      "correcao": 150
+     },
+     "suave_ganha": 193,
+     "suave_perde": 0
+    },
+    "-17": {
+     "atual": {
+      "certas": {
+       "certos": 432,
+       "n": 900,
+       "pct": 48.0,
+       "ic95": [
+        44.8,
+        51.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 468
+     },
+     "suave": {
+      "certas": {
+       "certos": 753,
+       "n": 900,
+       "pct": 83.7,
+       "ic95": [
+        81.1,
+        85.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 147
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 468,
+      "inicio": 0,
+      "piloto": 77,
+      "simbolos": 147,
+      "correcao": 244
+     },
+     "suave_ganha": 321,
+     "suave_perde": 0
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 222,
+       "n": 900,
+       "pct": 24.7,
+       "ic95": [
+        22.0,
+        27.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 678
+     },
+     "suave": {
+      "certas": {
+       "certos": 534,
+       "n": 900,
+       "pct": 59.3,
+       "ic95": [
+        56.1,
+        62.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 366
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 898,
+       "n": 900,
+       "pct": 99.8,
+       "ic95": [
+        99.2,
+        99.9
+       ]
+      },
+      "perdidos": 678,
+      "inicio": 2,
+      "piloto": 123,
+      "simbolos": 337,
+      "correcao": 216
+     },
+     "suave_ganha": 312,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": -10.72,
+    "v2": -15.02,
+    "v2_suave": -16.43,
+    "ganho_do_suave_db": 1.41,
+    "ganho_minimo_db": 1.13
+   }
+  },
+  "C5 Opus 32 kbit/s": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 1
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-12": {
+     "atual": {
+      "certas": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 4
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 766,
+       "n": 900,
+       "pct": 85.1,
+       "ic95": [
+        82.6,
+        87.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 134
+     },
+     "inicio_no_lugar": {
+      "certos": 900,
+      "n": 900,
+      "pct": 100.0,
+      "ic95": [
+       99.6,
+       100.0
+      ]
+     }
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 404,
+       "n": 900,
+       "pct": 44.9,
+       "ic95": [
+        41.7,
+        48.2
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 496
+     },
+     "inicio_no_lugar": {
+      "certos": 899,
+      "n": 900,
+      "pct": 99.9,
+      "ic95": [
+       99.4,
+       100.0
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 0,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 0,
+      "correcao": 0
+     },
+     "suave_ganha": 0,
+     "suave_perde": 0
+    },
+    "-16": {
+     "atual": {
+      "certas": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 4
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 4,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 0,
+      "correcao": 4
+     },
+     "suave_ganha": 4,
+     "suave_perde": 0
+    },
+    "-17": {
+     "atual": {
+      "certas": {
+       "certos": 866,
+       "n": 900,
+       "pct": 96.2,
+       "ic95": [
+        94.8,
+        97.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 34
+     },
+     "suave": {
+      "certas": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 0
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 34,
+      "inicio": 0,
+      "piloto": 5,
+      "simbolos": 1,
+      "correcao": 28
+     },
+     "suave_ganha": 34,
+     "suave_perde": 0
+    },
+    "-18": {
+     "atual": {
+      "certas": {
+       "certos": 798,
+       "n": 900,
+       "pct": 88.7,
+       "ic95": [
+        86.4,
+        90.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 102
+     },
+     "suave": {
+      "certas": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 4
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 102,
+      "inicio": 0,
+      "piloto": 18,
+      "simbolos": 11,
+      "correcao": 73
+     },
+     "suave_ganha": 98,
+     "suave_perde": 0
+    },
+    "-19": {
+     "atual": {
+      "certas": {
+       "certos": 656,
+       "n": 900,
+       "pct": 72.9,
+       "ic95": [
+        69.9,
+        75.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 244
+     },
+     "suave": {
+      "certas": {
+       "certos": 863,
+       "n": 900,
+       "pct": 95.9,
+       "ic95": [
+        94.4,
+        97.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 37
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 244,
+      "inicio": 0,
+      "piloto": 44,
+      "simbolos": 55,
+      "correcao": 145
+     },
+     "suave_ganha": 207,
+     "suave_perde": 0
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 405,
+       "n": 900,
+       "pct": 45.0,
+       "ic95": [
+        41.8,
+        48.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 495
+     },
+     "suave": {
+      "certas": {
+       "certos": 758,
+       "n": 900,
+       "pct": 84.2,
+       "ic95": [
+        81.7,
+        86.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 142
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 896,
+       "n": 900,
+       "pct": 99.6,
+       "ic95": [
+        98.9,
+        99.8
+       ]
+      },
+      "perdidos": 495,
+      "inicio": 5,
+      "piloto": 93,
+      "simbolos": 171,
+      "correcao": 226
+     },
+     "suave_ganha": 353,
+     "suave_perde": 0
+    },
+    "-21": {
+     "atual": {
+      "certas": {
+       "certos": 186,
+       "n": 900,
+       "pct": 20.7,
+       "ic95": [
+        18.1,
+        23.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 714
+     },
+     "suave": {
+      "certas": {
+       "certos": 510,
+       "n": 900,
+       "pct": 56.7,
+       "ic95": [
+        53.4,
+        59.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 390
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 872,
+       "n": 900,
+       "pct": 96.9,
+       "ic95": [
+        95.5,
+        97.8
+       ]
+      },
+      "perdidos": 714,
+      "inicio": 28,
+      "piloto": 136,
+      "simbolos": 353,
+      "correcao": 197
+     },
+     "suave_ganha": 324,
+     "suave_perde": 0
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": -13.32,
+    "v2": -17.83,
+    "v2_suave": -19.5,
+    "ganho_do_suave_db": 1.67,
+    "ganho_minimo_db": 1.31
+   }
+  },
+  "C6 relógio, sala e ruído gravado": {
+   "v1": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 354,
+       "n": 900,
+       "pct": 39.3,
+       "ic95": [
+        36.2,
+        42.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 546
+     },
+     "inicio_no_lugar": {
+      "certos": 558,
+      "n": 900,
+      "pct": 62.0,
+      "ic95": [
+       58.8,
+       65.1
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       30
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       84
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       6
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 276,
+       "n": 900,
+       "pct": 30.7,
+       "ic95": [
+        27.7,
+        33.8
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 624
+     },
+     "inicio_no_lugar": {
+      "certos": 557,
+      "n": 900,
+      "pct": 61.9,
+      "ic95": [
+       58.7,
+       65.0
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       107
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       24
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       58
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       8
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       79
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 73,
+       "n": 900,
+       "pct": 8.1,
+       "ic95": [
+        6.5,
+        10.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 827
+     },
+     "inicio_no_lugar": {
+      "certos": 503,
+      "n": 900,
+      "pct": 55.9,
+      "ic95": [
+       52.6,
+       59.1
+      ]
+     },
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       32
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       0
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       8
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       13
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       1
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       19
+      ]
+     }
+    }
+   },
+   "v2": {
+    "sem ruido": {
+     "atual": {
+      "certas": {
+       "certos": 622,
+       "n": 900,
+       "pct": 69.1,
+       "ic95": [
+        66.0,
+        72.0
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 278
+     },
+     "suave": {
+      "certas": {
+       "certos": 738,
+       "n": 900,
+       "pct": 82.0,
+       "ic95": [
+        79.4,
+        84.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 162
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 900,
+       "n": 900,
+       "pct": 100.0,
+       "ic95": [
+        99.6,
+        100.0
+       ]
+      },
+      "perdidos": 278,
+      "inicio": 0,
+      "piloto": 0,
+      "simbolos": 237,
+      "correcao": 41
+     },
+     "suave_ganha": 116,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       70,
+       126
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       54
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       102,
+       108
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       108,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       108,
+       108
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "0": {
+     "atual": {
+      "certas": {
+       "certos": 589,
+       "n": 900,
+       "pct": 65.4,
+       "ic95": [
+        62.3,
+        68.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 311
+     },
+     "suave": {
+      "certas": {
+       "certos": 730,
+       "n": 900,
+       "pct": 81.1,
+       "ic95": [
+        78.4,
+        83.5
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 170
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 899,
+       "n": 900,
+       "pct": 99.9,
+       "ic95": [
+        99.4,
+        100.0
+       ]
+      },
+      "perdidos": 311,
+      "inicio": 1,
+      "piloto": 15,
+      "simbolos": 233,
+      "correcao": 62
+     },
+     "suave_ganha": 141,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       126,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       62,
+       125
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       52
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       97,
+       107
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       105,
+       108
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       91,
+       104
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       108,
+       108
+      ]
+     }
+    },
+    "-6": {
+     "atual": {
+      "certas": {
+       "certos": 533,
+       "n": 900,
+       "pct": 59.2,
+       "ic95": [
+        56.0,
+        62.4
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 367
+     },
+     "suave": {
+      "certas": {
+       "certos": 688,
+       "n": 900,
+       "pct": 76.4,
+       "ic95": [
+        73.6,
+        79.1
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 212
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 875,
+       "n": 900,
+       "pct": 97.2,
+       "ic95": [
+        95.9,
+        98.1
+       ]
+      },
+      "perdidos": 367,
+      "inicio": 24,
+      "piloto": 23,
+      "simbolos": 241,
+      "correcao": 79
+     },
+     "suave_ganha": 155,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       124,
+       126
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       52,
+       101
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       49
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       79,
+       99
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       98,
+       106
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       76,
+       99
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       104,
+       108
+      ]
+     }
+    },
+    "-10": {
+     "atual": {
+      "certas": {
+       "certos": 472,
+       "n": 900,
+       "pct": 52.4,
+       "ic95": [
+        49.2,
+        55.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 428
+     },
+     "suave": {
+      "certas": {
+       "certos": 615,
+       "n": 900,
+       "pct": 68.3,
+       "ic95": [
+        65.2,
+        71.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 285
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 848,
+       "n": 900,
+       "pct": 94.2,
+       "ic95": [
+        92.5,
+        95.6
+       ]
+      },
+      "perdidos": 428,
+      "inicio": 48,
+      "piloto": 38,
+      "simbolos": 263,
+      "correcao": 79
+     },
+     "suave_ganha": 143,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       119,
+       125
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       36,
+       82
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       40
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       72,
+       86
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       85,
+       96
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       65,
+       82
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       95,
+       104
+      ]
+     }
+    },
+    "-14": {
+     "atual": {
+      "certas": {
+       "certos": 390,
+       "n": 900,
+       "pct": 43.3,
+       "ic95": [
+        40.1,
+        46.6
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 510
+     },
+     "suave": {
+      "certas": {
+       "certos": 538,
+       "n": 900,
+       "pct": 59.8,
+       "ic95": [
+        56.5,
+        62.9
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 362
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 787,
+       "n": 900,
+       "pct": 87.4,
+       "ic95": [
+        85.1,
+        89.5
+       ]
+      },
+      "perdidos": 510,
+      "inicio": 109,
+      "piloto": 48,
+      "simbolos": 274,
+      "correcao": 79
+     },
+     "suave_ganha": 148,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       100,
+       107
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       28,
+       74
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       39
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       62,
+       80
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       72,
+       82
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       51,
+       68
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       77,
+       88
+      ]
+     }
+    },
+    "-20": {
+     "atual": {
+      "certas": {
+       "certos": 232,
+       "n": 900,
+       "pct": 25.8,
+       "ic95": [
+        23.0,
+        28.7
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 668
+     },
+     "suave": {
+      "certas": {
+       "certos": 325,
+       "n": 900,
+       "pct": 36.1,
+       "ic95": [
+        33.0,
+        39.3
+       ]
+      },
+      "erradas_aceitas": 0,
+      "perdidas": 575
+     },
+     "diagnostico_do_atual": {
+      "inicio_no_lugar": {
+       "certos": 529,
+       "n": 900,
+       "pct": 58.8,
+       "ic95": [
+        55.5,
+        61.9
+       ]
+      },
+      "perdidos": 668,
+      "inicio": 365,
+      "piloto": 36,
+      "simbolos": 214,
+      "correcao": 53
+     },
+     "suave_ganha": 93,
+     "suave_perde": 0,
+     "por_sala": {
+      "RVB2014_type1_rir_smallroom2_far_angla": [
+       126,
+       67,
+       76
+      ],
+      "RVB2014_type1_rir_mediumroom2_far_angla": [
+       126,
+       8,
+       25
+      ],
+      "RVB2014_type1_rir_largeroom2_far_angla": [
+       108,
+       0,
+       26
+      ],
+      "air_type1_air_binaural_meeting_1_5": [
+       108,
+       35,
+       47
+      ],
+      "air_type1_air_binaural_aula_carolina_1_7_90_3": [
+       108,
+       0,
+       0
+      ],
+      "air_type1_air_binaural_booth_1_3": [
+       108,
+       41,
+       51
+      ],
+      "air_type1_air_phone_corridor_hfrp": [
+       108,
+       30,
+       41
+      ],
+      "RWCP_type1_rir_cirline_e2a_imp090": [
+       108,
+       51,
+       59
+      ]
+     }
+    }
+   },
+   "snr_de_90_pct": {
+    "v1": null,
+    "v2": null,
+    "v2_suave": null,
+    "ganho_do_suave_db": null,
+    "ganho_minimo_db": null
+   }
+  }
+ },
+ "segundos_de_maquina": {
+  "C0 ruído gaussiano, v1": 102,
+  "C0 ruído gaussiano, v2": 320,
+  "C1 relógio +0,3%, v1": 98,
+  "C1 relógio +0,3%, v2": 275,
+  "C1 relógio +1%, v1": 84,
+  "C1 relógio +1%, v2": 240,
+  "C2 eco 0,3 s, v1": 92,
+  "C2 eco 0,3 s, v2": 425,
+  "C2 eco 0,6 s, v1": 92,
+  "C2 eco 0,6 s, v2": 483,
+  "C2 eco 1,2 s, v1": 96,
+  "C2 eco 1,2 s, v2": 377,
+  "C3 salas medidas, v1": 96,
+  "C3 salas medidas, v2": 364,
+  "C4 ruído gravado, v1": 124,
+  "C4 ruído gravado, v2": 365,
+  "C5 Opus 8 kbit/s, v1": 33,
+  "C5 Opus 8 kbit/s, v2": 71,
+  "C5 Opus 16 kbit/s, v1": 197,
+  "C5 Opus 16 kbit/s, v2": 414,
+  "C5 Opus 32 kbit/s, v1": 196,
+  "C5 Opus 32 kbit/s, v2": 420,
+  "C6 relógio, sala e ruído gravado, v1": 125,
+  "C6 relógio, sala e ruído gravado, v2": 381
+ }
+}

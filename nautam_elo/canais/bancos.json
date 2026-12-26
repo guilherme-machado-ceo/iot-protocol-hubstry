@@ -1,0 +1,314 @@
+{
+ "slr28": {
+  "chave": "slr28",
+  "nome": "Room Impulse Response and Noise Database (SLR28)",
+  "pagina": "https://www.openslr.org/28/",
+  "pacote": "https://www.openslr.org/resources/28/rirs_noises.zip",
+  "bytes": 1311166223,
+  "versao": "rirs_noises.zip de 1.311.166.223 bytes, modificado em 2017-10-03 (cabeçalho Last-Modified do servidor)",
+  "licenca": "Apache 2.0, como declarado na página oficial em 2026-12-26",
+  "atribuicao": "Room Impulse Response and Noise Database, OpenSLR SLR28: respostas e ruídos usados no artigo \"A Study on Data Augmentation of Reverberant Speech for Robust Speech Recognition\" (ICASSP 2017). As respostas medidas vêm da RWCP Sound Scene Database, do REVERB Challenge 2014 e da Aachen Impulse Response Database (AIR).",
+  "limitacoes": "16 kHz e 16 bits: a resposta acima de 8 kHz não foi medida e fica zerada. Usa-se só o primeiro canal de cada arquivo. O quadro do Elo ocupa de 1 a 6 kHz.",
+  "taxa_hz": 16000,
+  "ajuste": [
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_smallroom1_far_angla.wav",
+    "sha256": "5325520663f79d92e2a692bece027e2068ee1c5618600bfe7f2ea69ce1253243",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_mediumroom1_far_angla.wav",
+    "sha256": "3418f759b70712ff09a8868e04250e4e5db81bfa78bde1b8487670d55db480e2",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_largeroom1_far_angla.wav",
+    "sha256": "1986582572bcb25790fae11ff0c96c6eebb13741b49d247b2c6cc6aede7b38ca",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_office_1_3.wav",
+    "sha256": "cba0a90834ae144d6759e473013cbd176a296a9586fbbafbe683b4dfe7c3a346",
+    "bytes": 43732,
+    "canais": 2,
+    "segundos": 0.68
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_lecture_1_6.wav",
+    "sha256": "47d4ae993055952134d483926750206015eee89c99be022c4e1cecd0bec230aa",
+    "bytes": 87424,
+    "canais": 2,
+    "segundos": 1.37
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_stairway_1_3_90.wav",
+    "sha256": "e48b3256f16eeec9c3d8f6c8d68c13609a97d2c8a86d4ab6772b31637e473a62",
+    "bytes": 128044,
+    "canais": 2,
+    "segundos": 2.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_phone_kitchen_hfrp.wav",
+    "sha256": "eff53f3fb573bcc41bfa7027cb2764d20a02a6e45a1c792369becd7a611f741d",
+    "bytes": 192044,
+    "canais": 2,
+    "segundos": 3.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RWCP_type1_rir_cirline_jr1_imp090.wav",
+    "sha256": "1ef46582dc87a9f0d2f3cd17d8f774db98902877df604a118f4f7ad56a0f26d3",
+    "bytes": 1200080,
+    "canais": 30,
+    "segundos": 1.25
+   }
+  ],
+  "avaliacao": [
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_smallroom2_far_angla.wav",
+    "sha256": "90b6c920df9c388e301c35ee17b1d87a08ee31187bd4b58409c5d040c9b0d258",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_mediumroom2_far_angla.wav",
+    "sha256": "a29aaa7972ae9035da6bc73d1b842c4b9d1a0afab1f6a5d9ff248b64f7f51c94",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RVB2014_type1_rir_largeroom2_far_angla.wav",
+    "sha256": "d83c75ec9760f1087b57e42ebf025cec3b3bb42a35e0a9acbcbfd8fddb1f0bc5",
+    "bytes": 256080,
+    "canais": 8,
+    "segundos": 1.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_meeting_1_5.wav",
+    "sha256": "3e005ecf7c5ed7d3379fbc5fdefb0925b4a481288ca190761c8af9f57d9ac700",
+    "bytes": 43732,
+    "canais": 2,
+    "segundos": 0.68
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_aula_carolina_1_7_90_3.wav",
+    "sha256": "de8283a44d601c55efbc031cc288509df1dd801da5262719e67628660ef17497",
+    "bytes": 639212,
+    "canais": 2,
+    "segundos": 9.99
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_binaural_booth_1_3.wav",
+    "sha256": "04218d121f61bf58355bc9a457aa9f97c69f989b45ccbf402f77e6066bcf067e",
+    "bytes": 43732,
+    "canais": 2,
+    "segundos": 0.68
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/air_type1_air_phone_corridor_hfrp.wav",
+    "sha256": "94eecf07f26dc9916813c14dff725fa39d7c6c6eefea8f471dec54bd53a07ed1",
+    "bytes": 192044,
+    "canais": 2,
+    "segundos": 3.0
+   },
+   {
+    "arquivo": "RIRS_NOISES/real_rirs_isotropic_noises/RWCP_type1_rir_cirline_e2a_imp090.wav",
+    "sha256": "9b98493911935eb8ca5b7b1d2878b5f21c1b60740034e5556dc231f6e1524019",
+    "bytes": 600080,
+    "canais": 30,
+    "segundos": 0.62
+   }
+  ]
+ },
+ "musan": {
+  "chave": "musan",
+  "nome": "MUSAN: A Music, Speech, and Noise Corpus (SLR17)",
+  "pagina": "https://www.openslr.org/17/",
+  "pacote": "https://www.openslr.org/resources/17/musan.tar.gz",
+  "bytes": 11086114085,
+  "versao": "musan.tar.gz de 11.086.114.085 bytes; lido pelo espelho https://openslr.trmal.net/resources/17/musan.tar.gz, listado na página oficial",
+  "licenca": "Attribution 4.0 International (CC BY 4.0), como declarado na página oficial em 2026-12-26. Os arquivos usados são da pasta noise/free-sound, cujo arquivo LICENSE diz: \"All selected recordings were marked as in the Public Domain on Free Sound\".",
+  "atribuicao": "David Snyder, Guoguo Chen e Daniel Povey, \"MUSAN: A Music, Speech, and Noise Corpus\", 2015, arXiv:1510.08484.",
+  "limitacoes": "16 kHz e 16 bits: o ruído gravado só tem energia até 8 kHz. Na relação sinal-ruído, a potência dele é contada na banda inteira de 0 a 24 kHz.",
+  "taxa_hz": 16000,
+  "ajuste": [
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0015.wav",
+    "sha256": "c085c2862cca722455a51c984bcc838e0f12650b556d6028bbe6f0b1387e97ed",
+    "bytes": 2919880,
+    "canais": 1,
+    "segundos": 91.24
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0084.wav",
+    "sha256": "f88a4cf70e2abcd98499415751119176a127fda3289f2489db5568cb90129083",
+    "bytes": 621466,
+    "canais": 1,
+    "segundos": 19.42
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0160.wav",
+    "sha256": "91092cf386cb128b91a466dcd52f89ecf9f815ddafe4eafc5009f714140a73b6",
+    "bytes": 1098456,
+    "canais": 1,
+    "segundos": 34.33
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0249.wav",
+    "sha256": "49cbcdfae99955cdf16cdcb9b3c5e2621a8be78cd3da8c5ad88ba3ada5479fc1",
+    "bytes": 1301952,
+    "canais": 1,
+    "segundos": 40.68
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0308.wav",
+    "sha256": "1a9eadc08c5736abee571e0b72c38a25ae75c089fce194ace085f81d2de4c720",
+    "bytes": 1865060,
+    "canais": 1,
+    "segundos": 58.28
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0384.wav",
+    "sha256": "4b526cb0cac9f9eb12f306413e225106de15eddbda9cb749bd3c46e49d44ebca",
+    "bytes": 5702808,
+    "canais": 1,
+    "segundos": 178.21
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0444.wav",
+    "sha256": "8566a37e105ca00d6f7dab389b182e3291b1d974c5bcec97179251c630414058",
+    "bytes": 647974,
+    "canais": 1,
+    "segundos": 20.25
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0501.wav",
+    "sha256": "ab4737deb57aefe79aefc2a03c3000be42bdca6d3b0ee44f11631a47a241b3e4",
+    "bytes": 384298,
+    "canais": 1,
+    "segundos": 12.01
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0584.wav",
+    "sha256": "7d9b610906c44c178c32685e763ad66c660cb479bf840b0c2cbade8ff709265b",
+    "bytes": 504810,
+    "canais": 1,
+    "segundos": 15.77
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0651.wav",
+    "sha256": "c04e316f508b3b23af02bbdb546eb21d266a2eda277454b968db9e26e433bbb4",
+    "bytes": 2086748,
+    "canais": 1,
+    "segundos": 65.21
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0710.wav",
+    "sha256": "18e2d63f2c625b21ae8b1626d41990346138490497cba41444578eff76ff58a3",
+    "bytes": 1463738,
+    "canais": 1,
+    "segundos": 45.74
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0781.wav",
+    "sha256": "375bfbc03d0a30687aca3a3dd3f4a705ee26269b5d3c3627fd0924fa41caf0b9",
+    "bytes": 1943086,
+    "canais": 1,
+    "segundos": 60.72
+   }
+  ],
+  "avaliacao": [
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0054.wav",
+    "sha256": "889066d80b4dbdb479777c1fd6b6cbabd209d0c423aeb3ea4b1b016af848c416",
+    "bytes": 321752,
+    "canais": 1,
+    "segundos": 10.05
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0120.wav",
+    "sha256": "864914167c71c16e74490ff032ea9f8cb9573ad6fac93d06ac871fb3b33d0b94",
+    "bytes": 589946,
+    "canais": 1,
+    "segundos": 18.43
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0227.wav",
+    "sha256": "cf05b775bf0bd255cda1c34522a65e8ea4d5d52686de5406020baca10f776a5c",
+    "bytes": 997338,
+    "canais": 1,
+    "segundos": 31.17
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0275.wav",
+    "sha256": "fcd58e02920e3510221b7944c66a411cb5cabd6d79ec5614e9a7b0b2a9100656",
+    "bytes": 387116,
+    "canais": 1,
+    "segundos": 12.1
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0347.wav",
+    "sha256": "553710dc2e7068bb64c5dba7a42b4822c617978053aaa235b0c416594a4cfd17",
+    "bytes": 441010,
+    "canais": 1,
+    "segundos": 13.78
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0416.wav",
+    "sha256": "c4934373727509c61957fbd68abdca16fc4cab886ca3e43a5712b2f19925ccf6",
+    "bytes": 479086,
+    "canais": 1,
+    "segundos": 14.97
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0468.wav",
+    "sha256": "fe256dd8674480f634a5d9d322737a5c10554a8685a4e9648577691fb140f78d",
+    "bytes": 740004,
+    "canais": 1,
+    "segundos": 23.12
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0545.wav",
+    "sha256": "0cd92f65a1d3637f621574ddb1ee48c3623f2e46863db695e42e2205ae5d9a92",
+    "bytes": 994388,
+    "canais": 1,
+    "segundos": 31.07
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0616.wav",
+    "sha256": "a736ca957e1864c65c15d4824836fb78575bfb1ab9a0111a6b1ec6d205798686",
+    "bytes": 724786,
+    "canais": 1,
+    "segundos": 22.65
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0683.wav",
+    "sha256": "1bf70ac5d908f7b540f3eefc16dc6c1d96bdc100ae6907c215b66677e9b91a5f",
+    "bytes": 883756,
+    "canais": 1,
+    "segundos": 27.62
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0743.wav",
+    "sha256": "1a1fae0f4d4190ee5d2ea9acf3ce83d44312409b4866b24194243c7dcf891cda",
+    "bytes": 1406894,
+    "canais": 1,
+    "segundos": 43.96
+   },
+   {
+    "arquivo": "musan/noise/free-sound/noise-free-sound-0814.wav",
+    "sha256": "273f8017ed187814ef468afda6f2308ac81b7e372faaa444f685907908b649cf",
+    "bytes": 501216,
+    "canais": 1,
+    "segundos": 15.66
+   }
+  ]
+ }
+}

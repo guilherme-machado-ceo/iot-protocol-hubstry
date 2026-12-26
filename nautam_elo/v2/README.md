@@ -47,3 +47,7 @@ Números em `resultado-v2.json`, refeitos com `python3 -m nautam_elo.v2.comparar
 
 O formato completo, com vetores de teste, está em
 [`spec/elo-v2.md`](../../spec/elo-v2.md).
+
+O receptor suave (`receber_suave.py`) lê o mesmo quadro com mais ruído ou eco,
+quando quem recebe sabe a hora. Medidas e limites em
+[`../canais/README.md`](../canais/README.md).
