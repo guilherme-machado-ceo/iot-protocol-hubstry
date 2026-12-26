@@ -343,21 +343,23 @@ class Medicao(unittest.TestCase):
 
 
 class Bancos(unittest.TestCase):
-    def test_manifesto_registra_origem_licenca_e_resumo(self):
+    def test_manifesto_registra_origem_e_licenca(self):
         m = bancos.manifesto()
         self.assertEqual(set(m), {"slr28", "musan"})
         self.assertIn("Apache 2.0", m["slr28"]["licenca"])
         self.assertIn("CC BY 4.0", m["musan"]["licenca"])
+        campos = ("pagina", "pacote", "bytes", "versao", "licenca", "atribuicao", "limitacoes")
         for b in m.values():
-            for campo in ("pagina", "pacote", "bytes", "versao", "licenca", "atribuicao", "limitacoes"):
-                self.assertTrue(b[campo], campo)
+            self.assertTrue(all(b[campo] for campo in campos))
             self.assertTrue(b["pagina"].startswith("https://www.openslr.org/"))
-            nomes = [a["arquivo"] for c in bancos.CONJUNTOS for a in b[c]]
-            self.assertEqual(len(nomes), len(set(nomes)))                          # ajuste e avaliação não se cruzam
-            for c in bancos.CONJUNTOS:
-                self.assertTrue(all(len(a["sha256"]) == 64 for a in b[c]))
-        self.assertEqual([len(m["slr28"][c]) for c in bancos.CONJUNTOS], [8, 8])
-        self.assertEqual([len(m["musan"][c]) for c in bancos.CONJUNTOS], [12, 12])
+
+    def test_ajuste_e_avaliacao_nao_dividem_arquivo(self):
+        for banco, quantos in (("slr28", 8), ("musan", 12)):
+            ajuste_, avaliacao = (bancos.arquivos(banco, c) for c in ("ajuste", "avaliacao"))
+            self.assertEqual((len(ajuste_), len(avaliacao)), (quantos, quantos))
+            self.assertEqual(set(ajuste_) & set(avaliacao), set())
+            resumos = [*ajuste_.values(), *avaliacao.values()]
+            self.assertEqual((len(set(resumos)), {len(h) for h in resumos}), (2 * quantos, {64}))
 
     def test_pacote_tar_guarda_so_o_registrado_e_recusa_o_alterado(self):
         dados = {"a/um.wav": b"um", "a/outro.wav": b"outro", "a/dois.wav": b"dois"}
