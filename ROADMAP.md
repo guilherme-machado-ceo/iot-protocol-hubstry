@@ -114,11 +114,11 @@ emulated and will not infer radio, energy, or field-interference performance.
 
 ## Software prototypes
 
-### Raspberry Pi SDK
+### Virtual device kit
 
-The Raspberry Pi SDK is an early software prototype. Its next gates are package
-completion, automated tests, HPM-D48 integration, and validation on
-partner-supplied hardware.
+`nautam_kit` demonstrates addressing, authentication, and auditing in software.
+It replaces the incomplete Raspberry Pi SDK. Hardware support would need partner
+equipment and is not planned in the current phase.
 
 ### Other code paths
 

@@ -1,0 +1,23 @@
+{
+  "_nota": "Loja virtual de exemplo. Nenhum aparelho existe: os dispositivos são programas.",
+  "hub": "1/1",
+  "papeis": {
+    "estacao": "1/3",
+    "sensor_pele": "3/5",
+    "balanca": "3/4",
+    "dispenser": "4/3",
+    "misturador": "5/3"
+  },
+  "dispositivos": [
+    {"papel": "estacao", "endereco": "1/3"},
+    {"papel": "sensor_pele", "endereco": "3/5"},
+    {"papel": "balanca", "endereco": "3/4"},
+    {"papel": "dispenser", "endereco": "4/3"},
+    {"papel": "misturador", "endereco": "5/3"},
+    {"papel": "estacao", "endereco": "1/4"},
+    {"papel": "sensor_pele", "endereco": "4/7"},
+    {"papel": "balanca", "endereco": "5/7"},
+    {"papel": "dispenser", "endereco": "5/4"},
+    {"papel": "misturador", "endereco": "8/5"}
+  ]
+}

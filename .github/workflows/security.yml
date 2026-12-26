@@ -49,7 +49,7 @@ jobs:
         include:
           - language: javascript-typescript   # server/ (API) e demo-web/
             build-mode: none
-          - language: python                  # dashboard, hale_core, hpg_core, security, sdk
+          - language: python                  # dashboard, hale_core, hpg_core, security, nautam_kit
             build-mode: none
 
     steps:

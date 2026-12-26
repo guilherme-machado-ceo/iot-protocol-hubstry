@@ -138,7 +138,7 @@ evidência que cada superfície pode fornecer.
 | Streamlit | Matemática e dados reais | Leituras ONS e SMTR; canal emulado. |
 | Nautam Live | Dados públicos reais | Processamento por canal emulado. |
 | Swagger `/docs` | Interface OpenAPI | Contrato da API num host configurado. |
-| SDK Raspberry Pi | Protótipo inicial | Testes de hardware são gates futuros. |
+| `nautam_kit` | Dispositivos virtuais, só software | Valores de exemplo; sem hardware. |
 | Repositório científico | Trabalho relacionado | Escopo separado. |
 | Zenodo | Registros citáveis com DOI | Revisão é um gate separado. |
 
@@ -164,7 +164,7 @@ iot-protocol-hubstry/
 ├── hpg_core/                     # Grade HPG e processamento de sinal
 ├── server/src/live/              # Ingestão real e caminho HPM-D48
 ├── server/src/index.ts           # Fastify, Nautam Live e Swagger
-├── sdk/raspberry-pi/             # Protótipo inicial de software
+├── nautam_kit/                   # Loja virtual: dispositivos, endereços e trilha
 ├── nautam_elo/                   # Enlace em áudio, por software (canal emulado)
 ├── security/                     # Autenticação de dispositivos (experimental)
 └── docs/                         # Documentação em inglês e português
@@ -206,7 +206,7 @@ npm run dev
 Abra `<http://localhost:3000>`. Ela lê as fontes públicas diretamente e não
 depende da API do Nautam Live.
 
-## API e SDK
+## API e kit de dispositivos
 
 A implementação da interface de programação de aplicações (Application
 Programming Interface, API) usa Fastify. Em um host configurado, `/live`
@@ -214,10 +214,10 @@ apresenta o caminho Nautam Live e `/docs` apresenta a documentação
 Swagger/OpenAPI. Os caminhos são mostrados como código, não como links
 relativos, pois este README não define nem atesta um host público da API.
 
-O SDK Raspberry Pi em `sdk/raspberry-pi/` é um protótipo inicial. Seus próximos
-gates são concluir os módulos de comunicação, sensores e utilidades, adicionar
-uma suíte de testes do pacote, conectar o caminho HPM-D48 e validar o
-comportamento em hardware fornecido por parceiro.
+[`nautam_kit/`](nautam_kit/README.md) roda uma loja virtual com
+`python3 -m nautam_kit`, sem instalar nada. Dispositivos virtuais se autenticam,
+trocam mensagens e deixam uma trilha de auditoria, e cada endereço diz o papel e
+a estação do dispositivo. Todos os valores são de exemplo.
 
 ## Referências científicas
 

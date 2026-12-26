@@ -118,11 +118,11 @@ emulado e não inferirá desempenho de rádio, energia ou interferência em camp
 
 ## Protótipos de software
 
-### SDK Raspberry Pi
+### Kit de dispositivos virtuais
 
-O SDK Raspberry Pi é um protótipo inicial de software. Seus próximos gates são
-conclusão do pacote, testes automatizados, integração HPM-D48 e validação em
-hardware fornecido por parceiro.
+`nautam_kit` demonstra endereçamento, autenticação e auditoria por software. Ele
+substitui o SDK Raspberry Pi, que estava incompleto. Suporte a hardware dependeria
+de equipamento de parceiro e não está previsto na fase atual.
 
 ### Outros caminhos de código
 

@@ -134,7 +134,7 @@ evidence that each surface can provide.
 | Streamlit | Math and real data | ONS and SMTR readings; emulated channel. |
 | Nautam Live | Real public data | Emulated-channel processing. |
 | Swagger `/docs` | OpenAPI interface | API contract on a configured host. |
-| Raspberry Pi SDK | Early prototype | Hardware tests are future gates. |
+| `nautam_kit` | Virtual devices, software only | Example values; no hardware. |
 | Scientific repository | Related work | Separate repository and scope. |
 | Zenodo | Citable DOI records | Review is a separate evidence gate. |
 
@@ -161,7 +161,7 @@ iot-protocol-hubstry/
 ├── hpg_core/                     # HPG grid and signal processing
 ├── server/src/live/              # Real-data ingestion and HPM-D48 path
 ├── server/src/index.ts           # Fastify, Nautam Live, and Swagger
-├── sdk/raspberry-pi/             # Early software prototype
+├── nautam_kit/                   # Virtual store: devices, addresses, audit trail
 ├── nautam_elo/                   # Audio link in software (emulated channel)
 ├── security/                     # Device authentication (experimental)
 └── docs/                         # English and Portuguese documentation
@@ -203,17 +203,17 @@ npm run dev
 Open `<http://localhost:3000>`. It reads the public sources directly and
 does not depend on the Nautam Live API.
 
-## API and SDK
+## API and device kit
 
 The API implementation uses Fastify. On a configured API host, `/live` presents
 the Nautam Live path and `/docs` presents Swagger/OpenAPI documentation. These
 runtime paths are intentionally shown as code rather than relative links,
 because this README does not define or attest a public API host.
 
-The Raspberry Pi SDK under `sdk/raspberry-pi/` is an early prototype. Its next
-gates are completing the communication, sensor, and utility modules, adding a
-package test suite, connecting the HPM-D48 path, and validating behavior on
-partner-supplied hardware.
+[`nautam_kit/`](nautam_kit/README.md) runs a virtual store with
+`python3 -m nautam_kit`, with nothing to install. Virtual devices authenticate,
+exchange messages, and leave an audit trail, and each address tells the role and
+station of its device. All values are examples.
 
 ## Scientific references
 

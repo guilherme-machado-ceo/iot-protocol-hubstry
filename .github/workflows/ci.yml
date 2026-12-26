@@ -20,6 +20,8 @@ jobs:
         python-version: '3.13'
     - name: Autenticação, derivação de chaves e recusas (só biblioteca padrão)
       run: python3 -m unittest tests.python.test_seguranca -v
+    - name: Kit de dispositivos virtuais - endereços, recusas, trilha e SenML (só biblioteca padrão)
+      run: python3 -m unittest tests.python.test_kit -v
 
   actions-fixadas:
     name: Ações fixadas por hash

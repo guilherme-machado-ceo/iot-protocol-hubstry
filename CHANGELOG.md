@@ -45,12 +45,15 @@ itself prove that a corresponding interface was deployed.
 
 ### Removed
 
+- The Raspberry Pi SDK prototype, which could not be imported.
 - Dashboard pages for HSL authentication, intrusion detection, and LFSR key
   rotation, which ran on invented inputs. The experimental modules remain.
 - Fictional device records and random sensor readings (`server/prisma/seed.ts`).
 
 ### Added
 
+- `nautam_kit`: a virtual store in software, with addressed devices, mutual
+  authentication, a verifiable audit trail, and SenML output. Example values only.
 - `nautam_elo/v2/`: experimental second version of the audio link, kept apart
   from version 1. Same duration and energy, with a longer sync sweep, compact
   data, and single-symbol error correction. Under emulated Gaussian noise at
