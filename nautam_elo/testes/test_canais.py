@@ -47,22 +47,26 @@ def _no_plano(palavra: list) -> bool:
         return False
 
 
+def _estragada(sorteio: random.Random) -> list:
+    """Quadro de um sensor do plano, com 0 a 3 símbolos trocados."""
+    s = sorteio.choice(SENSORES)
+    p = fm.codificar(fm.Mensagem(s.razao, fm.EPOCA + sorteio.randrange(1 << 22), sorteio.randrange(81)))
+    for i in sorteio.sample(range(15), sorteio.randint(0, 3)):
+        p[i] ^= sorteio.randint(1, 15)
+    return p
+
+
 class Decisao(unittest.TestCase):
     def test_conta_em_tabela_igual_a_do_formato(self):
-        sorteio, palavras = random.Random(3), []
-        for _ in range(1500):
-            s = sorteio.choice(SENSORES)
-            p = fm.codificar(fm.Mensagem(s.razao, fm.EPOCA + sorteio.randrange(1 << 22), sorteio.randrange(81)))
-            for i in sorteio.sample(range(15), sorteio.randint(0, 3)):
-                p[i] ^= sorteio.randint(1, 15)
-            palavras.append(p)
+        sorteio = random.Random(3)
+        palavras = [_estragada(sorteio) for _ in range(1500)]
         palavras += [fm.codificar(MSG._replace(razao=r)) for r in fm.RAZOES]      # endereços fora do plano
         lidas, resolvidas = rs.corrigir(np.array(palavras))
         aceitas = resolvidas & rs.conferir(lidas, VALIDOS, None)
-        self.assertEqual([bool(a) for a in aceitas], [_no_plano(p) for p in palavras])
+        self.assertEqual(aceitas.tolist(), [_no_plano(p) for p in palavras])
         self.assertTrue(40 < aceitas.sum() < len(palavras))
-        for p, lida in zip(np.array(palavras)[aceitas], lidas[aceitas]):
-            self.assertEqual(fm.codificar(fm.decodificar([int(x) for x in p])), [int(x) for x in lida])
+        for i in np.flatnonzero(aceitas):
+            self.assertEqual(fm.codificar(fm.decodificar(palavras[i])), lidas[i].tolist())
 
     def test_apagar_refaz_quaisquer_dois_simbolos(self):
         certo = np.array(fm.codificar(MSG))
