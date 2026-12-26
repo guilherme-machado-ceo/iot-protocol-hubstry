@@ -138,7 +138,7 @@ evidência que cada superfície pode fornecer.
 | Streamlit | Matemática e dados reais | Leituras ONS e SMTR; canal emulado. |
 | Nautam Live | Dados públicos reais | Processamento por canal emulado. |
 | Swagger `/docs` | Interface OpenAPI | Contrato da API num host configurado. |
-| `nautam_kit` | Dispositivos virtuais, só software | Valores de exemplo; sem hardware. |
+| `nautam_kit` | Dispositivos virtuais | Valores de exemplo; sem hardware. |
 | Repositório científico | Trabalho relacionado | Escopo separado. |
 | Zenodo | Registros citáveis com DOI | Revisão é um gate separado. |
 
