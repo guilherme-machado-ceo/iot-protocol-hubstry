@@ -1,102 +1,45 @@
-# Security Policy — IoT Protocol Hubstry
+# Security Policy
 
-> **Parent Framework:** [Hubstry HALE Ecosystem](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
-> **Branch:** `cybersecurity-mvp`
-> **Maintainer:** Guilherme Gonçalves Machado — Hubstry Deep Tech
-> **Last updated:** March 2026
-> **References:** ENISA Threat Landscape 2025 · NIST FIPS 203/204/205 · OWASP Top 10 2025
+**EN** | [![Language: PT](https://img.shields.io/badge/lang-PT-green.svg)](SECURITY.pt.md)
 
----
+## Reporting a vulnerability
 
-## Overview
+Please do not open a public issue. Use one of these private channels:
 
-This repository implements the **IoT Protocol Hubstry** security architecture, a sub-domain of the [HALE (Harmonic Addressing & Labeling Equation)](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem) framework. Security here is not an add-on layer — it is **structurally embedded** in the Harmonic Protocol Grid (HPG 1.0) via the **Harmonic Security Layer (HSL)**, a phase-coherence-based authentication mechanism derived from the mathematical properties of rational harmonic subdivisions.
+1. [GitHub Security Advisory](https://github.com/guilherme-machado-ceo/iot-protocol-hubstry/security/advisories/new)
+2. Email: <guilhermemachado.ceo@hubstry.dev>, subject starting with `[SECURITY]`
 
----
+Include the affected component, the steps to reproduce it, and the impact you
+expect. Nautam is maintained by one person: we aim to acknowledge reports within
+72 hours and agree on a disclosure date with you. Good-faith research that
+follows this policy, causes no harm, and respects user data will not lead to
+legal action.
 
-## Supported Versions
+## Supported version
 
-| Version | Branch | Status |
-|---|---|---|
-| 1.x (IoT Core) | `master` | ✅ Supported |
-| 2.0 (Cybersecurity MVP) | `cybersecurity-mvp` | 🚧 Active development |
+Fixes are applied to the `main` branch.
 
----
+## What is implemented
 
-## Reporting a Vulnerability
+| Component | Protection |
+| --- | --- |
+| API (`server/`) | Random 256-bit keys, stored only as a hash, with scopes, expiry, and revocation; request limits; input validation |
+| Device authentication (`security/`) | Mutual challenge-response with HMAC-SHA-256; keys derived with HKDF (RFC 5869) per device, use, and epoch |
+| Device messages (`security/`) | Integrity and origin by HMAC, one key per direction, increasing counter against replay |
+| Key rotation (`security/`) | New epoch ends previous sessions and pending challenges; revocation per device |
+| Repository | Static analysis (CodeQL), dependency and image scanning (Trivy), secret scanning (TruffleHog) |
 
-**Do not open public issues for security vulnerabilities.**
+`security/` is experimental (Technology Readiness Level 3) and is not yet
+connected to the public API.
 
-Report privately via [GitHub Security Advisory](https://github.com/guilherme-machado-ceo/iot-protocol-hubstry/security/advisories/new).
-Response SLA: 72h acknowledgement, 30 days for patch.
+## Scope and next steps
 
----
+- Messages are authenticated, not encrypted. Confidentiality comes from the
+  transport, such as Transport Layer Security (TLS).
+- Challenge and session state lives in the hub's memory.
+- An independent security review is planned before use in a pilot.
+- Post-quantum cryptography is not implemented. FIPS 203, 204, and 205 are
+  tracked as references: [`cybersecurity/post-quantum/`](./cybersecurity/post-quantum/).
 
-## Security Architecture
-
-```
-┌─────────────────────────────────────────────────┐
-│    HALE Ecosystem (hubstry-hale-ecosystem)       │
-│    f₀ → sub-harmonics → unique addresses         │
-├─────────────────────────────────────────────────┤
-│         IoT Protocol Hubstry (this repo)         │
-│  HPG 1.0 + HSL (phase-based authentication)     │
-├──────────────┬──────────────┬───────────────────┤
-│  PQC Layer   │ Attack Guard │ Compliance Layer   │
-│ ML-KEM/ML-DSA│ OWASP Top 10 │ ENISA · NIST · ISO │
-└──────────────┴──────────────┴───────────────────┘
-```
-
-### HSL — Harmonic Security Layer
-Each channel defined by irreducible fraction (a/b)·f₀. Phase inversion serves as spectral authentication token — unforgeable without knowledge of the harmonic address space.
-
----
-
-## Post-Quantum Cryptography (PQC)
-
-Per NIST August 2024 finalized standards:
-
-| Standard | Algorithm | Use Case | Status |
-|---|---|---|---|
-| FIPS 203 | ML-KEM (Kyber-768) | Key encapsulation | ✅ Designed |
-| FIPS 204 | ML-DSA (Dilithium-3) | Digital signatures | ✅ Designed |
-| FIPS 205 | SLH-DSA (SPHINCS+) | Hash-based backup | 🔄 Roadmap |
-
-Migration deadline: 2030 (NIST IR 8547). See: [`cybersecurity/post-quantum/`](./cybersecurity/post-quantum/)
-
----
-
-## Attack Vector Coverage (ENISA 2025 + OWASP 2025)
-
-| Vector | Prevalence | Coverage |
-|---|---|---|
-| DDoS | 77% of incidents | Channel isolation, rate limiting |
-| Phishing | 60% intrusion vector | HSL auth, MFA, ML-DSA signing |
-| SQL Injection | OWASP A05 | Parameterized queries, WAF |
-| Brute Force | OWASP A07 | Rate limiting, HSL tokens |
-| Supply Chain | Most impactful | SBOM, signed commits ✅ |
-| Broken Access Control | OWASP A01 | RBAC + harmonic permissions |
-| Cryptographic Failures | OWASP A02 | FIPS 203/204/205 |
-
-See: [`cybersecurity/attack-vectors/`](./cybersecurity/attack-vectors/)
-
----
-
-## Compliance
-
-| Framework | Coverage |
-|---|---|
-| ENISA NIS2 | Incident reporting, supply chain, encryption |
-| NIST CSF 2.0 | Identify · Protect · Detect · Respond · Recover |
-| NIST SP 800-207 | Zero Trust Architecture |
-| ISO/IEC 27001:2022 | Information security controls |
-| OWASP ASVS 4.0 | Application security verification |
-| GDPR / LGPD | Data protection by design |
-
-See: [`cybersecurity/compliance/`](./cybersecurity/compliance/)
-
----
-
-## Parent Framework
-
-👉 [Hubstry HALE Ecosystem](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
+Reference frameworks used as guidance, without certification:
+[`cybersecurity/compliance/`](./cybersecurity/compliance/).

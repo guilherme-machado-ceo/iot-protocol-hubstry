@@ -1,6 +1,7 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import { healthRoutes } from './routes/health'
@@ -8,11 +9,15 @@ import { harmonicRoutes } from './routes/harmonic'
 import { deviceRoutes } from './routes/devices'
 import { liveRoutes } from './routes/live'
 import { disconnectPrisma } from './db'
+import { LIMITE_POR_MINUTO, tratarErro } from './limites'
 
 const server = Fastify({
   logger: {
     level: process.env.LOG_LEVEL ?? 'info',
   },
+  // Só saltos de rede interna (o balanceador) são confiáveis. req.ip passa a ser o
+  // endereço público que ele registrou, e o cliente não consegue forjar outro.
+  trustProxy: 'loopback, linklocal, uniquelocal',
 })
 
 // CORS: em produção a origem precisa ser explícita (CORS_ORIGIN).
@@ -30,6 +35,14 @@ function resolveCorsOrigin(): string | string[] | boolean {
 }
 
 export async function build() {
+  server.setErrorHandler(tratarErro)
+  // Limite por endereço de origem, na memória de cada tarefa. As sondas do
+  // balanceador ficam de fora: recusá-las derrubaria um serviço saudável.
+  await server.register(rateLimit, {
+    max: LIMITE_POR_MINUTO,
+    timeWindow: '1 minute',
+    allowList: (req) => req.routeOptions.url === '/api/livez' || req.routeOptions.url === '/api/readyz',
+  })
   await server.register(helmet)
   await server.register(cors, {
     origin: resolveCorsOrigin(),

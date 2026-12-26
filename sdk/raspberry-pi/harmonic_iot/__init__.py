@@ -21,7 +21,7 @@ Intended usage (not functional yet):
 
 __version__ = "1.0.0"
 __author__ = "Guilherme Gonçalves Machado"
-__email__ = "guilherme.ceo@hubstry.com"
+__email__ = "guilhermemachado.ceo@hubstry.dev"
 __license__ = "BUSL-1.1"
 
 from .device import HarmonicDevice

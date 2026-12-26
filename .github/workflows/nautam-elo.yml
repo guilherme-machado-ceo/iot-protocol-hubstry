@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: { python-version: '3.13' }
       - run: pip install -q numpy -c constraints-dashboard.txt
       - name: Testes (leituras reais gravadas, canal emulado, sem rede)
@@ -29,11 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: { python-version: '3.13' }
       - run: pip install -q numpy -c constraints-dashboard.txt
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: '24' }
       - name: Receptor do navegador e receptor Python entendem os mesmos áudios
         run: npm test
@@ -46,8 +46,8 @@ jobs:
     outputs:
       ao_vivo: ${{ steps.tx.outputs.ao_vivo }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: { python-version: '3.13' }
       - run: pip install -q numpy -c constraints-dashboard.txt
       - name: Uma leitura ao vivo do METAR vira áudio
@@ -63,10 +63,10 @@ jobs:
           echo "ao_vivo=sim" >> "$GITHUB_OUTPUT"
           python3 -m nautam_elo.v2.transmitir enviado.json sinal-v2.wav
           cat enviado.json; sha256sum sinal.wav sinal-v2.wav
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.tx.outputs.ao_vivo == 'sim'
         with: { name: sinal, path: 'sinal*.wav', retention-days: 7, if-no-files-found: error }
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.tx.outputs.ao_vivo == 'sim'
         with: { name: enviado, path: enviado.json, retention-days: 7, if-no-files-found: error }
 
@@ -76,18 +76,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with: { python-version: '3.13' }
       - run: pip install -q numpy -c constraints-dashboard.txt
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: sinal }
       - name: Outra máquina recebe só o áudio
         run: |
           sha256sum sinal.wav
           python3 -m nautam_elo.receber sinal.wav | tee recebido.json
           python3 -m nautam_elo.v2.receber sinal-v2.wav | tee recebido-v2.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: recebido, path: 'recebido*.json', retention-days: 7, if-no-files-found: error }
 
   conferencia:
@@ -95,10 +95,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: enviado }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: recebido }
       - name: O que chegou é exatamente o que saiu
         run: |

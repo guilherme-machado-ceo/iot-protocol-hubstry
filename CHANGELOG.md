@@ -8,8 +8,32 @@ itself prove that a corresponding interface was deployed.
 
 ## [Unreleased]
 
+### Security
+
+- Rebuilt `security/`: challenge-response with HMAC-SHA-256, keys derived with
+  HKDF (RFC 5869) per device, use, and epoch, single-use challenges, increasing
+  message counters, key rotation, and revocation. The previous HSL accepted
+  repeated responses and the LFSR key generator was predictable; both are gone.
+- API: request limits per address, validation errors answered with 400 instead
+  of 500, and no internal details in error responses.
+
+### Fixed
+
+- A failed or interrupted ingestion slot can be retried. Readings and run status
+  are written in one transaction, and each reading references an existing run.
+- Nautam Live shows original and recovered values from the same frame.
+- `/latam` no longer opens empty after a period without visits.
+- Deployment now fails if the published commit, panel, or public data do not
+  match what was released.
+
+### Archived
+
+- The C++ prototype (`src/`) is preserved in the tag `arquivo/cpp-2026-12`. It
+  had no tests and reported success on wrongly decoded messages.
+
 ### Changed
 
+- Security documents and contacts now describe what is implemented.
 - Revised the Streamlit dashboard copy in Portuguese and English. Methodology,
   scope, and pending measurements stay in the technical documentation.
 - Replaced all invented values in the web demo and the Streamlit dashboard with

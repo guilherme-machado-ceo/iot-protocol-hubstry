@@ -2,6 +2,10 @@
 
 > **Coverage:** ENISA NIS2 · NIST CSF 2.0 · ISO 27001:2022 · OWASP ASVS · GDPR/LGPD
 
+> **Status:** reference mapping for planning. The items describe targets, not
+> controls in place, and no certification is held. Implemented protections:
+> [`SECURITY.md`](../../SECURITY.md)
+
 ---
 
 ## ENISA NIS2 Directive (EU 2022/2555)
@@ -10,7 +14,7 @@
 |---|---|
 | Risk management | Attack vector matrix + HSL threat model |
 | Incident handling | Response playbook (P1–P4 severity) |
-| Supply chain security | SBOM + signed commits ✅ |
+| Supply chain security | SBOM + signed commits |
 | Encryption | FIPS 203/204/205 + AES-256-GCM |
 | Access control | RBAC mapped to harmonic hierarchy |
 | MFA | HSL phase auth + TOTP/FIDO2 |

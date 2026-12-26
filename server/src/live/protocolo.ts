@@ -213,6 +213,8 @@ export function baselineMqtt(leituras: { chave: string; valor: number; unidade: 
     exclui: 'TCP/IP, TLS, rádio, keepalive, retransmissões, sessão do broker e energia' }
 }
 
+const instanteDe = (o: Observacao | null) => (o ? o.observedAt.toISOString() : null)
+
 // Execução do protocolo sobre as leituras de um slot.
 export function executarProtocolo(obs: Observacao[], slotIso: string) {
   const porChave = new Map(obs.map((o) => [chaveDe(o), o]))
@@ -235,7 +237,7 @@ export function executarProtocolo(obs: Observacao[], slotIso: string) {
     const o = c.observacao
     const valorRecuperado = rx[i].presente && o ? desnormalizar(rx[i].amplitude, o.parameter) : null
     return { canal: c.canal, razao: c.razao, chave: c.chave, parametro: o?.parameter ?? null, unidade: o?.unit ?? null,
-      valorOriginal: o?.value ?? null, amplitudeEnviada: c.amplitude, amplitudeRecebida: rx[i].amplitude, presente: rx[i].presente,
+      valorOriginal: o?.value ?? null, observadoEm: instanteDe(o), amplitudeEnviada: c.amplitude, amplitudeRecebida: rx[i].amplitude, presente: rx[i].presente,
       valorRecuperado, erroAbsoluto: valorRecuperado != null && o ? Math.abs(valorRecuperado - o.value) : null, clipped: c.clipped }
   })
   const comErro = recuperados.filter((r) => r.erroAbsoluto != null && r.amplitudeEnviada != null)

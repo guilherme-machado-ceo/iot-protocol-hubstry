@@ -37,9 +37,9 @@ harmônicas.
 
 ### 2.1. Missão
 
-Criar um protocolo de comunicação matematicamente robusto, altamente seguro e
-infinitamente escalável para a Internet das Coisas, inspirado nos princípios
-universais da harmonia.
+Criar um protocolo de comunicação e endereçamento para a Internet das Coisas em
+que a posição na série harmônica carrega significado, com 159 endereços no
+conjunto H16 e 318 no Omnigrid.
 
 ### 2.2. Valor Proposto
 
@@ -47,8 +47,8 @@ universais da harmonia.
   resistentes a interferências.
 - **Segurança Aprimorada:** Permite novos paradigmas de segurança como
   assinaturas harmônicas e criptografia espectral.
-- **Escalabilidade Infinita:** Novos dispositivos ou funções podem ser
-  adicionados simplesmente atribuindo-os a novos canais harmônicos.
+- **Endereçamento com Significado:** A posição na série pode identificar o papel
+  e a proximidade de cada dispositivo.
 - **Integração Omnicanal:** Unifica nativamente tecnologias de comunicação
   díspares como BLE, LoRa e Wi-Fi.
 - **Eficiência Nativa:** Perfeitamente adequado para processamento digital de
@@ -124,7 +124,7 @@ universais da harmonia.
 ## 7. Especificações de Dados
 
 - **ED1: Implementação Proof-of-Concept:** O desenvolvimento inicial será
-  baseado no protótipo C++ fornecido.
+  baseado no núcleo Python (`hpg_core/`, `hale_core/`).
 - **ED2: Documentação:** Documentação detalhada do protocolo, incluindo as
   fundações matemáticas e diretrizes de implementação, será mantida em um
   diretório `docs/` dedicado.

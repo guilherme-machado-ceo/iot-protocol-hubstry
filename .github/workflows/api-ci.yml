@@ -13,6 +13,7 @@ on:
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
       - 'hale_core/**'
+      - 'security/**'
       - 'deploy/aws/**'
       - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
@@ -28,6 +29,7 @@ on:
       - 'constraints-dashboard.txt'
       - 'hpg_core/**'
       - 'hale_core/**'
+      - 'security/**'
       - 'deploy/aws/**'
       - 'deploy/live/**'
       - '.github/workflows/api-ci.yml'
@@ -56,9 +58,9 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/nautam
       SHADOW_DATABASE_URL: postgresql://ci:ci@localhost:5432/shadow
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -72,7 +74,7 @@ jobs:
           npx prisma validate
           npx prisma generate
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
 
@@ -117,6 +119,11 @@ jobs:
         env:
           NAUTAM_DB_TEST: '1'
         run: npx vitest run tests/integracao/
+
+      - name: Migração de proveniência num banco povoado, e a sua recuperação
+        env:
+          PGURL_ADMIN: postgresql://ci:ci@localhost:5432/postgres
+        run: tests/integracao/testar-migracao-proveniencia.sh
 
       - name: Verificar que as migrações batem com o schema (sem drift)
         run: |
@@ -196,7 +203,7 @@ jobs:
   docker-images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Build da imagem da API (runtime)
         run: docker build -f server/Dockerfile --target runtime -t nautam-api:ci server/

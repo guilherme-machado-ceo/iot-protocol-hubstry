@@ -3,12 +3,14 @@
 **PT** |
 [![Language: EN](https://img.shields.io/badge/lang-EN-blue.svg)](../en/PQC-Security-Guide.md)
 
+> **Situação:** estudo de referência. Nada neste documento está implementado no
+> Nautam, e os trechos de código são ilustrativos. Ver
+> [`SECURITY.pt.md`](../../SECURITY.pt.md).
+
 ## Visão Geral
 
-Este guia fornece instruções abrangentes para implementar Criptografia
-Pós-Quântica (PQC) no Protocolo IoT Harmônico, criando uma arquitetura híbrida
-que combina segurança harmônica inovadora com proteção resistente a computadores
-quânticos.
+Este estudo descreve como a criptografia pós-quântica (Post-Quantum Cryptography,
+PQC) poderia ser acrescentada ao Nautam numa futura arquitetura híbrida.
 
 ## 1. Quando Usar PQC?
 
@@ -356,16 +358,6 @@ def diagnose_pqc_issues():
     return issues
 ```
 
-## 10. Roadmap Futuro
-
-### Próximas Implementações
-
-- **Q1 2026**: Algoritmos PQC de próxima geração
-- **Q2 2026**: Otimizações específicas para ARM Cortex-M
-- **Q3 2026**: Integração com hardware de segurança (HSM)
-- **Q4 2026**: Certificação FIPS 140-2 para PQC
-
 ---
 
-**Contato para Suporte PQC**: <guilherme.ceo@hubstry.com> **Documentação
-Técnica**: [docs/pt/](../pt/) **Última Atualização**: Outubro 2025
+**Contato**: <guilhermemachado.ceo@hubstry.dev>

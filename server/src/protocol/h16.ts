@@ -99,7 +99,8 @@ export function compositeSignal(f0: number, harmonics: HarmonicSpec[], duration:
 }
 
 // Módulo do espectro de frequências positivas (equivalente a |numpy.fft.rfft|).
-// FFT radix-2 quando n é potência de 2; DFT direta nos demais casos (limitada por quem chama).
+// FFT radix-2 quando n é potência de 2; DFT direta nos demais casos (limitada por quem
+// chama), com os senos e cossenos numa tabela: k·t módulo n percorre só n ângulos.
 export function rfftMagnitudes(signal: Float64Array): Float64Array {
   const n = signal.length
   const half = Math.floor(n / 2) + 1
@@ -129,12 +130,15 @@ export function rfftMagnitudes(signal: Float64Array): Float64Array {
     for (let k = 0; k < half; k++) mags[k] = Math.hypot(re[k], im[k])
     return mags
   }
+  const cos = new Float64Array(n), sen = new Float64Array(n)
+  for (let i = 0; i < n; i++) { cos[i] = Math.cos((-2 * Math.PI * i) / n); sen[i] = Math.sin((-2 * Math.PI * i) / n) }
   for (let k = 0; k < half; k++) {
     let sr = 0, si = 0
-    for (let t = 0; t < n; t++) {
-      const ang = (-2 * Math.PI * k * t) / n
-      sr += signal[t] * Math.cos(ang)
-      si += signal[t] * Math.sin(ang)
+    for (let t = 0, i = 0; t < n; t++) {
+      sr += signal[t] * cos[i]
+      si += signal[t] * sen[i]
+      i += k
+      if (i >= n) i -= n
     }
     mags[k] = Math.hypot(sr, si)
   }

@@ -2,7 +2,7 @@
 
 # Harmonic IoT Protocol - Code Linting and Formatting Script
 # Copyright (c) 2025 Guilherme Gonçalves Machado
-# Licensed under CC BY-NC-SA 4.0
+# Business Source License 1.1 (see LICENSE)
 
 set -e
 
@@ -37,13 +37,6 @@ print_error() {
 check_tools() {
     print_status "Checking linting tools..."
 
-    # Check for clang-format
-    if command -v clang-format &> /dev/null; then
-        print_success "clang-format found"
-    else
-        print_warning "clang-format not found - C++ formatting will be skipped"
-    fi
-
     # Check for markdownlint
     if command -v markdownlint &> /dev/null; then
         print_success "markdownlint found"
@@ -54,22 +47,6 @@ check_tools() {
     # Check for eslint (if Node.js project exists)
     if [ -f "package.json" ] && command -v eslint &> /dev/null; then
         print_success "eslint found"
-    fi
-}
-
-# Format C++ code
-format_cpp() {
-    print_status "Formatting C++ code..."
-
-    if command -v clang-format &> /dev/null; then
-        # Find and format all C++ files
-        find src/ -name "*.cpp" -o -name "*.h" -o -name "*.hpp" | while read -r file; do
-            print_status "Formatting: $file"
-            clang-format -i "$file"
-        done
-        print_success "C++ code formatted"
-    else
-        print_warning "Skipping C++ formatting - clang-format not available"
     fi
 }
 
@@ -106,14 +83,14 @@ check_code_style() {
 
     # Check for consistent line endings
     if command -v dos2unix &> /dev/null; then
-        find . -name "*.cpp" -o -name "*.h" -o -name "*.md" -o -name "*.sh" | \
+        find . -name "*.md" -o -name "*.sh" | \
         xargs dos2unix 2>/dev/null || true
         print_success "Line endings normalized"
     fi
 
     # Check for trailing whitespace
     print_status "Checking for trailing whitespace..."
-    if grep -r "[ \t]$" --include="*.cpp" --include="*.h" --include="*.md" . ; then
+    if grep -r "[ \t]$" --include="*.md" . ; then
         print_warning "Found trailing whitespace in files above"
     else
         print_success "No trailing whitespace found"
@@ -156,7 +133,7 @@ validate_structure() {
 
     # Required directories
     required_dirs=(
-        "src"
+        "server"
         "docs"
         "docs/en"
         "docs/pt"
@@ -181,20 +158,6 @@ validate_structure() {
     fi
 }
 
-# Run static analysis
-run_static_analysis() {
-    print_status "Running static analysis..."
-
-    # Check for cppcheck
-    if command -v cppcheck &> /dev/null; then
-        print_status "Running cppcheck..."
-        cppcheck --enable=all --error-exitcode=0 src/ 2>/dev/null || true
-        print_success "Static analysis completed"
-    else
-        print_warning "Skipping static analysis - cppcheck not available"
-    fi
-}
-
 # Main function
 main() {
     echo
@@ -202,11 +165,9 @@ main() {
     echo
 
     check_tools
-    format_cpp
     lint_markdown
     check_code_style
     validate_structure
-    run_static_analysis
 
     echo
     print_success "🎵 Linting and formatting completed!"

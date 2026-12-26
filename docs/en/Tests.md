@@ -91,8 +91,7 @@ approved Product Requirements Document (PRD).
 
 - **Test Case ID:** TC-IMP-001
   - **Requirement ID:** DS1
-  - **Test Scenario:** Verify C++ Prototype Compilation
-  - **Test Steps:** 1. Navigate to the `src/` directory. 2. Run the build
-    command (e.g., `make` or `g++`).
-  - **Expected Result:** The C++ prototype code compiles successfully without
-    errors or warnings.
+  - **Test Scenario:** Verify the Python core
+  - **Test Steps:** 1. Go to the repository root. 2. Run
+    `python3 -m unittest discover -s tests/python`.
+  - **Expected Result:** All tests pass.

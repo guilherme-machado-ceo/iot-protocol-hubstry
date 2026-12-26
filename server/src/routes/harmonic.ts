@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../db'
-import { requireScope } from '../auth'
+import { requireScope, type Scope } from '../auth'
+import { LIMITE_CALCULO } from '../limites'
 import {
   HPM10_F0, H_N_MAX, channelTable, compositeSignal, computeHn, decodeFft, frequencyOf, isInHn,
   type HarmonicSpec,
@@ -13,7 +14,7 @@ import {
 const Harmonic = z.object({
   a: z.number().int(),
   b: z.number().int(),
-  amplitude: z.number().finite().default(1.0),
+  amplitude: z.number().min(-1e6).max(1e6).default(1.0),
   phase: z.number().finite().default(0.0),
 })
 
@@ -28,7 +29,8 @@ const SimulateBody = Components.and(z.object({ message: z.string().max(256).opti
 const FftBody = Components.and(z.object({
   sampleRate: z.number().positive().max(1e7).default(131072),
   duration: z.number().positive().max(10).default(1 / 64),
-  thresholdDb: z.number().max(0).default(-40),
+  // Abaixo de -120 dB só há resíduo numérico, e cada bin viraria um "pico".
+  thresholdDb: z.number().min(-120).max(0).default(-40),
 }))
 
 const MAX_SAMPLES_POT2 = 65536
@@ -50,9 +52,12 @@ function resolveHarmonics(input: { channels?: number[]; harmonics?: HarmonicSpec
   return ids.map((id) => ({ a: tabela[id - 1].a, b: tabela[id - 1].b, amplitude: 1.0, phase: 0.0 }))
 }
 
+// Exigências comuns às rotas de cálculo: chave com escopo e teto de uso próprio.
+const calculo = (escopo: Scope) => ({ config: LIMITE_CALCULO, preHandler: requireScope(escopo) })
+
 export async function harmonicRoutes(app: FastifyInstance) {
   app.get('/hn', {
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Conjunto H_N de razões a/b irredutíveis (padrão N = 16)',
@@ -65,7 +70,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.get('/channels', {
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Tabela de canais do HPM 1.0',
@@ -77,7 +82,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.post('/simulate', {
-    preHandler: requireScope('harmonic:write'),
+    ...calculo('harmonic:write'),
     schema: {
       tags: ['harmonic'],
       summary: 'Compõe os canais (HPM 1.0) ou razões a/b de H16 sobre f0 e registra a simulação',
@@ -107,7 +112,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.post('/fft', {
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Gera o sinal composto e decodifica os canais por FFT (porte de decode_fft)',

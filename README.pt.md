@@ -80,6 +80,16 @@ P(a/b) = 1 / (a + b)
 T_sync = mmc(b₁, b₂, ...) / f₀
 ```
 
+## Elo: enlace em áudio, por software
+
+`nautam_elo/` leva uma leitura real de clima num quadro de áudio de 1,2 segundo
+e a recupera com verificação de erro, em canal emulado. A versão 2 traz
+sincronização mais forte, dados compactos e correção de erro, de onde vem o
+ganho sobre a versão 1. Na recuperação da mensagem, a grade harmônica teve
+desempenho semelhante ao de uma grade uniforme; seu papel no Nautam é o
+**endereçamento com significado**, em que a posição na série identifica país,
+lugar e sensor.
+
 ## Estado das aplicações
 
 | Frente | Estado atual da evidência |
@@ -155,13 +165,14 @@ iot-protocol-hubstry/
 ├── server/src/live/              # Ingestão real e caminho HPM-D48
 ├── server/src/index.ts           # Fastify, Nautam Live e Swagger
 ├── sdk/raspberry-pi/             # Protótipo inicial de software
-├── security/                     # Componentes experimentais de segurança
+├── nautam_elo/                   # Enlace em áudio, por software (canal emulado)
+├── security/                     # Autenticação de dispositivos (experimental)
 └── docs/                         # Documentação em inglês e português
 ```
 
 O caminho HPM-D48 gera e recebe quadros digitais e aplica um canal emulado de
 Ruído Gaussiano Branco Aditivo (Additive White Gaussian Noise, AWGN). Os
-caminhos C++, Python, TypeScript, dashboard e web contribuem com evidências
+caminhos Python, TypeScript, dashboard e web contribuem com evidências
 complementares para a base digital TRL 3. A validação em canal físico é a próxima
 etapa para medir rádio, energia, alcance e interferência em campo.
 
@@ -251,7 +262,7 @@ parceiro, edital ou cliente.
 
 ## Hubstry, autoria e repositórios relacionados
 
-O **Nautam** é desenvolvido pela **Hubstry Deep Tech**, fundada em 2023 no
+O **Nautam** é desenvolvido pela **Hubstry Deep Tech**, fundada em 2024 no
 Brasil.
 
 - **Autor e líder do projeto:** Guilherme Gonçalves Machado

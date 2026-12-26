@@ -27,7 +27,7 @@ class HarmonicDevice:
     def __init__(self,
                  fundamental_freq: float = 1000.0,
                  device_id: Optional[str] = None,
-                 server_url: str = "https://api.harmonic-iot.com",
+                 server_url: str = "http://localhost:3001",
                  auto_register: bool = True):
         """
         Initialize Harmonic IoT Device.

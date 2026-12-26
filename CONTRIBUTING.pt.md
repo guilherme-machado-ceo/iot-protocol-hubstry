@@ -23,14 +23,13 @@ protocolo de comunicação.
 Este projeto adere ao
 [Código de Conduta do Contributor Covenant](CODE_OF_CONDUCT.md). Ao participar,
 espera-se que você mantenha este código. Por favor, reporte comportamentos
-inaceitáveis para <guilherme.ceo@hubstry.com>.
+inaceitáveis para <guilhermemachado.ceo@hubstry.dev>.
 
 ## Primeiros Passos
 
 ### Pré-requisitos
 
-- Compilador C++ (GCC, Clang ou MSVC)
-- CMake 3.10 ou superior
+- Python 3.10+ e Node.js 24
 - Git para controle de versão
 - Entendimento básico de protocolos IoT e processamento de sinais
 
@@ -46,16 +45,14 @@ inaceitáveis para <guilherme.ceo@hubstry.com>.
 2. **Compile o projeto**
 
    ```bash
-   cd src
-   mkdir build && cd build
-   cmake ..
-   make
+   scripts/setup.sh
    ```
 
 3. **Execute os testes**
 
    ```bash
-   ./harmonic_protocol
+   python3 -m unittest discover -s tests/python
+   (cd server && npm test)
    ```
 
 ## Como Contribuir
@@ -154,34 +151,12 @@ docs(readme): atualizar instruções de instalação
 
 ## Padrões de Código
 
-### Diretrizes C++
+### Diretrizes de código
 
-- **Siga os padrões C++17**
-- **Use nomes de variáveis significativos**
-- **Comente algoritmos complexos**, especialmente cálculos harmônicos
-- **Inclua header guards** em todos os arquivos de cabeçalho
-- **Use const correctness**
-- **Prefira RAII** para gerenciamento de recursos
-
-### Estilo de Código
-
-```cpp
-// Bom: Nomenclatura clara e documentação
-class CanalHarmonico {
-private:
-    double frequencia_fundamental_;  // f₀ em Hz
-    int numero_harmonico_;          // n em Hn = n * f₀
-
-public:
-    /**
-     * @brief Calcular a frequência harmônica
-     * @return A frequência deste canal harmônico (Hn * f₀)
-     */
-    double obterFrequencia() const {
-        return numero_harmonico_ * frequencia_fundamental_;
-    }
-};
-```
+- **Siga o estilo do arquivo que você edita** (Python, TypeScript)
+- **Use nomes claros** e comente o motivo, não a sintaxe
+- **Sem dependência nova** quando a biblioteca padrão resolve
+- **Nenhum valor simulado apresentado como real**; o canal emulado é declarado
 
 ### Padrões de Documentação
 
@@ -201,21 +176,15 @@ public:
 
 ### Estrutura de Teste
 
-```cpp
-#include <gtest/gtest.h>
-#include "canal_harmonico.h"
+```python
+import unittest
 
-class TesteCanalHarmonico : public ::testing::Test {
-protected:
-    void SetUp() override {
-        // Configuração do teste
-    }
-};
+from hpg_core.omnigrid import compute_hn
 
-TEST_F(TesteCanalHarmonico, CalculaFrequenciaCorreta) {
-    CanalHarmonico canal(1000.0, 3);  // f₀=1kHz, H3
-    EXPECT_DOUBLE_EQ(canal.obterFrequencia(), 3000.0);
-}
+
+class CardinalidadeH16(unittest.TestCase):
+    def test_h16_tem_159_razoes(self):
+        self.assertEqual(len(compute_hn(16)), 159)
 ```
 
 ## Documentação
@@ -240,7 +209,7 @@ TEST_F(TesteCanalHarmonico, CalculaFrequenciaCorreta) {
 
 - **GitHub Issues**: Relatórios de bugs e solicitações de features
 - **GitHub Discussions**: Perguntas gerais e ideias
-- **Email**: <guilherme.ceo@hubstry.com> para consultas de parceria
+- **Email**: <guilhermemachado.ceo@hubstry.dev> para consultas de parceria
 
 ### Obtendo Ajuda
 
@@ -260,7 +229,7 @@ Contribuidores serão reconhecidos em:
 ## 📄 Licença
 
 Ao contribuir para este projeto, você concorda que suas contribuições serão
-licenciadas sob a licença [CC BY-NC-SA 4.0](LICENSE).
+licenciadas sob a [Business Source License 1.1](LICENSE).
 
 ## 🙏 Agradecimentos
 
@@ -277,4 +246,4 @@ Obrigado por ajudar a tornar o Protocolo IoT Harmônico melhor!
 ---
 
 **Dúvidas?** Sinta-se à vontade para entrar em contato via GitHub issues ou
-email: <guilherme.ceo@hubstry.com>
+email: <guilhermemachado.ceo@hubstry.dev>

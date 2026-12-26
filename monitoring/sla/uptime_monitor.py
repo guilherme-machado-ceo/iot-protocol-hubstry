@@ -6,7 +6,7 @@ Comprehensive uptime and performance monitoring system for Harmonic IoT Protocol
 with SLA tracking, alerting, and reporting capabilities.
 
 Copyright (c) 2025 Guilherme Gonçalves Machado
-Licensed under CC BY-NC-SA 4.0
+Business Source License 1.1 (see LICENSE)
 """
 
 import time

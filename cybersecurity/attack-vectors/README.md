@@ -1,7 +1,8 @@
 # Attack Vectors & Mitigations
 
 > **Sources:** ENISA Threat Landscape 2025 · OWASP Top 10 2025 · NIST CSF 2.0
-> **Coverage:** 14 attack vectors with HPG/HALE-native mitigations
+> **Status:** planning checklist. A listed mitigation is a target, not a claim
+> that it is in place. Implemented protections: [`SECURITY.md`](../../SECURITY.md)
 
 ---
 
@@ -14,7 +15,7 @@
 | 3 | Ransomware | #1 by damage | — | Critical | Immutable logs, segmentation |
 | 4 | SQL Injection | — | A05 | High | Parameterized queries, ORM |
 | 5 | Brute Force | — | A07 | High | Backoff, HSL tokens |
-| 6 | Supply Chain | Most impactful | A06 | Critical | SBOM, signed commits ✅ |
+| 6 | Supply Chain | Most impactful | A06 | Critical | SBOM, signed commits |
 | 7 | MitM | — | A02 | High | ML-KEM, mTLS, HSL |
 | 8 | Replay Attack | — | A07 | Medium | Nonces, timestamp binding |
 | 9 | Broken Access Control | — | A01 | Critical | RBAC + harmonic permissions |
@@ -29,7 +30,7 @@
 ## 1. DDoS
 **ENISA 2025:** 77% of all incidents — dominant attack type in EU.
 
-HPG-native mitigation: harmonic channel structure provides **natural traffic isolation** — flood on one channel (a/b·f₀) cannot saturate others due to spectral separation.
+HPG-native mitigation: harmonic channel structure provides **natural traffic isolation** — to be evaluated in tests before any claim.
 
 Checklist:
 - [ ] Rate limiting per harmonic channel (token bucket)
@@ -103,7 +104,7 @@ Checklist:
 
 Checklist:
 - [ ] SBOM on every build
-- [ ] Signed commits on `master` ✅ (already configured)
+- [ ] Signed commits on `main`
 - [ ] Dependency pinning with hash verification
 - [ ] SLSA level 2+ target
 - [ ] Dependabot / Snyk automated scanning
@@ -114,7 +115,7 @@ Checklist:
 ## 7. Man-in-the-Middle (MitM)
 Critical for IoT on untrusted networks (LoRaWAN, Zigbee, BLE).
 
-ML-KEM-768 provides **post-quantum forward secrecy** — past sessions safe even if future quantum computer compromises key material.
+ML-KEM-768 is a candidate for a future hybrid key exchange; it is not implemented.
 
 Checklist:
 - [ ] TLS 1.3 minimum (no TLS 1.0/1.1/SSL)

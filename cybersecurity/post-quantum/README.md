@@ -3,6 +3,9 @@
 > **Standards:** NIST FIPS 203 · FIPS 204 · FIPS 205 (finalized August 2024)
 > **Parent:** [Hubstry HALE Ecosystem](https://github.com/guilherme-machado-ceo/hubstry-hale-ecosystem)
 
+> **Status:** reference study. Nothing in this document is implemented in Nautam,
+> and the code samples are illustrative. See [`SECURITY.md`](../../SECURITY.md).
+
 ---
 
 ## Why Post-Quantum Now
@@ -10,7 +13,7 @@
 Quantum computers running **Shor's algorithm** break RSA, ECDSA, and ECDH — the backbone of current IoT security.
 
 - **"Harvest now, decrypt later"**: adversaries collect encrypted traffic today to decrypt when quantum computers mature
-- IoT devices have **10–20 year lifespans** — devices deployed today must be quantum-resistant
+- IoT devices have **10–20 year lifespans** — long enough for the migration to matter
 - NIST mandates migration away from RSA/ECDSA **by 2030** (NIST IR 8547)
 - ENISA 2025 lists cryptographic failures as a top systemic risk
 
@@ -27,7 +30,7 @@ Sets: ML-KEM-512 (lightweight) | ML-KEM-768 (RECOMMENDED) | ML-KEM-1024 (critica
 HPG Integration:
   Each channel (a/b · f₀) generates a unique ML-KEM context.
   Harmonic address (a,b) seeds key pair derivation →
-  channel-bound quantum-resistant session key.
+  channel-bound session key.
 ```
 
 ### FIPS 204 — ML-DSA (CRYSTALS-Dilithium)
@@ -62,7 +65,7 @@ Advantage: ~40% smaller signatures than ML-DSA at equal security
 
 ## HALE Key Hierarchy
 
-The HALE sub-harmonic address space provides a **natural key derivation tree**:
+The HALE sub-harmonic address space could organize a key derivation tree:
 
 ```
 f₀ (root / master secret)
@@ -75,7 +78,8 @@ f₀ (root / master secret)
     └── f₀/15 → Leaf device key
 ```
 
-Euler's totient φ(b) determines sibling key count per level — **mathematically guaranteed isolation**.
+Euler's totient φ(b) gives the number of sibling addresses per level. Addresses
+are distinct by construction; this is not a cryptographic guarantee.
 
 ---
 
@@ -89,7 +93,7 @@ Phase 3 (2028–2030): Classical deprecated — NIST IR 8547 compliance
 
 ---
 
-## Reference Implementation
+## Illustrative sketch (not in use)
 
 ```python
 # ML-KEM key exchange bound to HPG channel — uses liboqs
@@ -97,7 +101,7 @@ from oqs import KeyEncapsulation
 import math
 
 def hpg_channel_keygen(a: int, b: int) -> dict:
-    """Generate quantum-resistant key pair for HPG channel (a/b)·f₀"""
+    """Generate an ML-KEM key pair for HPG channel (a/b)·f₀"""
     assert math.gcd(a, b) == 1, "Channel address must be irreducible"
     kem = KeyEncapsulation("ML-KEM-768")
     public_key, secret_key = kem.generate_keypair()
