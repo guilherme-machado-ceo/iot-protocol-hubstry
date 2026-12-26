@@ -1,0 +1,47 @@
+{
+ "sequencias_por_ensaio": 10000000,
+ "semente": 20261226,
+ "tentativas_extras_por_quadro": 19,
+ "janela_do_minuto": [
+  -180,
+  10
+ ],
+ "ensaios": {
+  "A": {
+   "sequencias": 10000000,
+   "erradas_aceitas_pelo_receptor_atual": 12,
+   "erradas_aceitas_a_mais_pelas_tentativas_extras": 0,
+   "certas_recuperadas_pelas_extras": 0,
+   "taxa_do_atual": 1.2e-06,
+   "taxa_do_suave": 1.2e-06,
+   "limite_superior_95_do_suave": 2.0976687055039445e-06
+  },
+  "B": {
+   "sequencias": 10000000,
+   "erradas_aceitas_pelo_receptor_atual": 87,
+   "erradas_aceitas_a_mais_pelas_tentativas_extras": 85,
+   "certas_recuperadas_pelas_extras": 203097,
+   "taxa_do_atual": 8.7e-06,
+   "taxa_do_suave": 1.72e-05,
+   "limite_superior_95_do_suave": 1.99696780297727e-05
+  },
+  "C": {
+   "sequencias": 10000000,
+   "erradas_aceitas_pelo_receptor_atual": 76,
+   "erradas_aceitas_a_mais_pelas_tentativas_extras": 48,
+   "certas_recuperadas_pelas_extras": 6378891,
+   "taxa_do_atual": 7.6e-06,
+   "taxa_do_suave": 1.24e-05,
+   "limite_superior_95_do_suave": 1.4783012694216306e-05
+  },
+  "D": {
+   "sequencias": 10000000,
+   "erradas_aceitas_pelo_receptor_atual": 187,
+   "erradas_aceitas_a_mais_pelas_tentativas_extras": 84,
+   "certas_recuperadas_pelas_extras": 7601,
+   "taxa_do_atual": 1.87e-05,
+   "taxa_do_suave": 2.71e-05,
+   "limite_superior_95_do_suave": 3.052423746328173e-05
+  }
+ }
+}
