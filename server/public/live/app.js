@@ -108,25 +108,29 @@ function renderIndicadores(d) {
   $('#nota-execucao').textContent = `Execução de ${utc(p.slotUtc)} UTC, semente ${p.semente}. Detectar um canal não garante o valor exato; por isso a fidelidade é medida à parte, só entre os canais detectados (os não detectados já aparecem no recall). Séries saturadas ficam fora dessa conta: o original estava além da faixa e não é recuperável. Na mesma execução, o decodificador cego encontrou ${cego.picosTotais} picos, dos quais ${cego.falsos} falsos.${motivos}${sat}`
 }
 
+// Original e recuperado saem do mesmo quadro. A última leitura do banco só
+// aparece quando a série não entrou nele (ou em quadros antigos, sem o instante).
+function valoresDaLinha(l, r) {
+  if (r && r.valorOriginal != null && r.observadoEm) return { original: r.valorOriginal, instante: r.observadoEm, recuperado: r.valorRecuperado }
+  const mesmoValor = r && r.valorOriginal === l.value
+  return { original: l.value, instante: l.observedAt, recuperado: mesmoValor ? r.valorRecuperado : null }
+}
+
 function renderLeituras(d) {
   const tb = $('#leituras tbody')
   tb.replaceChildren()
   const rx = new Map(((d.protocolo && d.protocolo.canais.receptorHpm) || []).map((r) => [r.chave, r]))
   for (const l of d.leituras) {
     const r = rx.get(l.chave)
-    // Original e recuperado saem do mesmo quadro. A última leitura do banco só
-    // aparece quando a série não entrou nele (ou em quadros antigos, sem o instante).
-    const doQuadro = r && r.valorOriginal != null && r.observadoEm
-    const original = doQuadro ? r.valorOriginal : l.value
-    const instante = doQuadro ? r.observadoEm : l.observedAt
-    const recuperado = doQuadro || (r && r.valorOriginal === l.value) ? r.valorRecuperado : null
+    const { original, instante, recuperado } = valoresDaLinha(l, r)
+    const mostrar = (v) => (v == null ? '—' : `${num(v, casas)} ${l.unit}`)
     const { nome, meta } = nomeSerie(l.chave, l)
     const casas = casasPara(l.unit)
     const tr = el('tr', { 'data-chave': l.chave, 'aria-selected': String(l.chave === estado.serie), tabindex: '0' },
       el('td', null, el('div', { class: 'serie-nome' }, nome), el('div', { class: 'serie-meta' }, meta)),
       el('td', null, r ? el('span', { class: 'canal' }, `${r.canal} · ${r.razao}`) : '—'),
-      el('td', { class: 'num' }, `${num(original, casas)} ${l.unit}`),
-      el('td', { class: 'num' }, recuperado != null ? `${num(recuperado, casas)} ${l.unit}` : '—'),
+      el('td', { class: 'num' }, mostrar(original)),
+      el('td', { class: 'num' }, mostrar(recuperado)),
       el('td', null, utc(instante), el('div', { class: 'serie-meta' }, idade((Date.parse(d.geradoEm) - Date.parse(instante)) / 3_600_000))),
       el('td', { class: 'fonte' }, el('a', { href: l.sourceUrl, rel: 'noopener' }, l.attribution), el('br'), el('a', { href: l.licenseUrl, rel: 'noopener' }, l.licenseName), el('br'), l.natureza),
     )
