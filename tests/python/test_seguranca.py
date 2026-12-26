@@ -206,6 +206,37 @@ class Rotacao(Base):
         self.hub.rotacionar("sensor-pele")
         self.assertEqual(hub_b.abrir(disp_b.selar(b"ok")), b"ok")
 
+    def test_autenticacao_nova_encerra_a_sessao_antiga_no_dispositivo(self):
+        hub, antiga = self.abrir()
+        pendente = hub.selar(b"dose=2ml")
+        self.hub.rotacionar("sensor-pele")
+        hub2, nova = self.abrir()
+        self.recusa("encerrada", antiga.abrir, pendente)
+        self.recusa("encerrada", antiga.selar, b"x")
+        self.assertEqual(nova.abrir(hub2.selar(b"ok")), b"ok")
+
+    def test_tentativa_falsa_nao_derruba_a_sessao_em_uso(self):
+        hub, sensor = self.abrir()
+        self.sensor.responder(self.hub.desafiar("sensor-pele"))
+        self.recusa("hub não reconhecido", self.sensor.concluir, bytes(32))
+        self.assertEqual(sensor.abrir(hub.selar(b"ok")), b"ok")
+        self.assertEqual(hub.abrir(sensor.selar(b"ok")), b"ok")
+
+    def test_encerrar_no_dispositivo(self):
+        hub, sensor = self.abrir()
+        r = self.hub.conferir("sensor-pele", self.sensor.responder(self.hub.desafiar("sensor-pele")))[0]
+        self.sensor.encerrar()
+        self.recusa("encerrada", sensor.selar, b"x")
+        self.recusa("nenhuma", self.sensor.concluir, r)
+
+    def test_revogado_sem_aviso_sela_mas_o_hub_recusa(self):
+        # Limite conhecido: a revogação não chega sozinha ao dispositivo.
+        hub, sensor = self.abrir()
+        self.hub.revogar("sensor-pele")
+        self.recusa("encerrada", hub.abrir, sensor.selar(b"x"))
+        self.relogio.agora += hsl_auth.VALIDADE_SESSAO_S
+        self.recusa("encerrada", sensor.selar, b"x")
+
     def test_sessao_vence(self):
         hub, sensor = self.abrir()
         self.relogio.agora += hsl_auth.VALIDADE_SESSAO_S

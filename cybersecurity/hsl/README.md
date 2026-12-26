@@ -41,13 +41,18 @@ All derivations use HKDF-SHA-256 (RFC 5869) with a distinct context.
 | False hub | Device checks the hub's confirmation |
 | Message sent back to its author | One key per direction |
 | Previous epoch | Rotation ends sessions and pending challenges |
-| Revoked device | Authorization removed; the name is not reused |
+| Revoked device | The hub refuses it at once; the name is not reused |
+| Previous session | Each side accepts only the latest session |
 
 ## Scope
 
 - Content is authenticated, not encrypted.
 - State is kept in memory: a hub restart ends sessions, and devices authenticate
   again.
+- Rotation and revocation take effect in the hub immediately, but the device is
+  not notified. Until it authenticates again, its session expires (one hour), or
+  the application calls `encerrar()`, it can still seal messages, which the hub
+  refuses, and open messages the hub had sealed before.
 - Rotation limits the use of an exposed epoch key. An exposed device key requires
   revoking that device; there is no forward secrecy.
 - Post-quantum mechanisms are not implemented.

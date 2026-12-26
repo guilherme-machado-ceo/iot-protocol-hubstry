@@ -14,6 +14,11 @@ só pode crescer.
 Limites: não há cifra (o conteúdo é autêntico, não secreto) nem mecanismo
 pós-quântico. O estado fica na memória do hub; se ele reinicia, desafios e
 sessões anteriores deixam de valer. Experimental, sem análise independente.
+
+Cada lado aceita só a sessão mais recente. Rotação e revogação valem no hub no
+mesmo instante, mas o dispositivo não é avisado: ele segue selando na sessão
+antiga, e o hub recusa. Do lado dele, a sessão acaba na próxima autenticação, no
+vencimento ou por encerrar().
 """
 
 from __future__ import annotations
@@ -206,6 +211,12 @@ class Dispositivo:
         self._relogio = relogio
         self._epoca_minima = 1
         self._em_curso: Optional[Tuple[int, bytes, float]] = None
+        self._sessao_atual: Optional[object] = None
+
+    def encerrar(self) -> None:
+        """Encerra a sessão e a autenticação em curso, por exemplo ao saber de uma revogação."""
+        self._sessao_atual = None
+        self._em_curso = None
 
     def responder(self, desafio: bytes) -> bytes:
         epoca, do_hub = _abrir(_DESAFIO, desafio)
@@ -227,8 +238,12 @@ class Dispositivo:
         if not hmac.compare_digest(confirmacao, esperado):
             raise ErroAutenticacao("confirmação inválida: hub não reconhecido")
         self._epoca_minima = epoca
+        # Só com a confirmação conferida: uma tentativa falsa não derruba a sessão em uso.
+        marca = object()
+        self._sessao_atual = marca
         limite = self._relogio() + VALIDADE_SESSAO_S
-        return Sessao(self._base, epoca, transcricao, _DISPOSITIVO, lambda: self._relogio() >= limite)
+        return Sessao(self._base, epoca, transcricao, _DISPOSITIVO,
+                      lambda: self._sessao_atual is not marca or self._relogio() >= limite)
 
 
 def _transcricao(hub: bytes, dispositivo: bytes, epoca: int, do_hub: bytes, do_dispositivo: bytes) -> bytes:
