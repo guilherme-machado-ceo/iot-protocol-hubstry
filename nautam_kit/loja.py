@@ -92,15 +92,14 @@ class Loja:
 
     # --- trilha -------------------------------------------------------------------
 
-    def _registrar(self, endereco: str, evento: str, sentido: str, resultado: str, **da_mensagem: object) -> None:
+    def _registrar(self, endereco: str, **campos: object) -> None:
         try:
             papel, estacao = self.plano.identificar(endereco)
         except ValueError:
             papel, estacao = "desconhecido", None
         self.trilha.registrar(
             instante=escrever_instante(self.relogio()), endereco=endereco, papel=papel, estacao=estacao,
-            evento=evento, sentido=sentido, resultado=resultado,
-            **{"sessao": None, "contador": 0, "etiqueta": None, "resumo_conteudo": None, **da_mensagem})
+            **{"sessao": None, "contador": 0, "etiqueta": None, "resumo_conteudo": None, **campos})
 
     def _retirar(self, destino: str, tipo: str) -> Quadro:
         try:
@@ -135,14 +134,14 @@ class Loja:
             nova.abrir(self._retirar(_HUB, PRONTO).dados)
             self._no_hub[endereco] = nova
         except ErroAutenticacao as erro:
-            self._registrar(endereco, "autenticacao", "hub<->dispositivo", f"recusado: {erro}")
+            self._registrar(endereco, evento="autenticacao", sentido="hub<->dispositivo", resultado=f"recusado: {erro}")
             raise
-        self._registrar(endereco, "autenticacao", "hub<->dispositivo", "aceito",
+        self._registrar(endereco, evento="autenticacao", sentido="hub<->dispositivo", resultado="aceito",
                         sessao=self._no_hub[endereco].identificador.hex())
 
     def revogar(self, endereco: str) -> None:
         self.hub.revogar(endereco)
-        self._registrar(endereco, "revogacao", "hub", "aceito")
+        self._registrar(endereco, evento="revogacao", sentido="hub", resultado="aceito")
 
     # --- mensagens ----------------------------------------------------------------
 
@@ -156,10 +155,10 @@ class Loja:
                 raise ErroAutenticacao("sem sessão: autentique antes")
             conteudo = sessoes[endereco].abrir(quadro.dados)
         except ErroAutenticacao as erro:
-            self._registrar(endereco, "mensagem", sentido, f"recusado: {erro}", **_da_mensagem(quadro.dados))
+            self._registrar(endereco, evento="mensagem", sentido=sentido, resultado=f"recusado: {erro}", **_da_mensagem(quadro.dados))
             raise
         aberto = json.loads(conteudo)
-        self._registrar(endereco, aberto["evento"], sentido, "aceito", **_da_mensagem(quadro.dados, conteudo))
+        self._registrar(endereco, evento=aberto["evento"], sentido=sentido, resultado="aceito", **_da_mensagem(quadro.dados, conteudo))
         return aberto
 
     def _enviar(self, endereco: str, evento: str, corpo: dict, do_hub: bool) -> dict:
@@ -173,8 +172,8 @@ class Loja:
         try:
             selada = sessoes[endereco].selar(conteudo)
         except ErroAutenticacao as erro:                       # sessão vencida ou encerrada: nada sai
-            self._registrar(endereco, "mensagem", "hub->dispositivo" if do_hub else "dispositivo->hub",
-                            f"recusado: {erro}")
+            self._registrar(endereco, evento="mensagem", resultado=f"recusado: {erro}",
+                            sentido="hub->dispositivo" if do_hub else "dispositivo->hub")
             raise
         self.meio.enviar(Quadro(origem, destino, MENSAGEM, selada))
         return self.receber(destino)

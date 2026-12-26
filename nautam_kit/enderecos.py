@@ -103,14 +103,18 @@ class Plano:
         return [e for e in self.enderecos(PAPEL_ESTACAO) if all(e in estacoes for estacoes in por_papel)]
 
 
+def _exigir_galho_livre(papel: str, papeis: Dict[str, Fraction]) -> None:
+    outros = {p: r for p, r in papeis.items() if p != papel}
+    if papeis[papel] == HUB or _papel_de(papeis[papel], outros):
+        raise ErroPlano(f"o intervalo do papel {papel} se sobrepõe a outro ou ao hub")
+
+
 def _ler_papeis(raizes: Dict[str, str]) -> Dict[str, Fraction]:
     papeis = {papel: razao(raiz) for papel, raiz in raizes.items()}
     if PAPEL_ESTACAO not in papeis:
         raise ErroPlano(f"o plano precisa do papel {PAPEL_ESTACAO!r}")
-    for papel, raiz in papeis.items():
-        outros = {p: r for p, r in papeis.items() if p != papel}
-        if raiz == HUB or _papel_de(raiz, outros):
-            raise ErroPlano(f"o intervalo do papel {papel} se sobrepõe a outro ou ao hub")
+    for papel in papeis:
+        _exigir_galho_livre(papel, papeis)
     return papeis
 
 
