@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../db'
-import { requireScope } from '../auth'
+import { requireScope, type Scope } from '../auth'
 import { LIMITE_CALCULO } from '../limites'
 import {
   HPM10_F0, H_N_MAX, channelTable, compositeSignal, computeHn, decodeFft, frequencyOf, isInHn,
@@ -52,10 +52,12 @@ function resolveHarmonics(input: { channels?: number[]; harmonics?: HarmonicSpec
   return ids.map((id) => ({ a: tabela[id - 1].a, b: tabela[id - 1].b, amplitude: 1.0, phase: 0.0 }))
 }
 
+// Exigências comuns às rotas de cálculo: chave com escopo e teto de uso próprio.
+const calculo = (escopo: Scope) => ({ config: LIMITE_CALCULO, preHandler: requireScope(escopo) })
+
 export async function harmonicRoutes(app: FastifyInstance) {
   app.get('/hn', {
-    config: LIMITE_CALCULO,
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Conjunto H_N de razões a/b irredutíveis (padrão N = 16)',
@@ -68,8 +70,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.get('/channels', {
-    config: LIMITE_CALCULO,
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Tabela de canais do HPM 1.0',
@@ -81,8 +82,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.post('/simulate', {
-    config: LIMITE_CALCULO,
-    preHandler: requireScope('harmonic:write'),
+    ...calculo('harmonic:write'),
     schema: {
       tags: ['harmonic'],
       summary: 'Compõe os canais (HPM 1.0) ou razões a/b de H16 sobre f0 e registra a simulação',
@@ -112,8 +112,7 @@ export async function harmonicRoutes(app: FastifyInstance) {
   })
 
   app.post('/fft', {
-    config: LIMITE_CALCULO,
-    preHandler: requireScope('harmonic:compute'),
+    ...calculo('harmonic:compute'),
     schema: {
       tags: ['harmonic'],
       summary: 'Gera o sinal composto e decodifica os canais por FFT (porte de decode_fft)',

@@ -56,6 +56,14 @@ function renderEstado(d) {
   $('#gerado-em').textContent = `Resumo gerado em ${utc(d.geradoEm)} UTC. Atualiza a cada minuto.`
 }
 
+// Fidelidade: erro de amplitude dividido pela escala útil (0,9) equivale ao erro relativo à faixa declarada.
+// Série saturada fica fora: o original não cabia na faixa e não é recuperável.
+function fidelidade(rx) {
+  const comValor = rx.filter((r) => r.amplitudeEnviada != null && r.presente && !r.clipped)
+  const dentro = comValor.filter((r) => Math.abs(r.amplitudeRecebida - r.amplitudeEnviada) / 0.9 <= TOLERANCIA).length
+  return { total: comValor.length, dentro, texto: comValor.length ? `${dentro} de ${comValor.length}` : '—' }
+}
+
 function renderIndicadores(d) {
   const box = $('#indicadores')
   box.replaceChildren()
@@ -70,10 +78,7 @@ function renderIndicadores(d) {
   const excluidas = p.metricas.excluidas || []
   const saturadas = rx.filter((r) => r.clipped).length
   const noQuadro = rx.filter((r) => r.amplitudeEnviada != null).length
-  // Fidelidade: erro de amplitude dividido pela escala útil (0,9) equivale ao erro relativo à faixa declarada.
-  // Série saturada fica fora: o original não cabia na faixa e não é recuperável.
-  const comValor = rx.filter((r) => r.amplitudeEnviada != null && r.presente && !r.clipped)
-  const dentro = comValor.filter((r) => Math.abs(r.amplitudeRecebida - r.amplitudeEnviada) / 0.9 <= TOLERANCIA).length
+  const fiel = fidelidade(rx)
   const grupo = (titulo, ...itens) => el('div', { class: 'grupo' }, el('div', { class: 'grupo-titulo' }, titulo), el('div', { class: 'indicadores' }, ...itens))
   box.append(
     grupo('Cobertura',
@@ -85,7 +90,7 @@ function renderIndicadores(d) {
       indicador('Precisão da detecção', pct(ex.precisao), `${ex.fp} falsos positivos`, ex.precisao >= 0.99 ? 'ok' : 'ruim'),
     ),
     grupo('Fidelidade dos valores',
-      indicador(`Valores dentro de ±${num(TOLERANCIA * 100, 0)}% da faixa, entre canais detectados`, comValor.length ? `${dentro} de ${comValor.length}` : '—', 'séries saturadas não entram na conta', comValor.length && dentro === comValor.length ? 'ok' : 'ruim'),
+      indicador(`Valores dentro de ±${num(TOLERANCIA * 100, 0)}% da faixa, entre canais detectados`, fiel.texto, 'séries saturadas não entram na conta', fiel.total && fiel.dentro === fiel.total ? 'ok' : 'ruim'),
       indicador('Erro médio de amplitude', num(ex.maeAmplitude, 4), `≈ ${num((ex.maeAmplitude ?? 0) / 0.9 * 100, 2)}% da faixa`),
     ),
     grupo('Quadro PCM',
