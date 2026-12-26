@@ -1,0 +1,29 @@
+{
+  "_nota": "Valores virtuais de exemplo. Nenhuma leitura vem de aparelho ou de pessoa.",
+  "inicio": "2026-12-26T12:00:00Z",
+  "eventos": [
+    {"t": 5, "de": "3/5", "evento": "leitura_pele", "medidas": [
+      {"nome": "hidratacao", "unidade": "/", "valor": 0.41},
+      {"nome": "oleosidade", "unidade": "/", "valor": 0.28},
+      {"nome": "ph", "unidade": "pH", "valor": 5.4},
+      {"nome": "temperatura", "unidade": "Cel", "valor": 32.1}]},
+    {"t": 8, "para": "1/3", "evento": "recomendacao", "origem": "externa", "medidas": [
+      {"nome": "formula", "texto": "formula-virtual-07"},
+      {"nome": "dose_base", "unidade": "kg", "valor": 0.03},
+      {"nome": "dose_ativo", "unidade": "kg", "valor": 0.0015}]},
+    {"t": 15, "de": "3/4", "evento": "pesagem", "medidas": [
+      {"nome": "massa", "unidade": "kg", "valor": 0.012}]},
+    {"t": 18, "para": "4/3", "evento": "comando_dose", "medidas": [
+      {"nome": "massa_pedida", "unidade": "kg", "valor": 0.0315}]},
+    {"t": 24, "de": "4/3", "evento": "dose", "medidas": [
+      {"nome": "massa_dosada", "unidade": "kg", "valor": 0.0315}]},
+    {"t": 27, "de": "3/4", "evento": "pesagem", "medidas": [
+      {"nome": "massa", "unidade": "kg", "valor": 0.0435}]},
+    {"t": 30, "para": "5/3", "evento": "comando_mistura", "medidas": [
+      {"nome": "duracao_pedida", "unidade": "s", "valor": 45},
+      {"nome": "rotacao_pedida", "unidade": "1/s", "valor": 12}]},
+    {"t": 78, "de": "5/3", "evento": "mistura", "medidas": [
+      {"nome": "duracao", "unidade": "s", "valor": 45},
+      {"nome": "rotacao", "unidade": "1/s", "valor": 12}]}
+  ]
+}

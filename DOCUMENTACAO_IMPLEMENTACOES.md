@@ -126,12 +126,11 @@ o Nautam Live. A publicação documentada usa a branch
 O servidor registra Swagger UI em `/docs`. Essa interface documenta a API; sua
 existência no código não comprova que uma determinada implantação esteja ativa.
 
-### SDK Raspberry Pi
+### Kit de dispositivos virtuais
 
-`sdk/raspberry-pi/` é um protótipo incompleto. O pacote referencia módulos que
-não existem no diretório e não possui uma suíte de testes que demonstre um SDK
-importável ou integração HPM-D48. Nenhuma aquisição ou validação em hardware faz
-parte da fase atual.
+`nautam_kit/` é uma loja virtual em Python, só com a biblioteca padrão e testes
+em `tests/python/test_kit.py`. Usa valores de exemplo e nenhum hardware. O SDK
+Raspberry Pi, que não podia ser importado, foi removido.
 
 ### Repositório científico e Zenodo
 
