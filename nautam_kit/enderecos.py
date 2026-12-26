@@ -50,6 +50,11 @@ def razao(endereco: str) -> Fraction:
     return valor
 
 
+def _papel_de(valor: Fraction, papeis: Dict[str, Fraction]) -> Optional[str]:
+    """Papel em cujo galho a razão está."""
+    return next((papel for papel, raiz in papeis.items() if descende(valor, raiz)), None)
+
+
 @dataclass(frozen=True)
 class Item:
     endereco: str
@@ -67,7 +72,7 @@ class Plano:
         valor = razao(endereco)
         if valor == HUB:
             return "hub", None
-        papel = next((p for p, raiz in self.papeis.items() if descende(valor, raiz)), None)
+        papel = _papel_de(valor, self.papeis)
         if papel is None:
             raise ErroPlano(f"endereço {endereco} fora dos intervalos dos papéis")
         estacao = self._estacao(valor, papel)
@@ -103,8 +108,8 @@ def _ler_papeis(raizes: Dict[str, str]) -> Dict[str, Fraction]:
     if PAPEL_ESTACAO not in papeis:
         raise ErroPlano(f"o plano precisa do papel {PAPEL_ESTACAO!r}")
     for papel, raiz in papeis.items():
-        outras = [r for p, r in papeis.items() if p != papel]
-        if raiz == HUB or any(descende(raiz, outra) for outra in outras):
+        outros = {p: r for p, r in papeis.items() if p != papel}
+        if raiz == HUB or _papel_de(raiz, outros):
             raise ErroPlano(f"o intervalo do papel {papel} se sobrepõe a outro ou ao hub")
     return papeis
 

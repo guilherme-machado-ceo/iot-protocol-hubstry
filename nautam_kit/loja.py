@@ -64,6 +64,15 @@ def cabecalho(mensagem: bytes) -> Tuple[str, int, str]:
     return sessao.hex(), contador, mensagem[-hsl_auth.TAM_ETIQUETA:].hex()
 
 
+def _da_mensagem(mensagem: bytes, conteudo: bytes = b"") -> dict:
+    """O que a trilha guarda de uma mensagem: nunca o conteúdo, só o resumo dele."""
+    if len(mensagem) < hsl_auth._CABECALHO.size + hsl_auth.TAM_ETIQUETA:
+        return {}
+    sessao, contador, etiqueta = cabecalho(mensagem)
+    return {"sessao": sessao, "contador": contador, "etiqueta": etiqueta,
+            "resumo_conteudo": hashlib.sha256(conteudo).hexdigest() if conteudo else None}
+
+
 class Loja:
     def __init__(self, plano: Optional[Plano] = None, meio: Optional[Meio] = None,
                  relogio: Optional[RelogioVirtual] = None) -> None:
@@ -83,18 +92,15 @@ class Loja:
 
     # --- trilha -------------------------------------------------------------------
 
-    def _registrar(self, endereco: str, evento: str, sentido: str, resultado: str,
-                   mensagem: bytes = b"", conteudo: bytes = b"", sessao: Optional[str] = None) -> None:
+    def _registrar(self, endereco: str, evento: str, sentido: str, resultado: str, **da_mensagem: object) -> None:
         try:
             papel, estacao = self.plano.identificar(endereco)
         except ValueError:
             papel, estacao = "desconhecido", None
-        completa = len(mensagem) >= hsl_auth._CABECALHO.size + hsl_auth.TAM_ETIQUETA
-        sessao, contador, etiqueta = cabecalho(mensagem) if completa else (sessao, 0, None)
         self.trilha.registrar(
             instante=escrever_instante(self.relogio()), endereco=endereco, papel=papel, estacao=estacao,
-            evento=evento, sentido=sentido, contador=contador, resultado=resultado, sessao=sessao,
-            etiqueta=etiqueta, resumo_conteudo=hashlib.sha256(conteudo).hexdigest() if conteudo else None)
+            evento=evento, sentido=sentido, resultado=resultado,
+            **{"sessao": None, "contador": 0, "etiqueta": None, "resumo_conteudo": None, **da_mensagem})
 
     def _retirar(self, destino: str, tipo: str) -> Quadro:
         try:
@@ -150,10 +156,10 @@ class Loja:
                 raise ErroAutenticacao("sem sessão: autentique antes")
             conteudo = sessoes[endereco].abrir(quadro.dados)
         except ErroAutenticacao as erro:
-            self._registrar(endereco, "mensagem", sentido, f"recusado: {erro}", quadro.dados)
+            self._registrar(endereco, "mensagem", sentido, f"recusado: {erro}", **_da_mensagem(quadro.dados))
             raise
         aberto = json.loads(conteudo)
-        self._registrar(endereco, aberto["evento"], sentido, "aceito", quadro.dados, conteudo)
+        self._registrar(endereco, aberto["evento"], sentido, "aceito", **_da_mensagem(quadro.dados, conteudo))
         return aberto
 
     def _enviar(self, endereco: str, evento: str, corpo: dict, do_hub: bool) -> dict:

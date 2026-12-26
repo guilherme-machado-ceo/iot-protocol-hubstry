@@ -28,11 +28,10 @@ RFC_CAMPOS = {"bn", "bt", "bu", "bv", "bs", "bver", "n", "u", "v", "vs", "vb", "
 
 def _valor(registro, base):
     valores = [c for c in ("v", "vs", "vb", "vd") if c in registro]
-    if not valores and "s" in registro:
-        return None
-    if len(valores) != 1:
-        raise ValueError("cada registro tem exatamente um valor")                 # seção 4.2
-    return registro["v"] + base["bv"] if valores == ["v"] else registro[valores[0]]
+    if len(valores) != 1:                                                         # seção 4.2; a soma "s" não é usada
+        raise ValueError("cada registro tem exatamente um valor")
+    valor = registro[valores[0]]
+    return valor + base["bv"] if "v" in registro else valor
 
 
 def _conferir_campos(registro, base):
