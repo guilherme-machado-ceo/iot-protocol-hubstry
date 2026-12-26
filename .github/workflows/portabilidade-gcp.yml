@@ -82,7 +82,7 @@ jobs:
 
       # Papel próprio da prova, só de leitura. O papel de deploy da produção não é usado aqui.
       - name: Credenciais AWS via OIDC (só leitura)
-        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ env.AWS_LEITURA_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
