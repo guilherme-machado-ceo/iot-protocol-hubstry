@@ -279,21 +279,28 @@ class Medicao(unittest.TestCase):
         self.assertEqual([sum(s[i] for s in cel["por_sala"].values()) for i in (0, 1)],
                          [900, cel["atual"]["certas"]["certos"]])
 
-    def test_resultados_versionados_fecham(self):
+    @staticmethod
+    def _medidos():
+        """(canal, versão, células) de tudo o que está em resultado-canais.json."""
+        r = json.loads((PASTA / "resultado-canais.json").read_text(encoding="utf-8"))["canais"]
+        return [(c, versao, r[c.nome][versao]) for c in escada.CANAIS for versao in c.snrs]
+
+    def test_resultados_versionados_cobrem_os_niveis_pedidos(self):
         r = json.loads((PASTA / "resultado-canais.json").read_text(encoding="utf-8"))
         self.assertEqual((r["quadros_por_celula"], r["conjunto"]), (900, "avaliacao"))
         self.assertEqual(list(r["canais"]), [c.nome for c in escada.CANAIS])
-        medidos = [(c, versao, r["canais"][c.nome][versao]) for c in escada.CANAIS for versao in c.snrs]
-        for c, versao, celulas in medidos:
+        self.assertEqual(sum(len(cs) for _, _, cs in self._medidos()), 119)
+        for c, versao, celulas in self._medidos():
             self.assertEqual(list(celulas), [escada._nome(db) for db in c.snrs[versao]])
-        celulas = [(c, versao, cel) for c, versao, cs in medidos for cel in cs.values()]
-        self.assertEqual(len(celulas), 119)
-        for c, versao, cel in celulas:
-            self._conferir_contagem(cel["atual"])
-            if versao == "v2":
-                self._conferir_v2(cel)
-            if c.sala:
-                self._conferir_salas(cel)
+
+    def test_contagens_versionadas_fecham(self):
+        for _, _, celulas in self._medidos():
+            for cel in celulas.values():
+                self._conferir_contagem(cel["atual"])
+        for cel in [x for _, versao, cs in self._medidos() if versao == "v2" for x in cs.values()]:
+            self._conferir_v2(cel)
+        for cel in [x for c, _, cs in self._medidos() if c.sala for x in cs.values()]:
+            self._conferir_salas(cel)
 
     def test_readme_repete_os_niveis_de_90_por_cento_do_json(self):
         r = json.loads((PASTA / "resultado-canais.json").read_text(encoding="utf-8"))

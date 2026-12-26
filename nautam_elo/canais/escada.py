@@ -204,29 +204,39 @@ def _tentar(sinal: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[Op
         return None, 0
 
 
+def _ler_um(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Optional[dict]:
+    """Um início achado, lido pelos dois receptores; None se o quadro está cortado."""
+    sensores = escuta.sensores
+    try:
+        medida = modem.demodular(audio, achado, PERFIL, (sensores[0].faixa[0], sensores[-1].faixa[1]))
+    except ValueError:
+        return None
+    atual = _lida(medida["simbolos"], sensores)
+    suave, tentativa = (atual, 0) if atual else _tentar(audio, achado, escuta)
+    return {"achado": achado, "medida": medida, "atual": atual, "suave": suave, "tentativa": tentativa}
+
+
+def _comparar(leituras: List[dict], qual: str, esperada: fm.Mensagem) -> Tuple[bool, bool]:
+    """(leu a mensagem esperada, aceitou alguma outra)."""
+    lidas = {x[qual] for x in leituras} - {None}
+    return esperada in lidas, bool(lidas - {esperada})
+
+
 def receber_v2(audio: np.ndarray, alvo: Alvo, x: Chegada) -> dict:
     """Receptor atual e receptor suave no mesmo quadro, com o diagnóstico de cada etapa do atual."""
-    sensores, esperada = v1.carregar_plano(), mensagem_de(alvo)
-    escuta = Escuta(PERFIL, sensores, esperada.minuto_unix + ATRASO_MIN)
-    causa, tentativa, atuais, suaves = "inicio", 0, [], []
+    esperada = mensagem_de(alvo)
+    escuta = Escuta(PERFIL, v1.carregar_plano(), esperada.minuto_unix + ATRASO_MIN)
     achados = modem.localizar(audio)
+    leituras = [y for y in (_ler_um(audio, a, escuta) for a in achados) if y]     # como o produto: lê todo início achado
     perto = min(achados, key=lambda a: abs(a.inicio - x.onde), default=None)
-    for a in achados:                                     # como o produto: todo início achado é lido
-        try:
-            medida = modem.demodular(audio, a, PERFIL, (sensores[0].faixa[0], sensores[-1].faixa[1]))
-        except ValueError:
-            continue                                      # quadro cortado
-        if a is perto and abs(a.inicio - x.onde) <= FOLGA_SIMBOLO:
-            causa = _causa(medida, esperada, x.relogio)
-        atual = suave = _lida(medida["simbolos"], sensores)
-        if atual is None:
-            suave, tentativa = _tentar(audio, a, escuta)
-        atuais.append(atual)
-        suaves.append(suave)
-    return {"sensor_id": alvo.indice, "causa": causa, "tentativa": tentativa,
-            "inicio": perto is not None and bool(abs(perto.inicio - x.onde) <= FOLGA_INICIO),
-            "mensagem": esperada in atuais, "errada": any(m not in (None, esperada) for m in atuais),
-            "suave": esperada in suaves, "suave_errada": any(m not in (None, esperada) for m in suaves)}
+    longe = abs(perto.inicio - x.onde) if perto else np.inf
+    no_lugar = [y for y in leituras if y["achado"] is perto and longe <= FOLGA_SIMBOLO]
+    certa, errada = _comparar(leituras, "atual", esperada)
+    suave, suave_errada = _comparar(leituras, "suave", esperada)
+    return {"sensor_id": alvo.indice, "inicio": bool(longe <= FOLGA_INICIO),
+            "causa": _causa(no_lugar[0]["medida"], esperada, x.relogio) if no_lugar else "inicio",
+            "tentativa": max((y["tentativa"] for y in leituras), default=0),
+            "mensagem": certa, "errada": errada, "suave": suave, "suave_errada": suave_errada}
 
 
 def _receber(versao: str, audio: np.ndarray, alvo: Alvo, x: Chegada) -> dict:

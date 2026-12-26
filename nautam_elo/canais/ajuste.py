@@ -14,9 +14,10 @@ from __future__ import annotations
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from itertools import combinations, product
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 
@@ -61,22 +62,29 @@ def _tentativas(trocas: int, apagaveis: int) -> int:
     return 2 ** trocas + len(list(combinations(range(apagaveis), 2)))
 
 
-def _recupera(recusados: List[list], variante: tuple, esperada: fm.Mensagem) -> tuple:
-    """(leu certo, leu errado) com as constantes da variante, nos inícios que o receptor atual recusou."""
-    trocas, apagaveis, eco, quadro_inteiro = variante
-    agora = esperada.minuto_unix + escada.ATRASO_MIN
+@contextmanager
+def _constantes(trocas: int, apagaveis: int, eco: float) -> Iterator[None]:
+    """O receptor suave com as constantes de uma variante, só dentro do bloco."""
     guardado = rs._TROCAS, rs._APAGADOS, rs.ECO_MAXIMO
     rs._TROCAS = [c for n in range(trocas + 1) for c in combinations(range(trocas), n)]
     rs._APAGADOS, rs.ECO_MAXIMO = list(combinations(range(apagaveis), 2)), eco
     try:
-        for energias in recusados:
-            palavras, aceita = rs.decidir(rs.simbolos(energias[0 if quadro_inteiro else 1]), VALIDOS, agora)
-            if aceita[0]:
-                certa = fm.decodificar([int(s) for s in palavras[0]]) == esperada
-                return certa, not certa
-        return False, False
+        yield
     finally:
         rs._TROCAS, rs._APAGADOS, rs.ECO_MAXIMO = guardado
+
+
+def _recupera(recusados: List[list], variante: tuple, esperada: fm.Mensagem) -> tuple:
+    """(leu certo, leu errado) com as constantes da variante, nos inícios que o receptor atual recusou."""
+    *constantes, quadro_inteiro = variante
+    agora = esperada.minuto_unix + escada.ATRASO_MIN
+    with _constantes(*constantes):
+        tentativas = [rs.decidir(rs.simbolos(e[0 if quadro_inteiro else 1]), VALIDOS, agora) for e in recusados]
+    aceitas = [palavras[0] for palavras, aceita in tentativas if aceita[0]]
+    if not aceitas:
+        return False, False
+    certa = fm.decodificar([int(s) for s in aceitas[0]]) == esperada
+    return certa, not certa
 
 
 SENSORES = v1.carregar_plano()
@@ -121,16 +129,20 @@ def rodar(tarefa: tuple) -> tuple:
     return c.nome, contas
 
 
+def _somar(celulas: List[dict]) -> dict:
+    def soma(chave: str, i: Optional[int] = None) -> int:
+        return sum(x[chave] if i is None else x[chave][i] for x in celulas)
+    return {"quadros": soma("quadros"), "atual": soma("atual"), **{v: [soma(v, 0), soma(v, 1)] for v in VARIANTES}}
+
+
 def medir() -> dict:
     with ProcessPoolExecutor() as fila:
         canais = dict(fila.map(rodar, CONDICOES))
     celulas = [x for c in canais.values() for x in c.values()]
-    total = {"quadros": sum(x["quadros"] for x in celulas), "atual": sum(x["atual"] for x in celulas),
-             **{v: [sum(x[v][0] for x in celulas), sum(x[v][1] for x in celulas)] for v in VARIANTES}}
     return {"conjunto": "ajuste", "repeticoes_a_partir_de": REPETICOES.start,
             "colunas": "por variante: [mensagens certas, erradas aceitas]",
             "tentativas_extras": {v: _tentativas(*x[:2]) for v, x in VARIANTES.items()},
-            "escolhida": ESCOLHIDA, "total": total, "canais": canais}
+            "escolhida": ESCOLHIDA, "total": _somar(celulas), "canais": canais}
 
 
 if __name__ == "__main__":
