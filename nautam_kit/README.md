@@ -42,7 +42,7 @@ python3 -m nautam_kit                      # cenário padrão
 python3 -m nautam_kit --ataques            # seis ataques recusados
 python3 -m nautam_kit --dispositivos 50    # capacidade matemática e tempo medido
 python3 -m nautam_kit --senml              # só as medidas, em SenML
-python3 -m unittest tests.python.test_kit  # os testes do kit
+python3 -m unittest discover -s tests/python -p 'test_kit*.py'  # os testes do kit
 ```
 
 Para gravar a trilha e conferi-la depois:

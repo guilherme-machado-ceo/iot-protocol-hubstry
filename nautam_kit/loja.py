@@ -207,6 +207,20 @@ class Resultado(NamedTuple):
                 "resumo_final": self.compromisso["resumo_final"], "autenticacao": self.compromisso["autenticacao"]}
 
 
+def _rodar_evento(loja: Loja, inicio: int, e: dict) -> dict:
+    loja.relogio.ir_para(inicio + e["t"])
+    if "de" in e:
+        endereco, enviar, sentido, origem = e["de"], loja.do_dispositivo, "dispositivo->hub", "dispositivo virtual"
+    else:
+        endereco, enviar, sentido, origem = e["para"], loja.do_hub, "hub->dispositivo", "hub virtual"
+    corpo = {campo: e[campo] for campo in ("medidas", "origem") if campo in e}
+    lido = enviar(endereco, e["evento"], corpo)
+    papel, estacao = loja.plano.identificar(endereco)
+    return {"t": e["t"], "instante": lido["instante"], "endereco": endereco, "papel": papel, "estacao": estacao,
+            "evento": lido["evento"], "sentido": sentido, "origem": lido.get("origem", origem),
+            "medidas": lido["medidas"]}
+
+
 def rodar_cenario(arquivo: Path = CENARIO, plano: Optional[Plano] = None, meio: Optional[Meio] = None) -> Resultado:
     """Autentica todos os dispositivos do plano e percorre os eventos do arquivo, na ordem e nos instantes dele."""
     cenario = json.loads(Path(arquivo).read_text(encoding="utf-8"))
@@ -214,18 +228,7 @@ def rodar_cenario(arquivo: Path = CENARIO, plano: Optional[Plano] = None, meio: 
     loja = Loja(plano, meio, RelogioVirtual(inicio))
     for item in loja.plano.dispositivos:
         loja.autenticar(item.endereco)
-    eventos = []
-    for e in cenario["eventos"]:
-        loja.relogio.ir_para(inicio + e["t"])
-        endereco = e["de"] if "de" in e else e["para"]
-        corpo = {"medidas": e["medidas"], **({"origem": e["origem"]} if "origem" in e else {})}
-        lido = (loja.do_dispositivo if "de" in e else loja.do_hub)(endereco, e["evento"], corpo)
-        papel, estacao = loja.plano.identificar(endereco)
-        eventos.append({"t": e["t"], "instante": lido["instante"], "endereco": endereco, "papel": papel,
-                        "estacao": estacao, "evento": lido["evento"],
-                        "sentido": "dispositivo->hub" if "de" in e else "hub->dispositivo",
-                        "origem": lido.get("origem", "dispositivo virtual" if "de" in e else "hub virtual"),
-                        "medidas": lido["medidas"]})
+    eventos = [_rodar_evento(loja, inicio, e) for e in cenario["eventos"]]
     chave = secrets.token_bytes(32)
     return Resultado(loja, inicio, eventos, para_senml(eventos, inicio), loja.trilha.compromisso(chave), chave)
 

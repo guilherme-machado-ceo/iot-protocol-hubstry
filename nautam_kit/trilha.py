@@ -79,25 +79,55 @@ class Laudo(NamedTuple):
                 "perceber registros retirados do fim, acrescentados no fim ou uma trilha refeita por inteiro.")
 
 
+def _tem_campos(registro: object) -> bool:
+    return (isinstance(registro, dict) and {"seq", "anterior", "resumo"} <= registro.keys()
+            and isinstance(registro["seq"], int))
+
+
+def _conferir_registro(r: dict, primeiro: bool, esperado: int, anterior: Optional[str]) -> List[str]:
+    achados = []
+    if r["seq"] != esperado:
+        causa = ("começo removido" if primeiro and r["seq"] > 1
+                 else "registro removido, acrescentado ou fora de ordem")
+        achados.append(f"traz o número {r['seq']}, e o esperado era {esperado} ({causa})")
+    if resumo(r) != r["resumo"]:
+        achados.append("conteúdo não confere com o resumo (registro alterado)")
+    if anterior is not None and r["anterior"] != anterior:
+        achados.append("não se liga ao registro anterior (corrente quebrada)")
+    return achados
+
+
 def _corrente(registros: List[dict]) -> List[str]:
     problemas, anterior, esperado = [], GENESE, 1
     for posicao, r in enumerate(registros, 1):
-        campos = isinstance(r, dict) and {"seq", "anterior", "resumo"} <= r.keys() and isinstance(r["seq"], int)
-        if not campos:
-            problemas.append(f"posição {posicao}: registro sem os campos da corrente")
+        if _tem_campos(r):
+            achados = _conferir_registro(r, posicao == 1, esperado, anterior)
+            # Compara com o vizinho: uma retirada gera um aviso só, e não um por registro.
+            anterior, esperado = r["resumo"], r["seq"] + 1
+        else:
+            achados = ["registro sem os campos da corrente"]
             anterior, esperado = None, posicao + 1
-            continue
-        if r["seq"] != esperado:      # compara com o vizinho: uma retirada gera um aviso só, e não um por registro
-            causa = ("começo removido" if posicao == 1 and r["seq"] > 1
-                     else "registro removido, acrescentado ou fora de ordem")
-            problemas.append(f"posição {posicao}: traz o número {r['seq']}, e o esperado era {esperado} ({causa})")
-        esperado = r["seq"] + 1
-        if resumo(r) != r["resumo"]:
-            problemas.append(f"posição {posicao}: conteúdo não confere com o resumo (registro alterado)")
-        if anterior is not None and r["anterior"] != anterior:
-            problemas.append(f"posição {posicao}: não se liga ao registro anterior (corrente quebrada)")
-        anterior = r["resumo"]
+        problemas += [f"posição {posicao}: {achado}" for achado in achados]
     return problemas
+
+
+def _compromisso_autentico(compromisso_: dict, chave: bytes) -> bool:
+    try:
+        eventos, final = int(compromisso_["eventos"]), str(compromisso_["resumo_final"])
+        return hmac.compare_digest(str(compromisso_["autenticacao"]), _etiqueta(chave, eventos, final))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
+def _conferir_fim(registros: List[dict], eventos: int, final: str) -> List[str]:
+    achados = []
+    if len(registros) != eventos:
+        causa = "removidos" if len(registros) < eventos else "acrescentados"
+        achados.append(f"a trilha tem {len(registros)} registros e o compromisso espera {eventos} (registros {causa})")
+    ultimo = registros[-1].get("resumo") if registros and isinstance(registros[-1], dict) else GENESE
+    if ultimo != final:
+        achados.append("o último registro não é o que o compromisso fixou")
+    return achados
 
 
 def verificar(registros: List[dict], compromisso_: Optional[dict] = None, chave: Optional[bytes] = None) -> Laudo:
@@ -105,20 +135,9 @@ def verificar(registros: List[dict], compromisso_: Optional[dict] = None, chave:
     problemas = _corrente(registros)
     if compromisso_ is None or chave is None:
         return Laudo(not problemas, False, problemas)
-    try:
-        eventos, final = int(compromisso_["eventos"]), str(compromisso_["resumo_final"])
-        autentico = hmac.compare_digest(str(compromisso_["autenticacao"]), _etiqueta(chave, eventos, final))
-    except (KeyError, TypeError, ValueError, OverflowError):
-        autentico = False
-    if not autentico:
+    if not _compromisso_autentico(compromisso_, chave):
         return Laudo(False, False, problemas + ["compromisso não confere com a chave: foi alterado ou a chave é outra"])
-    if len(registros) < eventos:
-        problemas.append(f"a trilha tem {len(registros)} registros e o compromisso espera {eventos} (registros removidos)")
-    elif len(registros) > eventos:
-        problemas.append(f"a trilha tem {len(registros)} registros e o compromisso espera {eventos} (registros acrescentados)")
-    ultimo = registros[-1].get("resumo") if registros and isinstance(registros[-1], dict) else GENESE
-    if ultimo != final:
-        problemas.append("o último registro não é o que o compromisso fixou")
+    problemas += _conferir_fim(registros, int(compromisso_["eventos"]), compromisso_["resumo_final"])
     return Laudo(not problemas, True, problemas)
 
 

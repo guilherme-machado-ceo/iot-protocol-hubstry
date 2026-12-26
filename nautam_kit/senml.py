@@ -29,25 +29,28 @@ _NOME = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-:./_]*")
 ABSOLUTO = 2 ** 28
 
 
+def _valor(medida: dict) -> dict:
+    if "texto" in medida:
+        return {"vs": str(medida["texto"])}
+    if medida["unidade"] not in UNIDADES:
+        raise ValueError(f"unidade fora do registro da RFC 8428: {medida['unidade']}")
+    return {"u": medida["unidade"], "v": medida["valor"]}
+
+
+def _registro(evento: dict, medida: dict) -> dict:
+    nome = f"{evento['endereco']}/{medida['nome']}"
+    if not _NOME.fullmatch(NOME_BASE + nome):
+        raise ValueError(f"nome fora dos caracteres da RFC 8428: {nome}")
+    return {"n": nome, **_valor(medida), "t": evento["t"]}
+
+
 def para_senml(eventos: List[dict], inicio: int) -> List[dict]:
     """Um registro SenML por medida, em ordem de tempo. `inicio` é o instante base, em segundos Unix."""
     if inicio < ABSOLUTO:
         raise ValueError("o instante base precisa ser absoluto (a partir de 2**28 segundos Unix)")
-    pacote: List[dict] = []
-    for evento in sorted(eventos, key=lambda e: e["t"]):
+    for evento in eventos:
         razao(evento["endereco"])
-        for medida in evento["medidas"]:
-            registro = {"n": f"{evento['endereco']}/{medida['nome']}"}
-            if not _NOME.fullmatch(NOME_BASE + registro["n"]):
-                raise ValueError(f"nome fora dos caracteres da RFC 8428: {registro['n']}")
-            if "texto" in medida:
-                registro["vs"] = str(medida["texto"])
-            else:
-                if medida["unidade"] not in UNIDADES:
-                    raise ValueError(f"unidade fora do registro da RFC 8428: {medida['unidade']}")
-                registro.update(u=medida["unidade"], v=medida["valor"])
-            registro["t"] = evento["t"]
-            pacote.append(registro)
+    pacote = [_registro(e, medida) for e in sorted(eventos, key=lambda e: e["t"]) for medida in e["medidas"]]
     if pacote:
         pacote[0] = {"bn": NOME_BASE, "bt": inicio, **pacote[0]}
     return pacote

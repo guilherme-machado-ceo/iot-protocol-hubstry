@@ -98,33 +98,50 @@ class Plano:
         return [e for e in self.enderecos(PAPEL_ESTACAO) if all(e in estacoes for estacoes in por_papel)]
 
 
+def _ler_papeis(raizes: Dict[str, str]) -> Dict[str, Fraction]:
+    papeis = {papel: razao(raiz) for papel, raiz in raizes.items()}
+    if PAPEL_ESTACAO not in papeis:
+        raise ErroPlano(f"o plano precisa do papel {PAPEL_ESTACAO!r}")
+    for papel, raiz in papeis.items():
+        outras = [r for p, r in papeis.items() if p != papel]
+        if raiz == HUB or any(descende(raiz, outra) for outra in outras):
+            raise ErroPlano(f"o intervalo do papel {papel} se sobrepõe a outro ou ao hub")
+    return papeis
+
+
+def _ler_item(plano: Plano, endereco: str, papel: str) -> Item:
+    if papel not in plano.papeis:
+        raise ErroPlano(f"papel desconhecido: {papel}")
+    achado, estacao = plano.identificar(endereco)
+    if achado != papel:
+        raise ErroPlano(f"endereço {endereco} fora do intervalo do papel {papel}")
+    return Item(endereco, papel, estacao)
+
+
+def _exigir_enderecos_unicos(itens: List[Item]) -> None:
+    vistos = set()
+    for item in itens:
+        if item.endereco in vistos:
+            raise ErroPlano(f"endereço repetido: {item.endereco}")
+        vistos.add(item.endereco)
+
+
+def _exigir_estacoes(itens: List[Item]) -> None:
+    estacoes = {i.endereco for i in itens if i.papel == PAPEL_ESTACAO}
+    for item in itens:
+        if item.estacao not in estacoes:
+            raise ErroPlano(f"o dispositivo {item.endereco} pertence à estação {item.estacao}, que não está no plano")
+
+
 def montar(dados: dict) -> Plano:
     """Confere o plano pela matemática da árvore e devolve-o pronto para uso."""
     if dados.get("hub") != texto(HUB):
         raise ErroPlano("o hub fica na fundamental 1/1")
-    papeis = {papel: razao(raiz) for papel, raiz in dados["papeis"].items()}
-    if PAPEL_ESTACAO not in papeis:
-        raise ErroPlano(f"o plano precisa do papel {PAPEL_ESTACAO!r}")
-    for p, raiz in papeis.items():
-        if raiz == HUB or any(q != p and descende(raiz, outra) for q, outra in papeis.items()):
-            raise ErroPlano(f"o intervalo do papel {p} se sobrepõe a outro ou ao hub")
-    plano, itens, vistos = Plano(papeis, ()), [], set()
-    for d in dados["dispositivos"]:
-        endereco, papel = d["endereco"], d["papel"]
-        if papel not in papeis:
-            raise ErroPlano(f"papel desconhecido: {papel}")
-        if razao(endereco) in vistos:
-            raise ErroPlano(f"endereço repetido: {endereco}")
-        vistos.add(razao(endereco))
-        achado, estacao = plano.identificar(endereco)
-        if achado != papel:
-            raise ErroPlano(f"endereço {endereco} fora do intervalo do papel {papel}")
-        itens.append(Item(endereco, papel, estacao))
-    estacoes = {i.endereco for i in itens if i.papel == PAPEL_ESTACAO}
-    for i in itens:
-        if i.estacao not in estacoes:
-            raise ErroPlano(f"o dispositivo {i.endereco} pertence à estação {i.estacao}, que não está no plano")
-    return Plano(papeis, tuple(itens))
+    plano = Plano(_ler_papeis(dados["papeis"]), ())
+    itens = [_ler_item(plano, d["endereco"], d["papel"]) for d in dados["dispositivos"]]
+    _exigir_enderecos_unicos(itens)
+    _exigir_estacoes(itens)
+    return Plano(plano.papeis, tuple(itens))
 
 
 def carregar_plano(arquivo: Path = ARQUIVO) -> Plano:
@@ -142,12 +159,9 @@ def plano_para(n: int, base: Optional[Plano] = None) -> Plano:
     total = sum(base.capacidade().values())
     if n > total:
         raise ErroPlano(f"{n} dispositivos não cabem: o plano comporta {total} endereços distintos")
-    por_estacao: Dict[str, List[Item]] = {e: [] for e in base.enderecos(PAPEL_ESTACAO)}
-    for papel in base.papeis:      # em cada estação: primeiro ela, depois os dispositivos dela
-        for endereco in base.enderecos(papel):
-            estacao = base.identificar(endereco)[1]
-            por_estacao[estacao].append(Item(endereco, papel, estacao))
-    itens = [item for grupo in por_estacao.values() for item in grupo]
+    ordem = {estacao: i for i, estacao in enumerate(base.enderecos(PAPEL_ESTACAO))}
+    itens = [_ler_item(base, endereco, papel) for papel in base.papeis for endereco in base.enderecos(papel)]
+    itens.sort(key=lambda item: ordem[item.estacao])      # ordenação estável: em cada estação, a ordem dos papéis
     return Plano(base.papeis, tuple(itens[:n]))
 
 
