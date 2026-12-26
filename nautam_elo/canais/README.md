@@ -19,7 +19,7 @@ python3 -m nautam_elo.v2.receber_suave sinal-v2.wav --agora 2026-12-22T10:30Z
 
 O primeiro argumento é o arquivo de saída; os resultados versionados ficam em
 `nautam_elo/canais/`. Tempos em 2 núcleos, com um fio de cálculo por processo
-(`OPENBLAS_NUM_THREADS=1`): escada 48 min, ensaio 4 min, ajuste 2 min, aceite 8 min.
+(`OPENBLAS_NUM_THREADS=1`): escada 48 min, ensaio 4 min, ajuste 2 min, aceite 10 min.
 Os testes novos (`nautam_elo/testes/test_canais.py`) não usam rede nem os bancos.
 
 ## Canais
@@ -111,7 +111,8 @@ inteiro, desconto do eco do símbolo anterior, troca dos 4 símbolos menos
 confiáveis pela segunda opção e apagamento, dois a dois, dos 3 menos confiáveis.
 Uma tentativa extra só vale com CRC-16 (código de verificação de erro) certo,
 endereço do plano e minuto entre 180 minutos antes e 10 depois da hora
-informada. Sem `--agora` ele é igual ao receptor atual.
+informada. Sem `--agora` ele lê o mesmo que o receptor atual; a saída só tem a
+mais o campo `tentativa`, sempre 0.
 
 Os parâmetros foram escolhidos em `ajuste.py`, com 8 salas, 12 ruídos e
 sementes que não entram na avaliação (`resultado-ajuste.json`).
@@ -124,10 +125,13 @@ ensaio, só a etapa de decisão):
 | A: sequências aleatórias | 10 milhões | 12 | 0 | 1,20 por milhão | 1,20 por milhão | 2,10 por milhão |
 | B: quadro real com 2 a 4 símbolos trocados, confiança sem informação | 10 milhões | 87 | 85 | 8,70 por milhão | 17,20 por milhão | 19,97 por milhão |
 | C: como B, com os trocados entre os menos confiáveis | 10 milhões | 76 | 48 | 7,60 por milhão | 12,40 por milhão | 14,78 por milhão |
-| D: como B, com exatamente 3 símbolos trocados (pior caso) | 10 milhões | 187 | 84 | 18,70 por milhão | 27,10 por milhão | 30,52 por milhão |
+| D: como B, com exatamente 3 símbolos trocados | 10 milhões | 187 | 84 | 18,70 por milhão | 27,10 por milhão | 30,52 por milhão |
+| E: como B, com exatamente 2 símbolos trocados | 10 milhões | 0 | 109 | 0,00 por milhão | 10,90 por milhão | 13,15 por milhão |
 
-O receptor atual nunca aceita errado um quadro com 2 símbolos trocados; o suave
-aceita, em cerca de 9 por milhão. É o custo das tentativas extras.
+A maior taxa observada entre os cenários ensaiados é a do D. Isso não prova que
+seja o pior caso possível: os ensaios sorteiam símbolos, sem passar por áudio, e
+um canal real pode errar de outro jeito. O E mostra o custo das tentativas
+extras: com 2 símbolos trocados, só elas aceitam mensagem errada.
 
 ## Bancos de áudio
 

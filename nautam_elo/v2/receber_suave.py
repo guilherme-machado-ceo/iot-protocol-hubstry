@@ -14,7 +14,7 @@ Cada tentativa extra é mais uma chance de aceitar mensagem errada, porque só o
 CRC-16 (código de verificação de erro, de 16 bits) confere. Por isso as
 tentativas extras são poucas (19 por quadro) e só valem com endereço do plano e
 minuto plausível: perto da hora do relógio de quem recebe (`JANELA_MIN`). Sem
-`--agora` este receptor é igual ao atual. O aceite indevido medido está em
+`--agora` este receptor lê o mesmo que o atual. O aceite indevido medido está em
 canais/resultado-aceite.json; os parâmetros foram escolhidos em salas, ruídos e
 sementes de ajuste, separados dos de avaliação (canais/escada.py).
 """
@@ -121,8 +121,17 @@ def enderecos_validos(sensores: List[v1.Sensor]) -> np.ndarray:
     return np.array([n // fm.VALORES in do_plano for n in range(1 << 14)])
 
 
-def decidir(opcoes: Opcoes, validos: np.ndarray, agora: Optional[int]) -> Tuple[np.ndarray, np.ndarray]:
-    """Tentativas extras, linha a linha. Devolve as palavras e o número da tentativa aceita (0: nenhuma)."""
+def exigir_minuto(agora: object) -> None:
+    if type(agora) is not int:
+        raise TypeError("as tentativas extras precisam da hora de quem recebe, em minutos Unix inteiros")
+
+
+def decidir(opcoes: Opcoes, validos: np.ndarray, agora: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Tentativas extras, linha a linha. Devolve as palavras e o número da tentativa aceita (0: nenhuma).
+
+    A hora é obrigatória: sem ela não há minuto plausível a exigir.
+    """
+    exigir_minuto(agora)
     primeira, segunda, ordem = opcoes
     linhas = np.arange(len(primeira))
     aceita = np.zeros(len(primeira), dtype=np.int64)
@@ -216,7 +225,12 @@ def ler(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[dict, 
 
 
 def receber(audio: np.ndarray, perfil: fm.Perfil = fm.Perfil(), agora: Optional[int] = None) -> Dict[str, list]:
-    """Como v2.receber.receber, com as tentativas extras quando `agora` (minuto Unix) é dado."""
+    """Como v2.receber.receber, com as tentativas extras quando `agora` (minuto Unix) é dado.
+
+    Cada leitura traz a mais o campo `tentativa` (0: a leitura do receptor atual).
+    """
+    if agora is not None:
+        exigir_minuto(agora)
     escuta = Escuta(perfil, v1.carregar_plano(), agora)
     leituras, rejeitados = [], []
     for achado in modem.localizar(audio):

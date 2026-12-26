@@ -42,6 +42,15 @@
    "taxa_do_atual": 1.87e-05,
    "taxa_do_suave": 2.71e-05,
    "limite_superior_95_do_suave": 3.052423746328173e-05
+  },
+  "E": {
+   "sequencias": 10000000,
+   "erradas_aceitas_pelo_receptor_atual": 0,
+   "erradas_aceitas_a_mais_pelas_tentativas_extras": 109,
+   "certas_recuperadas_pelas_extras": 602594,
+   "taxa_do_atual": 0.0,
+   "taxa_do_suave": 1.09e-05,
+   "limite_superior_95_do_suave": 1.3147313980159368e-05
   }
  }
 }

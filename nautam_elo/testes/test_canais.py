@@ -107,6 +107,14 @@ class Decisao(unittest.TestCase):
             aceita = rs.decidir(opcoes, VALIDOS, MSG.minuto_unix + minutos)[1][0]
             self.assertEqual(bool(aceita), vale, minutos)
 
+    def test_tentativa_extra_exige_a_hora(self):
+        _, opcoes = self._dois_erros()
+        for ruim in (None, True, 29965590.0, "29965590"):
+            with self.assertRaisesRegex(TypeError, "hora de quem recebe"):
+                rs.decidir(opcoes, VALIDOS, ruim)
+        with self.assertRaisesRegex(TypeError, "hora de quem recebe"):
+            rs.receber(np.zeros(48000), agora="2026-12-22T10:30Z")
+
     def test_tentativa_extra_exige_endereco_do_plano(self):
         _, opcoes = self._dois_erros()
         self.assertFalse(rs.decidir(opcoes, np.zeros(1 << 14, dtype=bool), AGORA)[1][0])
@@ -325,10 +333,26 @@ class Medicao(unittest.TestCase):
         r = json.loads((PASTA / "resultado-aceite.json").read_text(encoding="utf-8"))
         self.assertEqual(r["tentativas_extras_por_quadro"], rs.TENTATIVAS)
         self.assertEqual(r["janela_do_minuto"], list(rs.JANELA_MIN))
-        self.assertEqual(list(r["ensaios"]), list("ABCD"))
-        for ensaio in r["ensaios"].values():
-            self.assertGreaterEqual(ensaio["sequencias"], 10_000_000)
-            self.assertLess(ensaio["limite_superior_95_do_suave"], 1e-4)
+        self.assertEqual(list(r["ensaios"]), list("ABCDE"))
+        for ensaio in r["ensaios"].values():           # as taxas são refeitas a partir das contagens
+            n, atual = ensaio["sequencias"], ensaio["erradas_aceitas_pelo_receptor_atual"]
+            suave = atual + ensaio["erradas_aceitas_a_mais_pelas_tentativas_extras"]
+            self.assertGreaterEqual(n, 10_000_000)
+            self.assertAlmostEqual(ensaio["taxa_do_atual"], atual / n, places=12)
+            self.assertAlmostEqual(ensaio["taxa_do_suave"], suave / n, places=12)
+            self.assertAlmostEqual(ensaio["limite_superior_95_do_suave"], aceite.limite_superior(suave, n), places=12)
+            self.assertLess(aceite.limite_superior(suave, n), 1e-4)
+        self.assertEqual(r["ensaios"]["E"]["erradas_aceitas_pelo_receptor_atual"], 0)
+
+    def test_readme_repete_as_contagens_do_aceite(self):
+        r = json.loads((PASTA / "resultado-aceite.json").read_text(encoding="utf-8"))["ensaios"]
+        linhas = (PASTA / "README.md").read_text(encoding="utf-8").splitlines()
+        for nome, e in r.items():
+            linha = next(x for x in linhas if x.startswith(f"| {nome}: "))
+            atual, extra = e["erradas_aceitas_pelo_receptor_atual"], e["erradas_aceitas_a_mais_pelas_tentativas_extras"]
+            self.assertIn(f"| {atual} | {extra} |", linha)
+            for taxa in (e["taxa_do_atual"], e["taxa_do_suave"], e["limite_superior_95_do_suave"]):
+                self.assertIn(f"{taxa * 1e6:.2f} por milhão".replace(".", ","), linha)
 
     def test_ajuste_nao_usa_quadro_de_avaliacao(self):
         r = json.loads((PASTA / "resultado-ajuste.json").read_text(encoding="utf-8"))

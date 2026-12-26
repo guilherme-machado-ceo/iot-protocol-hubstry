@@ -204,14 +204,14 @@ def _tentar(sinal: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[Op
         return None, 0
 
 
-def _ler_um(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Optional[dict]:
-    """Um início achado, lido pelos dois receptores; None se o quadro está cortado."""
+def _ler_um(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> dict:
+    """Um início achado, lido pelos dois receptores, na mesma ordem de receber_suave.ler."""
     sensores = escuta.sensores
     try:
         medida = modem.demodular(audio, achado, PERFIL, (sensores[0].faixa[0], sensores[-1].faixa[1]))
-    except ValueError:
-        return None
-    atual = _lida(medida["simbolos"], sensores)
+        atual = _lida(medida["simbolos"], sensores)
+    except ValueError:                                # o receptor atual recusou; o suave ainda tenta
+        medida = atual = None
     suave, tentativa = (atual, 0) if atual else _tentar(audio, achado, escuta)
     return {"achado": achado, "medida": medida, "atual": atual, "suave": suave, "tentativa": tentativa}
 
@@ -227,10 +227,10 @@ def receber_v2(audio: np.ndarray, alvo: Alvo, x: Chegada) -> dict:
     esperada = mensagem_de(alvo)
     escuta = Escuta(PERFIL, v1.carregar_plano(), esperada.minuto_unix + ATRASO_MIN)
     achados = modem.localizar(audio)
-    leituras = [y for y in (_ler_um(audio, a, escuta) for a in achados) if y]     # como o produto: lê todo início achado
+    leituras = [_ler_um(audio, a, escuta) for a in achados]     # como o produto: lê todo início achado
     perto = min(achados, key=lambda a: abs(a.inicio - x.onde), default=None)
     longe = abs(perto.inicio - x.onde) if perto else np.inf
-    no_lugar = [y for y in leituras if y["achado"] is perto and longe <= FOLGA_SIMBOLO]
+    no_lugar = [y for y in leituras if y["achado"] is perto and y["medida"] and longe <= FOLGA_SIMBOLO]
     certa, errada = _comparar(leituras, "atual", esperada)
     suave, suave_errada = _comparar(leituras, "suave", esperada)
     return {"sensor_id": alvo.indice, "inicio": bool(longe <= FOLGA_INICIO),
