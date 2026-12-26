@@ -74,16 +74,24 @@ class Autenticacao(Base):
         d = self.hub.desafiar("sensor-pele")
         r = self.sensor.responder(d)
         c, _ = self.hub.conferir("sensor-pele", r)
-        self.assertEqual((len(d), len(r), len(c)), (21, 65, 32))
+        self.assertEqual((len(d), len(r), len(c)), (37, 81, 32))
 
     def test_resposta_repetida(self):
         r = self.sensor.responder(self.hub.desafiar("sensor-pele"))
         self.hub.conferir("sensor-pele", r)
         self.recusa("já usado", self.hub.conferir, "sensor-pele", r)
 
-    def test_resposta_errada_tambem_gasta_o_desafio(self):
+    def test_resposta_forjada_nao_estraga_a_verdadeira(self):
         r = self.sensor.responder(self.hub.desafiar("sensor-pele"))
         self.recusa("prova", self.hub.conferir, "sensor-pele", r[:-1] + bytes([r[-1] ^ 1]))
+        self.hub.conferir("sensor-pele", r)
+
+    def test_resposta_aceita_nao_repete_nem_na_beira_do_prazo(self):
+        r = self.sensor.responder(self.hub.desafiar("sensor-pele"))
+        self.relogio.agora += hsl_auth.VALIDADE_DESAFIO_S - 0.01
+        self.hub.conferir("sensor-pele", r)
+        self.novo("outro")
+        self.abrir(self.novo("mais-um"))     # limpa a lista de usados
         self.recusa("já usado", self.hub.conferir, "sensor-pele", r)
 
     def test_desafio_vencido(self):
@@ -92,7 +100,7 @@ class Autenticacao(Base):
         self.recusa("vencido", self.hub.conferir, "sensor-pele", r)
 
     def test_qualquer_byte_alterado_na_resposta(self):
-        for i in range(65):
+        for i in range(81):
             r = bytearray(self.sensor.responder(self.hub.desafiar("sensor-pele")))
             r[i] ^= 1
             with self.subTest(byte=i), self.assertRaises(ErroAutenticacao):
@@ -115,6 +123,7 @@ class Autenticacao(Base):
         falso.cadastrar("sensor-pele")
         self.sensor.responder(falso.desafiar("sensor-pele"))
         self.recusa("hub não reconhecido", self.sensor.concluir, bytes(32))
+        self.relogio.agora += hsl_auth.VALIDADE_DESAFIO_S
         self.recusa("nenhuma", self.sensor.concluir, bytes(32))
 
     def test_resposta_devolvida_como_confirmacao(self):
@@ -127,17 +136,32 @@ class Autenticacao(Base):
         self.recusa("prova", outro.conferir, "sensor-pele", self.sensor.responder(outro.desafiar("sensor-pele")))
 
     def test_formatos_invalidos(self):
-        for ruim in (b"", b"\x01", bytes(65), b"\x02" + bytes(64), bytes(66)):
+        for ruim in (b"", b"\x01", bytes(81), b"\x02" + bytes(80), bytes(82)):
             with self.subTest(tamanho=len(ruim)):
                 self.recusa("formato", self.hub.conferir, "sensor-pele", ruim)
                 self.recusa("formato", self.sensor.responder, ruim)
 
-    def test_desafios_pendentes_tem_teto_e_vencem(self):
-        for _ in range(hsl_auth.MAX_DESAFIOS):
+    def test_pedidos_em_excesso_nao_ocupam_memoria_nem_bloqueiam_outros(self):
+        for _ in range(5000):
             self.hub.desafiar("sensor-pele")
-        self.recusa("demais", self.hub.desafiar, "sensor-pele")
-        self.relogio.agora += hsl_auth.VALIDADE_DESAFIO_S
-        self.hub.desafiar("sensor-pele")
+        self.assertEqual(len(self.hub._usados), 0)
+        self.abrir(self.novo("balanca"))
+        self.abrir()
+
+    def test_desafio_falso_nao_apaga_a_troca_verdadeira(self):
+        c, no_hub = self.hub.conferir("sensor-pele", self.sensor.responder(self.hub.desafiar("sensor-pele")))
+        self.sensor.responder(b"\x01\x00\x00\x00\x01" + bytes(32))
+        self.recusa("hub não reconhecido", self.sensor.concluir, bytes(32))
+        self.assertEqual(no_hub.abrir(self.sensor.concluir(c).selar(b"ok")), b"ok")
+
+    def test_tipo_errado_e_recusado_como_erro_de_autenticacao(self):
+        hub, sensor = self.abrir()
+        self.sensor.responder(self.hub.desafiar("sensor-pele"))
+        for ruim in (None, "texto", 7, bytearray(81)):
+            with self.subTest(ruim=ruim):
+                for f in (hub.abrir, self.sensor.responder, self.sensor.concluir):
+                    self.recusa("bytes", f, ruim)
+                self.recusa("bytes", self.hub.conferir, "sensor-pele", ruim)
 
 
 class Mensagens(Base):
@@ -168,6 +192,29 @@ class Mensagens(Base):
         guardada = antiga.selar(b"dose=2ml")
         nova, _ = self.abrir()
         self.recusa("outra sessão", nova.abrir, guardada)
+
+    def test_retransmitir_autenticacao_nao_derruba_a_sessao_em_uso(self):
+        # Um terceiro sem chave leva desafio e resposta de um lado a outro e some com a confirmação.
+        hub, sensor = self.abrir()
+        self.hub.conferir("sensor-pele", self.sensor.responder(self.hub.desafiar("sensor-pele")))
+        self.assertEqual(hub.abrir(sensor.selar(b"ok")), b"ok")
+        self.assertEqual(sensor.abrir(hub.selar(b"ok")), b"ok")
+
+    def test_sessao_antiga_acaba_no_hub_quando_a_nova_e_usada(self):
+        antiga_hub, antiga = self.abrir()
+        guardada = antiga.selar(b"dose=2ml")
+        hub, sensor = self.abrir()
+        hub.abrir(sensor.selar(b"ok"))
+        self.recusa("encerrada", antiga_hub.abrir, guardada)
+        self.recusa("encerrada", antiga_hub.selar, b"x")
+
+    def test_mensagem_perdida_e_contada(self):
+        hub, sensor = self.abrir()
+        hub.abrir(sensor.selar(b"1"))
+        self.assertEqual(hub.perdidas, 0)
+        sensor.selar(b"2"), sensor.selar(b"3")
+        hub.abrir(sensor.selar(b"4"))
+        self.assertEqual(hub.perdidas, 2)
 
     def test_truncada_ou_vazia(self):
         hub, sensor = self.abrir()
@@ -248,10 +295,69 @@ class Rotacao(Base):
         r = self.sensor.responder(self.hub.desafiar("sensor-pele"))
         self.hub.revogar("sensor-pele")
         self.recusa("encerrada", hub.abrir, sensor.selar(b"x"))
-        self.recusa("desconhecido", self.hub.conferir, "sensor-pele", r)
+        self.recusa("não autorizado", self.hub.conferir, "sensor-pele", r)
         self.recusa("não autorizado", self.hub.desafiar, "sensor-pele")
         with self.assertRaisesRegex(ValueError, "revogado"):
             self.hub.cadastrar("sensor-pele")
+
+
+class Reinicio(Base):
+    def setUp(self):
+        super().setUp()
+        self.guardados = []
+        self.hub = Hub(MESTRA, "loja-01", self.relogio, guardar=self.guardados.append)
+        self.sensor = self.novo("sensor-pele")
+
+    def reiniciar(self, estado=None):
+        self.hub = Hub(MESTRA, "loja-01", self.relogio, estado or self.guardados[-1], self.guardados.append)
+
+    def test_revogacao_sobrevive(self):
+        self.hub.revogar("sensor-pele")
+        self.reiniciar()
+        self.recusa("não autorizado", self.hub.desafiar, "sensor-pele")
+        with self.assertRaisesRegex(ValueError, "revogado"):
+            self.hub.cadastrar("sensor-pele")
+
+    def test_rotacao_sobrevive_e_o_dispositivo_volta(self):
+        self.hub.rotacionar("sensor-pele")
+        self.abrir()
+        self.reiniciar()
+        hub, sensor = self.abrir()
+        self.assertEqual(hub.abrir(sensor.selar(b"ok")), b"ok")
+
+    def test_desafio_e_sessao_nao_sobrevivem(self):
+        _, sensor = self.abrir()
+        r = self.sensor.responder(self.hub.desafiar("sensor-pele"))
+        self.reiniciar()
+        self.recusa("desconhecido", self.hub.conferir, "sensor-pele", r)
+        nova, _ = self.abrir()
+        self.recusa("encerrada", sensor.selar, b"x")
+
+    def test_estado_alterado_ou_de_outro_hub(self):
+        estado = self.guardados[-1]
+        for i in range(0, len(estado), 7):
+            with self.subTest(byte=i):
+                self.recusa("estado", self.reiniciar, estado[:i] + bytes([estado[i] ^ 1]) + estado[i + 1:])
+        self.recusa("estado", Hub, MESTRA, "loja-02", self.relogio, estado)
+        self.recusa("estado", Hub, b"\x02" * 32, "loja-01", self.relogio, estado)
+        self.assertNotIn(MESTRA, estado)
+
+    def test_se_nao_consegue_guardar_a_mudanca_nao_vale(self):
+        def falhar(_):
+            raise OSError("disco cheio")
+        hub, sensor = self.abrir()
+        self.hub._guardar = falhar
+        for f, a in ((self.hub.revogar, "sensor-pele"), (self.hub.rotacionar, "sensor-pele"), (self.hub.cadastrar, "novo")):
+            with self.assertRaises(OSError):
+                f(a)
+        self.assertEqual(hub.abrir(sensor.selar(b"ok")), b"ok")
+        self.recusa("não autorizado", self.hub.desafiar, "novo")
+
+    def test_cadastrar_de_novo_nao_volta_a_epoca(self):
+        self.hub.rotacionar("sensor-pele")
+        self.reiniciar()
+        self.hub.cadastrar("sensor-pele")
+        self.assertEqual(self.hub.rotacionar("sensor-pele"), 3)
 
 
 class Fase(unittest.TestCase):

@@ -1,34 +1,42 @@
 """HSL: autenticação desafio-resposta e mensagens íntegras entre hub e dispositivo.
 
-    1. hub -> dispositivo   desafio   (época, número aleatório do hub)
-    2. dispositivo -> hub   resposta  (número aleatório do dispositivo, prova)
+    1. hub -> dispositivo   desafio   (época, número do hub)
+    2. dispositivo -> hub   resposta  (número do dispositivo, prova)
     3. hub -> dispositivo   confirmação
 
 As provas são HMAC-SHA-256 com chaves derivadas por HKDF. Depois da troca, cada
 lado tem uma sessão com uma chave por sentido.
 
-O que protege contra repetição não é o HMAC, e sim o estado guardado: cada
-desafio vale uma vez e por poucos segundos, e cada mensagem traz um contador que
-só pode crescer.
+O que protege contra repetição não é o HMAC, e sim o estado: cada resposta aceita
+vale uma vez, o desafio vence em segundos, e cada mensagem traz um contador que só
+cresce. O hub não guarda desafios em aberto: ele os reconhece por uma etiqueta
+própria. Pedidos em excesso não ocupam memória nem bloqueiam outros dispositivos,
+e uma resposta forjada não estraga a verdadeira.
+
+Rotação e revogação só sobrevivem a um reinício se o estado do hub for guardado:
+ver o parâmetro `guardar`. Desafios e sessões não sobrevivem, de propósito.
+
+Cada lado aceita só a sessão mais recente. No hub, a troca acontece na primeira
+mensagem autêntica da sessão nova, para que ninguém derrube a atual apenas
+retransmitindo uma autenticação. Rotação e revogação valem no hub no mesmo
+instante, mas o dispositivo não é avisado: ele segue selando na sessão antiga, e o
+hub recusa, até nova autenticação, vencimento ou encerrar().
 
 Limites: não há cifra (o conteúdo é autêntico, não secreto) nem mecanismo
-pós-quântico. O estado fica na memória do hub; se ele reinicia, desafios e
-sessões anteriores deixam de valer. Experimental, sem análise independente.
-
-Cada lado aceita só a sessão mais recente. Rotação e revogação valem no hub no
-mesmo instante, mas o dispositivo não é avisado: ele segue selando na sessão
-antiga, e o hub recusa. Do lado dele, a sessão acaba na próxima autenticação, no
-vencimento ou por encerrar().
+pós-quântico. Quem controla o meio sempre pode impedir a comunicação.
+Experimental, sem análise independente.
 """
 
 from __future__ import annotations
 
 import hmac
+import json
 import secrets
 import struct
 import time
+from collections import deque
 from dataclasses import dataclass
-from typing import Callable, Dict, NamedTuple, Optional, Tuple
+from typing import Callable, Deque, Dict, NamedTuple, Optional, Set, Tuple
 
 from .key_rotation import chave_da_epoca, chave_do_dispositivo, exigir_chave, hkdf, juntar
 
@@ -38,11 +46,12 @@ TAM_PROVA = 32
 TAM_ETIQUETA = 16
 VALIDADE_DESAFIO_S = 30.0
 VALIDADE_SESSAO_S = 3600.0
-MAX_DESAFIOS = 1024
+MAX_EM_CURSO = 4
 MAX_ID = 32
 
-_DESAFIO = struct.Struct(f">BI{TAM_ALEATORIO}s")
-_RESPOSTA = struct.Struct(f">B{TAM_ALEATORIO}s{TAM_ALEATORIO}s{TAM_PROVA}s")
+_NUMERO_HUB = struct.Struct(">Q8s16s")    # instante em ms, aleatório, etiqueta do hub
+_DESAFIO = struct.Struct(">BI32s")
+_RESPOSTA = struct.Struct(f">B32s{TAM_ALEATORIO}s{TAM_PROVA}s")
 _CABECALHO = struct.Struct(">B8sBQ")      # versão, sessão, sentido, contador
 _HUB, _DISPOSITIVO = 0, 1
 
@@ -62,8 +71,14 @@ def _identificador(nome: str) -> bytes:
     return dado
 
 
+def _exigir_bytes(dado: bytes) -> bytes:
+    if not isinstance(dado, bytes):
+        raise ErroAutenticacao("entrada precisa ser bytes")
+    return dado
+
+
 def _abrir(formato: struct.Struct, dado: bytes) -> tuple:
-    if len(dado) != formato.size or dado[0] != VERSAO:
+    if len(_exigir_bytes(dado)) != formato.size or dado[0] != VERSAO:
         raise ErroAutenticacao("formato ou versão desconhecida")
     return formato.unpack(dado)[1:]
 
@@ -71,12 +86,15 @@ def _abrir(formato: struct.Struct, dado: bytes) -> tuple:
 class Sessao:
     """Mensagens autenticadas, com uma chave por sentido e contador crescente."""
 
-    def __init__(self, base: bytes, epoca: int, transcricao: bytes, lado: int, expira: Callable[[], bool]):
+    def __init__(self, base: bytes, epoca: int, transcricao: bytes, lado: int, expira: Callable[[], bool],
+                 ao_receber: Callable[[], None] = lambda: None):
         raiz = hkdf(chave_da_epoca(base, "sessao", epoca), sal=transcricao, contexto=b"nautam/v1/raiz")
         self.identificador = hkdf(raiz, contexto=b"nautam/v1/identificador", tamanho=8)
         self._chaves = [hkdf(raiz, contexto=juntar(b"nautam/v1/mensagem", bytes([s]))) for s in (_HUB, _DISPOSITIVO)]
         self._lado = lado
         self._expira = expira
+        self._ao_receber = ao_receber
+        self.perdidas = 0   # mensagens do outro lado que nunca chegaram
         self._enviadas = 0
         self._recebida = 0
 
@@ -98,6 +116,7 @@ class Sessao:
     def abrir(self, mensagem: bytes) -> bytes:
         """Devolve o conteúdo, ou recusa mensagem alterada, repetida, antiga ou de outra sessão."""
         self._exigir_valida()
+        _exigir_bytes(mensagem)
         if not _CABECALHO.size + TAM_ETIQUETA <= len(mensagem) <= _CABECALHO.size + TAM_ETIQUETA + 0xFFFF:
             raise ErroAutenticacao("tamanho de mensagem inválido")
         cabecalho, conteudo = mensagem[:_CABECALHO.size], mensagem[_CABECALHO.size:-TAM_ETIQUETA]
@@ -109,40 +128,76 @@ class Sessao:
         # Só depois de conferir a etiqueta: mensagem forjada não mexe no contador.
         if contador <= self._recebida:
             raise ErroAutenticacao("mensagem repetida ou fora de ordem")
+        self.perdidas += contador - self._recebida - 1
         self._recebida = contador
+        self._ao_receber()
         return conteudo
-
-
-class _Pendente(NamedTuple):
-    dispositivo: str
-    epoca: int
-    limite: float
 
 
 @dataclass
 class _Registro:
     epoca: int = 1
-    sessao_atual: Optional[object] = None
+    emitidas: int = 0      # sessões abertas até agora
+    em_uso: int = 0        # sessão mais recente que o dispositivo já usou
 
 
 class Hub:
-    """Guarda a chave mestra, emite desafios e confere respostas."""
+    """Guarda a chave mestra, emite desafios e confere respostas.
 
-    def __init__(self, mestra: bytes, nome: str = "hub", relogio: Callable[[], float] = time.monotonic):
+    `guardar` recebe o estado (bytes) antes de cada cadastro, rotação ou revogação
+    valer; se falhar, a mudança não acontece. Ao reiniciar, passe o último estado em
+    `estado`. Ele é autenticado, mas um estado antigo e verdadeiro é aceito: quem
+    guarda precisa impedir a volta a uma cópia anterior.
+    """
+
+    def __init__(self, mestra: bytes, nome: str = "hub", relogio: Callable[[], float] = time.monotonic,
+                 estado: Optional[bytes] = None, guardar: Callable[[bytes], None] = lambda _: None):
         self._mestra = exigir_chave(mestra)
         self.nome = nome
         self._id = _identificador(nome)
         self._relogio = relogio
+        self._guardar = guardar
+        self._chave_desafio = secrets.token_bytes(32)   # nova a cada início: desafio antigo não vale
         self._registros: Dict[str, _Registro] = {}
-        self._pendentes: Dict[bytes, _Pendente] = {}
-        self._revogados: set = set()
+        self._revogados: Set[str] = set()
+        self._usados: Dict[bytes, float] = {}
+        if estado is not None:
+            self._carregar(estado)
+
+    # --- estado que precisa sobreviver a um reinício
+
+    def _etiqueta_estado(self, corpo: bytes) -> bytes:
+        return _hmac(hkdf(self._mestra, contexto=b"nautam/v1/estado"), self._id, corpo)
+
+    def _mudar(self, epocas: Dict[str, int], revogados: Set[str]) -> None:
+        corpo = json.dumps({"versao": VERSAO, "epocas": epocas, "revogados": sorted(revogados)}).encode()
+        self._guardar(self._etiqueta_estado(corpo) + corpo)
+        self._registros = {d: r if (r := self._registros.get(d)) and r.epoca == e else _Registro(e)
+                           for d, e in epocas.items()}
+        self._revogados = revogados
+
+    def _epocas(self) -> Dict[str, int]:
+        return {d: r.epoca for d, r in self._registros.items()}
+
+    def _carregar(self, estado: bytes) -> None:
+        etiqueta, corpo = _exigir_bytes(estado)[:TAM_PROVA], estado[TAM_PROVA:]
+        if not hmac.compare_digest(etiqueta, self._etiqueta_estado(corpo)):
+            raise ErroAutenticacao("estado alterado, de outro hub ou de outra chave mestra")
+        lido = json.loads(corpo)
+        if lido["versao"] != VERSAO:
+            raise ErroAutenticacao("versão de estado desconhecida")
+        self._registros = {d: _Registro(e) for d, e in lido["epocas"].items()}
+        self._revogados = set(lido["revogados"])
+
+    # --- dispositivos autorizados
 
     def cadastrar(self, dispositivo: str) -> bytes:
         """Autoriza um dispositivo e devolve a chave-base que será gravada nele."""
         _identificador(dispositivo)
         if dispositivo in self._revogados:
             raise ValueError("identificador revogado: a chave dele seria a mesma; use outro")
-        self._registros.setdefault(dispositivo, _Registro())
+        if dispositivo not in self._registros:
+            self._mudar({**self._epocas(), dispositivo: 1}, self._revogados)
         return chave_do_dispositivo(self._mestra, dispositivo)
 
     def _registro(self, dispositivo: str) -> _Registro:
@@ -152,52 +207,72 @@ class Hub:
 
     def revogar(self, dispositivo: str) -> None:
         """Retira a autorização e encerra a sessão. O identificador não volta a ser usado."""
-        self._registro(dispositivo).sessao_atual = None
-        del self._registros[dispositivo]
-        self._revogados.add(dispositivo)
-        self._descartar_desafios(dispositivo)
+        self._registro(dispositivo)
+        epocas = self._epocas()
+        del epocas[dispositivo]
+        self._mudar(epocas, self._revogados | {dispositivo})
 
     def rotacionar(self, dispositivo: str) -> int:
         """Passa à época seguinte: sessão e desafios anteriores deixam de valer."""
-        registro = self._registro(dispositivo)
-        registro.epoca += 1
-        registro.sessao_atual = None
-        self._descartar_desafios(dispositivo)
-        return registro.epoca
+        epoca = self._registro(dispositivo).epoca + 1
+        self._mudar({**self._epocas(), dispositivo: epoca}, self._revogados)
+        return epoca
 
-    def _descartar_desafios(self, dispositivo: Optional[str] = None) -> None:
-        agora = self._relogio()
-        self._pendentes = {n: p for n, p in self._pendentes.items()
-                           if p.limite > agora and p.dispositivo != dispositivo}
+    # --- autenticação
+
+    def _etiqueta_desafio(self, dispositivo: str, epoca: int, inicio: bytes) -> bytes:
+        return _hmac(self._chave_desafio, dispositivo.encode(), epoca.to_bytes(4, "big"), inicio)[:TAM_ETIQUETA]
 
     def desafiar(self, dispositivo: str) -> bytes:
-        registro = self._registro(dispositivo)
-        self._descartar_desafios()
-        if len(self._pendentes) >= MAX_DESAFIOS:
-            raise ErroAutenticacao("desafios pendentes demais")
-        aleatorio = secrets.token_bytes(TAM_ALEATORIO)
-        self._pendentes[aleatorio] = _Pendente(dispositivo, registro.epoca, self._relogio() + VALIDADE_DESAFIO_S)
-        return _DESAFIO.pack(VERSAO, registro.epoca, aleatorio)
+        epoca = self._registro(dispositivo).epoca
+        inicio = struct.pack(">Q8s", int(self._relogio() * 1000), secrets.token_bytes(8))
+        return _DESAFIO.pack(VERSAO, epoca, inicio + self._etiqueta_desafio(dispositivo, epoca, inicio))
+
+    def _exigir_desafio(self, dispositivo: str, epoca: int, numero: bytes) -> float:
+        """Reconhece um desafio deste hub, ainda válido e não usado. Devolve quando vence."""
+        inicio, etiqueta = numero[:-TAM_ETIQUETA], numero[-TAM_ETIQUETA:]
+        emitido_ms, _, _ = _NUMERO_HUB.unpack(numero)
+        vence = emitido_ms / 1000 + VALIDADE_DESAFIO_S
+        if (not hmac.compare_digest(etiqueta, self._etiqueta_desafio(dispositivo, epoca, inicio))
+                or self._relogio() >= vence or numero in self._usados):
+            raise ErroAutenticacao("desafio desconhecido, vencido ou já usado")
+        return vence
 
     def conferir(self, dispositivo: str, resposta: bytes) -> Tuple[bytes, Sessao]:
         """Confere a resposta e devolve (confirmação para o dispositivo, sessão)."""
         do_hub, do_dispositivo, prova = _abrir(_RESPOSTA, resposta)
-        # O desafio sai da lista antes da conferência: vale uma tentativa, certa ou errada.
-        pendente = self._pendentes.pop(do_hub, None)
-        if pendente is None or pendente.limite <= self._relogio() or pendente.dispositivo != dispositivo:
-            raise ErroAutenticacao("desafio desconhecido, vencido ou já usado")
         registro = self._registro(dispositivo)
+        epoca = registro.epoca
+        vence = self._exigir_desafio(dispositivo, epoca, do_hub)
         base = chave_do_dispositivo(self._mestra, dispositivo)
-        chave = chave_da_epoca(base, "autenticacao", pendente.epoca)
-        transcricao = _transcricao(self._id, dispositivo.encode(), pendente.epoca, do_hub, do_dispositivo)
+        chave = chave_da_epoca(base, "autenticacao", epoca)
+        transcricao = _transcricao(self._id, dispositivo.encode(), epoca, do_hub, do_dispositivo)
         if not hmac.compare_digest(prova, _hmac(chave, b"dispositivo", transcricao)):
             raise ErroAutenticacao("prova inválida")
-        marca = object()
-        registro.sessao_atual = marca
-        limite = self._relogio() + VALIDADE_SESSAO_S
-        sessao = Sessao(base, pendente.epoca, transcricao, _HUB,
-                        lambda: registro.sessao_atual is not marca or self._relogio() >= limite)
-        return _hmac(chave, b"hub", transcricao), sessao
+        # Só respostas verdadeiras ocupam a lista de usados, e só até o desafio vencer.
+        agora = self._relogio()
+        self._usados = {n: v for n, v in self._usados.items() if v > agora}
+        self._usados[do_hub] = vence
+        return _hmac(chave, b"hub", transcricao), self._abrir_sessao(dispositivo, registro, base, transcricao)
+
+    def _abrir_sessao(self, dispositivo: str, registro: _Registro, base: bytes, transcricao: bytes) -> Sessao:
+        registro.emitidas += 1
+        numero, limite = registro.emitidas, self._relogio() + VALIDADE_SESSAO_S
+
+        def expira() -> bool:
+            return (self._registros.get(dispositivo) is not registro or numero < registro.em_uso
+                    or self._relogio() >= limite)
+
+        def em_uso() -> None:
+            registro.em_uso = max(registro.em_uso, numero)
+
+        return Sessao(base, registro.epoca, transcricao, _HUB, expira, em_uso)
+
+
+class _EmCurso(NamedTuple):
+    epoca: int
+    transcricao: bytes
+    limite: float
 
 
 class Dispositivo:
@@ -210,13 +285,14 @@ class Dispositivo:
         self._base = exigir_chave(base)
         self._relogio = relogio
         self._epoca_minima = 1
-        self._em_curso: Optional[Tuple[int, bytes, float]] = None
+        # Mais de uma, para que um desafio falso não apague a troca verdadeira.
+        self._em_curso: Deque[_EmCurso] = deque(maxlen=MAX_EM_CURSO)
         self._sessao_atual: Optional[object] = None
 
     def encerrar(self) -> None:
         """Encerra a sessão e a autenticação em curso, por exemplo ao saber de uma revogação."""
         self._sessao_atual = None
-        self._em_curso = None
+        self._em_curso.clear()
 
     def responder(self, desafio: bytes) -> bytes:
         epoca, do_hub = _abrir(_DESAFIO, desafio)
@@ -224,21 +300,27 @@ class Dispositivo:
             raise ErroAutenticacao("época anterior à última confirmada")
         do_dispositivo = secrets.token_bytes(TAM_ALEATORIO)
         transcricao = _transcricao(self._id_hub, self._id, epoca, do_hub, do_dispositivo)
-        self._em_curso = (epoca, transcricao, self._relogio() + VALIDADE_DESAFIO_S)
+        self._em_curso.append(_EmCurso(epoca, transcricao, self._relogio() + VALIDADE_DESAFIO_S))
         prova = _hmac(chave_da_epoca(self._base, "autenticacao", epoca), b"dispositivo", transcricao)
         return _RESPOSTA.pack(VERSAO, do_hub, do_dispositivo, prova)
 
+    def _confirmada(self, confirmacao: bytes) -> _EmCurso:
+        validas = [t for t in self._em_curso if t.limite > self._relogio()]
+        if not validas:
+            raise ErroAutenticacao("nenhuma autenticação em curso")
+        for troca in validas:
+            chave = chave_da_epoca(self._base, "autenticacao", troca.epoca)
+            if hmac.compare_digest(confirmacao, _hmac(chave, b"hub", troca.transcricao)):
+                return troca
+        raise ErroAutenticacao("confirmação inválida: hub não reconhecido")
+
     def concluir(self, confirmacao: bytes) -> Sessao:
         """Confere que quem respondeu é o hub verdadeiro e abre a sessão."""
-        em_curso, self._em_curso = self._em_curso, None
-        if em_curso is None or em_curso[2] <= self._relogio():
-            raise ErroAutenticacao("nenhuma autenticação em curso")
-        epoca, transcricao, _ = em_curso
-        esperado = _hmac(chave_da_epoca(self._base, "autenticacao", epoca), b"hub", transcricao)
-        if not hmac.compare_digest(confirmacao, esperado):
-            raise ErroAutenticacao("confirmação inválida: hub não reconhecido")
+        # Só com a confirmação conferida algo muda: uma tentativa falsa não
+        # derruba a sessão em uso nem a troca em andamento.
+        epoca, transcricao, _ = self._confirmada(_exigir_bytes(confirmacao))
+        self._em_curso.clear()
         self._epoca_minima = epoca
-        # Só com a confirmação conferida: uma tentativa falsa não derruba a sessão em uso.
         marca = object()
         self._sessao_atual = marca
         limite = self._relogio() + VALIDADE_SESSAO_S

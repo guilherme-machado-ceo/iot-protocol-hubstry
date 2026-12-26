@@ -26,7 +26,7 @@ Fixes are applied to the `main` branch.
 | API (`server/`) | Random 256-bit keys, stored only as a hash, with scopes, expiry, and revocation; request limits; input validation |
 | Device authentication (`security/`) | Mutual challenge-response with HMAC-SHA-256; keys derived with HKDF (RFC 5869) per device, use, and epoch |
 | Device messages (`security/`) | Integrity and origin by HMAC, one key per direction, increasing counter against replay |
-| Key rotation (`security/`) | New epoch ends previous sessions and pending challenges; revocation per device |
+| Key rotation (`security/`) | New epoch ends previous sessions and challenges; revocation per device; both survive a restart only if the application stores the hub state |
 | Repository | Static analysis (CodeQL), dependency and image scanning (Trivy), secret scanning (TruffleHog) |
 
 `security/` is experimental (Technology Readiness Level 3) and is not yet

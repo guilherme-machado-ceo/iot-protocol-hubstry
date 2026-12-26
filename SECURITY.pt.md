@@ -27,7 +27,7 @@ As correções entram no ramo `main`.
 | API (`server/`) | Chaves aleatórias de 256 bits, guardadas só como hash, com escopo, validade e revogação; limite de requisições; validação de entrada |
 | Autenticação de dispositivos (`security/`) | Desafio-resposta nos dois sentidos com HMAC-SHA-256; chaves derivadas com HKDF (RFC 5869) por dispositivo, uso e época |
 | Mensagens de dispositivos (`security/`) | Integridade e origem por HMAC, uma chave por sentido, contador crescente contra repetição |
-| Rotação de chaves (`security/`) | Época nova encerra sessões e desafios anteriores; revogação por dispositivo |
+| Rotação de chaves (`security/`) | Época nova encerra sessões e desafios anteriores; revogação por dispositivo; as duas só sobrevivem a um reinício se a aplicação guardar o estado do hub |
 | Repositório | Análise estática (CodeQL), varredura de dependências e imagens (Trivy) e de segredos (TruffleHog) |
 
 `security/` é experimental (Technology Readiness Level, nível de maturidade

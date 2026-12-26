@@ -11,13 +11,16 @@ security review yet.
 
 ```text
 hub                                             device
- 1. challenge     epoch, hub random       ───▶  21 bytes
- 2. response      device random, proof    ◀───  65 bytes
+ 1. challenge     epoch, hub number       ───▶  37 bytes
+ 2. response      device random, proof    ◀───  81 bytes
  3. confirmation  hub proof               ───▶  32 bytes
 ```
 
 Each proof is an HMAC-SHA-256 over the whole exchange: both names, the epoch, and
-both random numbers. The three messages add up to 118 bytes, transport excluded.
+both numbers. The three messages add up to 150 bytes, transport excluded.
+
+The hub stores no open challenges. Its number carries the time, random bytes, and
+a tag only that hub process can produce, so it recognizes its own challenges.
 
 ## Keys
 
@@ -34,7 +37,7 @@ All derivations use HKDF-SHA-256 (RFC 5869) with a distinct context.
 
 | Case | Defense |
 | --- | --- |
-| Repeated response | Each challenge is valid once, for 30 seconds |
+| Repeated response | Each challenge accepts one valid response, within 30 seconds |
 | Repeated or reordered message | Counter that only increases |
 | Altered message or response | HMAC, compared in constant time |
 | Wrong key, or one device posing as another | Key and name bound to the proof |
@@ -42,13 +45,50 @@ All derivations use HKDF-SHA-256 (RFC 5869) with a distinct context.
 | Message sent back to its author | One key per direction |
 | Previous epoch | Rotation ends sessions and pending challenges |
 | Revoked device | The hub refuses it at once; the name is not reused |
-| Previous session | Each side accepts only the latest session |
+| Previous session | Ends on the device at confirmation, and in the hub at the first message received in the new one |
+
+## What third parties cannot disrupt
+
+Someone who controls the medium can always block messages. Without the key, they
+cannot make either side discard valid state:
+
+| Attempt | Result |
+| --- | --- |
+| Forged response to a real challenge | Refused; the real response still works |
+| Flood of challenge requests | No memory used; other devices unaffected |
+| False challenge sent to the device | The exchange in progress continues; the device keeps the last four |
+| Relayed authentication whose confirmation is withheld | The session in use continues |
+
+For the last case, the application keeps the current hub session until the new one
+opens its first message.
+
+## Hub restart
+
+Challenges and sessions end with the process, and devices authenticate again.
+Registrations, epochs, and revocations must survive, so the application stores
+them:
+
+```python
+from pathlib import Path
+
+from security import Hub
+
+def abrir_hub(mestra: bytes, arquivo: Path) -> Hub:
+    estado = arquivo.read_bytes() if arquivo.exists() else None
+    return Hub(mestra, "loja-01", estado=estado, guardar=arquivo.write_bytes)
+```
+
+`guardar` runs before each change takes effect; if it fails, the change does not
+happen. Real use needs an atomic write (temporary file, then rename). The state
+is authenticated and holds no keys, but an older genuine copy, or a missing file,
+is not detected: it would undo later revocations. Without `guardar`, a restart
+forgets rotations and revocations.
 
 ## Scope
 
 - Content is authenticated, not encrypted.
-- State is kept in memory: a hub restart ends sessions, and devices authenticate
-  again.
+- `Sessao.perdidas` counts messages that never arrived. Loss after the last
+  message received is not visible.
 - Rotation and revocation take effect in the hub immediately, but the device is
   not notified. Until it authenticates again, its session expires (one hour), or
   the application calls `encerrar()`, it can still seal messages, which the hub

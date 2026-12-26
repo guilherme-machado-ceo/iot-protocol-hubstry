@@ -12,7 +12,8 @@ itself prove that a corresponding interface was deployed.
 
 - Rebuilt `security/`: challenge-response with HMAC-SHA-256, keys derived with
   HKDF (RFC 5869) per device, use, and epoch, single-use challenges, increasing
-  message counters, key rotation, and revocation. The previous HSL accepted
+  message counters, key rotation, and revocation. Rotation and revocation can be
+  stored to survive a hub restart. The previous HSL accepted
   repeated responses and the LFSR key generator was predictable; both are gone.
 - API: request limits per address, validation errors answered with 400 instead
   of 500, and no internal details in error responses.
