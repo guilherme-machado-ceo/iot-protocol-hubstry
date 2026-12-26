@@ -399,7 +399,7 @@ Um implementador conforme deve recusar o quadro ou a entrada (lançando erro ou 
 | Recepção de áudio | Trecho de símbolo menor que `0,75 * dur_simbolo * 48.000` amostras (quadro cortado) |
 | Camada de aplicação | Endereço `razao` válido em $H_{16}$, mas ausente do plano de sensores ativo |
 
-> **Nota sobre a implementação de referência em Python (`nautam_elo/v2/formato.py`):** o receptor de referência já recusa corretamente todos os códigos reservados (`12.879..16.383`), síndromes inválidas e CRC incorreto. Contudo, na versão analisada, `decodificar()` e `corrigir()` não validam explicitamente `len(simbolos) == 15` nem `0 <= s <= 15` antes de calcular as síndromes (o que pode aceitar listas truncadas quando a paridade é `[0, 0]` ou lançar `IndexError`/`KeyError` em vez de `ValueError`). Esse comportamento é registrado como defeito conhecido; implementações novas devem aplicar rigorosamente todas as validações da tabela acima.
+A implementação de referência em Python (`nautam_elo/v2/formato.py`) recusa com `ValueError` todas as condições de decodificação de símbolos acima.
 
 ---
 

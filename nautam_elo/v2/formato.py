@@ -87,6 +87,8 @@ def proteger(dados: List[int]) -> List[int]:
 
 def corrigir(simbolos: List[int]) -> List[int]:
     """Desfaz até 1 símbolo errado. Mais do que isso: ValueError ou CRC errado."""
+    if len(simbolos) != N_SIMBOLOS or any(s not in range(16) for s in simbolos):
+        raise ValueError(f"o quadro precisa de {N_SIMBOLOS} símbolos de 0 a 15")
     s0, s1 = _sindromes(simbolos)
     if s0 == s1 == 0:
         return simbolos[:N_DADOS]

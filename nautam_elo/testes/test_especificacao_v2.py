@@ -1,4 +1,4 @@
-"""Testes da especificação pública Elo v2, vetores, códigos reservados e defeitos provados."""
+"""Testes da especificação pública Elo v2, vetores, códigos reservados e entradas malformadas."""
 
 from __future__ import annotations
 
@@ -33,6 +33,10 @@ def _montar_com_codigo14(codigo14: int, delta22: int = 30840) -> list[int]:
     return fm.proteger(dados)
 
 
+def _mensagem(campos: dict) -> fm.Mensagem:
+    return fm.Mensagem(Fraction(campos["razao"]), campos["minuto_unix"], campos["passo"])
+
+
 class VetoresEspecificacaoV2(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -64,29 +68,30 @@ class VetoresEspecificacaoV2(unittest.TestCase):
             }.issubset(categorias)
         )
 
+    def _conferir_ida_e_volta(self, caso):
+        msg = _mensagem(caso["entrada"])
+        simbolos = fm.codificar(msg)
+        self.assertEqual(simbolos, caso["esperado"]["simbolos"])
+        self.assertEqual(fm.decodificar(simbolos), msg)
+
+    def _conferir_codificar_recusado(self, caso):
+        with self.assertRaises(ValueError):
+            fm.codificar(_mensagem(caso["entrada"]))
+
+    def _conferir_decodificar(self, caso):
+        simbolos, esperado = caso["entrada"]["simbolos"], caso["esperado"]
+        if esperado["valido"]:
+            self.assertEqual(fm.decodificar(simbolos), _mensagem(esperado))
+        else:
+            with self.assertRaises(ValueError):
+                fm.decodificar(simbolos)
+
     def test_todos_os_vetores_simbolicos_no_python(self):
+        conferir = {"ida_e_volta": self._conferir_ida_e_volta, "decodificar": self._conferir_decodificar,
+                    "codificar_recusado": self._conferir_codificar_recusado}
         for caso in self.dados["casos"]:
-            op = caso["operacao"]
-            ent = caso["entrada"]
-            esp = caso["esperado"]
-            if op == "ida_e_volta":
-                msg = fm.Mensagem(Fraction(ent["razao"]), ent["minuto_unix"], ent["passo"])
-                simbolos = fm.codificar(msg)
-                self.assertEqual(simbolos, esp["simbolos"], caso["id"])
-                self.assertEqual(fm.decodificar(simbolos), msg, caso["id"])
-            elif op == "codificar_recusado":
-                msg = fm.Mensagem(Fraction(ent["razao"]), ent["minuto_unix"], ent["passo"])
-                with self.assertRaises(ValueError, msg=caso["id"]):
-                    fm.codificar(msg)
-            elif op == "decodificar":
-                if esp["valido"]:
-                    esperada = fm.Mensagem(Fraction(esp["razao"]), esp["minuto_unix"], esp["passo"])
-                    self.assertEqual(fm.decodificar(ent["simbolos"]), esperada, caso["id"])
-                else:
-                    with self.assertRaises(ValueError, msg=caso["id"]):
-                        fm.decodificar(ent["simbolos"])
-            else:
-                self.fail(f"operação desconhecida: {op}")
+            with self.subTest(caso["id"]):
+                conferir[caso["operacao"]](caso)
 
     def test_audio_pontos_de_controle_com_tolerancia(self):
         for perfil_info in self.dados["audio"]["perfis"]:
@@ -154,29 +159,21 @@ class CodigosReservadosEPropriedadesV2(unittest.TestCase):
         self.assertEqual(colisoes, 0)
 
 
-class DefeitosConhecidosPythonV2(unittest.TestCase):
-    """Provas executáveis de defeitos no código v2 atual em Python (sem alterar nautam_elo/v2/)."""
-
-    def test_defeito_decodificar_aceita_lista_truncada_quando_paridade_e_zero(self):
-        msg = fm.Mensagem(Fraction(1, 16), 29934760, 0)
-        simbolos = fm.codificar(msg)
+class EntradaMalformada(unittest.TestCase):
+    def test_quantidade_de_simbolos_diferente_de_15(self):
+        # Paridade [0, 0]: sem a conferência do tamanho, a lista cortada passaria.
+        simbolos = fm.codificar(fm.Mensagem(Fraction(1, 16), 29934760, 0))
         self.assertEqual(simbolos[13:], [0, 0])
-        # Defeito: decodificar() não exige len(simbolos) == 15 e aceita 13 ou 14 símbolos.
-        self.assertEqual(fm.decodificar(simbolos[:13]), msg)
-        self.assertEqual(fm.decodificar(simbolos[:14]), msg)
+        for ruim in ([], simbolos[:13], simbolos[:14], simbolos + [0], simbolos * 2):
+            with self.assertRaisesRegex(ValueError, "15 símbolos"):
+                fm.decodificar(ruim)
 
-    def test_defeito_decodificar_lanca_index_error_em_vez_de_value_error_com_16_simbolos(self):
+    def test_simbolo_fora_da_faixa(self):
         simbolos = fm.codificar(fm.Mensagem(Fraction(9, 11), 29965560, 48))
-        # Defeito: _EXP[15] estoura IndexError em vez de ValueError.
-        with self.assertRaises(IndexError):
-            fm.decodificar(simbolos + [0])
-
-    def test_defeito_decodificar_lanca_key_error_em_vez_de_value_error_para_simbolo_fora_da_faixa(self):
-        simbolos = fm.codificar(fm.Mensagem(Fraction(9, 11), 29965560, 48))
-        simbolos[0] = 16
-        # Defeito: _LOG[16] estoura KeyError em vez de ValueError.
-        with self.assertRaises(KeyError):
-            fm.decodificar(simbolos)
+        for posicao in range(fm.N_SIMBOLOS):
+            for ruim in (-1, 16, 1.5, None, "7"):
+                with self.assertRaisesRegex(ValueError, "0 a 15"):
+                    fm.decodificar([*simbolos[:posicao], ruim, *simbolos[posicao + 1:]])
 
 
 if __name__ == "__main__":

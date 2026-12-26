@@ -179,14 +179,13 @@ def _pontos_audio(msg: fm.Mensagem, razao_valor: float, com_tom: bool,
     }
 
 
-def construir_vetores() -> Dict[str, Any]:
-    base_msg = fm.Mensagem(Fraction(9, 11), 29965560, 48)
-    base_simbolos = fm.codificar(base_msg)
-    max_minuto = fm.EPOCA + (1 << fm.BITS_MINUTO) - 1
+BASE = fm.Mensagem(Fraction(9, 11), 29965560, 48)
+MAX_MINUTO = fm.EPOCA + (1 << fm.BITS_MINUTO) - 1
 
+
+def _validos() -> List[Dict[str, Any]]:
+    """Válidos (12 casos)."""
     casos: List[Dict[str, Any]] = []
-
-    # 1. Válidos (12 casos)
     validos = [
         ("valido_exemplo_spec_sbrj_temp", Fraction(9, 11), 29965560, 48,
          "Exemplo resolvido da especificação (SBRJ, 28 °C, 2026-12-22T10:00Z)"),
@@ -215,12 +214,16 @@ def construir_vetores() -> Dict[str, Any]:
     ]
     for nome, r, minuto, passo, desc in validos:
         casos.append(_caso_valido(nome, "valido", r, minuto, passo, desc))
+    return casos
 
-    # 2. Valores e endereços nos extremos (8 casos)
+
+def _extremos() -> List[Dict[str, Any]]:
+    """Valores e endereços nos extremos (8 casos)."""
+    casos: List[Dict[str, Any]] = []
     extremos_validos = [
         ("extremo_codigo_0", Fraction(1, 16), fm.EPOCA, 0,
          "Menor endereço (1/16), menor passo (0) e minuto na época"),
-        ("extremo_codigo_12878", Fraction(16, 1), max_minuto, 80,
+        ("extremo_codigo_12878", Fraction(16, 1), MAX_MINUTO, 80,
          "Maior endereço (16/1), maior passo (80), código 12.878 e minuto máximo"),
         ("extremo_menor_razao_passo_80", Fraction(1, 16), 29965560, 80,
          "Menor razão (1/16) com passo máximo (80)"),
@@ -240,8 +243,12 @@ def construir_vetores() -> Dict[str, Any]:
     casos.append(_caso_codificar_recusado(
         "extremo_passo_81_recusado", "extremo", Fraction(9, 11), 29965560, 81,
         "Passo 81 (acima de 80) deve ser recusado na codificação"))
+    return casos
 
-    # 3. Minuto nos limites (6 casos)
+
+def _minutos_limite() -> List[Dict[str, Any]]:
+    """Minuto nos limites (6 casos)."""
+    casos: List[Dict[str, Any]] = []
     casos.append(_caso_valido(
         "minuto_limite_inferior_exato", "minuto_limite", Fraction(9, 11), fm.EPOCA, 48,
         "Minuto exatamente na época (delta = 0, 2026-12-01T00:00Z)"))
@@ -249,27 +256,35 @@ def construir_vetores() -> Dict[str, Any]:
         "minuto_limite_inferior_mais_1", "minuto_limite", Fraction(9, 11), fm.EPOCA + 1, 48,
         "Um minuto após a época (delta = 1)"))
     casos.append(_caso_valido(
-        "minuto_limite_superior_menos_1", "minuto_limite", Fraction(9, 11), max_minuto - 1, 48,
+        "minuto_limite_superior_menos_1", "minuto_limite", Fraction(9, 11), MAX_MINUTO - 1, 48,
         "Um minuto antes do limite superior (delta = 4.194.302)"))
     casos.append(_caso_valido(
-        "minuto_limite_superior_exato", "minuto_limite", Fraction(9, 11), max_minuto, 48,
+        "minuto_limite_superior_exato", "minuto_limite", Fraction(9, 11), MAX_MINUTO, 48,
         "Minuto máximo representável em 22 bits (delta = 4.194.303, 2034-11-21T17:03Z)"))
     casos.append(_caso_codificar_recusado(
         "minuto_antes_da_epoca_recusado", "minuto_limite", Fraction(9, 11), fm.EPOCA - 1, 48,
         "Minuto anterior à época (EPOCA - 1) deve ser recusado"))
     casos.append(_caso_codificar_recusado(
-        "minuto_acima_do_maximo_recusado", "minuto_limite", Fraction(9, 11), max_minuto + 1, 48,
+        "minuto_acima_do_maximo_recusado", "minuto_limite", Fraction(9, 11), MAX_MINUTO + 1, 48,
         "Minuto acima de 22 bits (EPOCA + 2^22) deve ser recusado"))
+    return casos
 
-    # 4. 1 símbolo errado que deve ser corrigido (15 casos: todas as 15 posições)
+
+def _um_erro() -> List[Dict[str, Any]]:
+    """1 símbolo errado que deve ser corrigido (15 casos: todas as 15 posições)."""
+    casos: List[Dict[str, Any]] = []
     mascaras_1_erro = [1, 2, 3, 4, 5, 7, 6, 8, 10, 11, 12, 13, 14, 15, 9]
     for pos, mascara in enumerate(mascaras_1_erro):
         parte = "paridade RS" if pos >= 13 else ("CRC" if pos >= 9 else "dados")
         casos.append(_caso_decodificar_corrigido(
-            f"um_erro_pos_{pos:02d}", base_msg, pos, mascara,
+            f"um_erro_pos_{pos:02d}", BASE, pos, mascara,
             f"1 símbolo errado na posição {pos} ({parte}), máscara XOR {mascara}"))
+    return casos
 
-    # 5. 2 símbolos errados que devem ser recusados (12 casos)
+
+def _dois_erros() -> List[Dict[str, Any]]:
+    """2 símbolos errados que devem ser recusados (12 casos)."""
+    casos: List[Dict[str, Any]] = []
     pares_2_erros = [
         ("dois_erros_s0_zero_0_1", (0, 5), (1, 5), "Mesma máscara em 0 e 1 (S0 = 0, S1 != 0)"),
         ("dois_erros_s0_zero_4_10", (4, 12), (10, 12), "Mesma máscara em 4 e 10 (S0 = 0, S1 != 0)"),
@@ -285,16 +300,20 @@ def construir_vetores() -> Dict[str, Any]:
         ("dois_erros_crc_pega_0_14", (0, 10), (14, 6), "Extremos 0 e 14 (S0 != 0, S1 != 0), recusado pelo CRC"),
     ]
     for nome, (p1, m1), (p2, m2), desc in pares_2_erros:
-        ruim = list(base_simbolos)
+        ruim = fm.codificar(BASE)
         ruim[p1] ^= m1
         ruim[p2] ^= m2
         casos.append(_caso_decodificar_recusado(
             nome, "dois_erros_recusados", ruim, desc,
             {"posicoes_erro": [p1, p2], "mascaras_xor": [m1, m2]}))
+    return casos
 
-    # 6. CRC inválido com paridade RS válida (8 casos)
-    base_cod14 = fm.RAZOES.index(base_msg.razao) * fm.VALORES + base_msg.passo
-    base_delta22 = base_msg.minuto_unix - fm.EPOCA
+
+def _crc_invalidos() -> List[Dict[str, Any]]:
+    """CRC inválido com paridade RS válida (8 casos)."""
+    casos: List[Dict[str, Any]] = []
+    base_cod14 = fm.RAZOES.index(BASE.razao) * fm.VALORES + BASE.passo
+    base_delta22 = BASE.minuto_unix - fm.EPOCA
     base_corpo = fm._bits(base_cod14, 14) + fm._bits(base_delta22, fm.BITS_MINUTO)
     base_crc = v1.crc16(base_corpo)
 
@@ -332,8 +351,12 @@ def construir_vetores() -> Dict[str, Any]:
         "crc_invalido_tudo_zero", "crc_invalido",
         [0] * 15,
         "Quadro todo zerado (síndromes RS nulas, mas CRC de 36 zeros não é zero)"))
+    return casos
 
-    # 7. Códigos reservados no campo de 14 bits: 12.879 a 16.383 (8 casos)
+
+def _reservados() -> List[Dict[str, Any]]:
+    """Códigos reservados no campo de 14 bits: 12.879 a 16.383 (8 casos)."""
+    casos: List[Dict[str, Any]] = []
     reservados = [
         ("reservado_12879_inicio", 12879, 0, "Primeiro código reservado (12.879, índice 159, passo 0)"),
         ("reservado_12880", 12880, 30840, "Código reservado 12.880 (índice 159, passo 1)"),
@@ -354,8 +377,11 @@ def construir_vetores() -> Dict[str, Any]:
         "reservado_12879_apos_correcao_rs", "codigo_reservado", res_com_erro,
         "Código reservado 12.879 com 1 erro RS: mesmo após correção RS e CRC válido, deve ser recusado",
         {"codigo_14_bits": 12879, "delta_minuto": 30840, "posicao_erro": 2, "mascara_xor": 11}))
+    return casos
 
-    # 8. Áudio: pontos de controle com tolerância declarada (2 perfis)
+
+def _audio() -> List[Dict[str, Any]]:
+    """Áudio: pontos de controle com tolerância declarada, nos 2 perfis."""
     # SBRJ temperatura: galho (4/5, 5/6), valor 28 °C (passo 48) -> pos = 0.58
     razao_valor_sbrj = (4 / 5) + ((5 / 6) - (4 / 5)) * (0.10 + 0.80 * (48 / 80))
 
@@ -402,11 +428,14 @@ def construir_vetores() -> Dict[str, Any]:
         (57599, "quadro_fim"),
     ]
 
-    audio_vetores = [
-        _pontos_audio(base_msg, razao_valor_sbrj, False, indices_padrao),
-        _pontos_audio(base_msg, razao_valor_sbrj, True, indices_com_tom),
+    return [
+        _pontos_audio(BASE, razao_valor_sbrj, False, indices_padrao),
+        _pontos_audio(BASE, razao_valor_sbrj, True, indices_com_tom),
     ]
 
+
+def construir_vetores() -> Dict[str, Any]:
+    casos = [*_validos(), *_extremos(), *_minutos_limite(), *_um_erro(), *_dois_erros(), *_crc_invalidos(), *_reservados()]
     return {
         "especificacao": "spec/elo-v2.md",
         "versao_formato": "elo-v2",
@@ -435,7 +464,7 @@ def construir_vetores() -> Dict[str, Any]:
                 "de hash binário."
             ),
             "tolerancia_padrao_float64": TOLERANCIA_AUDIO,
-            "perfis": audio_vetores,
+            "perfis": _audio(),
         },
     }
 

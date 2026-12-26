@@ -47,26 +47,20 @@ function vezes(a: number, b: number): number {
   return EXP[(LOG[a] + LOG[b]) % 15];
 }
 
+function exigirInteiro(valor: number, minimo: number, maximo: number, erro: string): void {
+  if (!Number.isInteger(valor) || valor < minimo || valor > maximo) throw new Error(erro);
+}
+
 function validarSimbolos(simbolos: readonly number[], esperado: number): void {
   if (simbolos.length !== esperado) {
     throw new Error(`esperados exatamente ${esperado} símbolos, recebidos ${simbolos.length}`);
   }
-  for (let i = 0; i < simbolos.length; i++) {
-    const s = simbolos[i];
-    if (!Number.isInteger(s) || s < 0 || s > 15) {
-      throw new Error(`símbolo inválido na posição ${i}: ${s}`);
-    }
-  }
+  simbolos.forEach((s, i) => exigirInteiro(s, 0, 15, `símbolo inválido na posição ${i}: ${s}`));
 }
 
 function sindromes(simbolos: readonly number[]): [number, number] {
-  let s0 = 0;
-  let s1 = 0;
-  for (let i = 0; i < simbolos.length; i++) {
-    const c = simbolos[i];
-    s0 ^= c;
-    s1 ^= vezes(c, EXP[i]);
-  }
+  const s0 = simbolos.reduce((soma, c) => soma ^ c, 0);
+  const s1 = simbolos.reduce((soma, c, i) => soma ^ vezes(c, EXP[i]), 0);
   return [s0, s1];
 }
 
@@ -97,9 +91,7 @@ export function corrigir(simbolos: readonly number[]): number[] {
 // --- Bits e codec da mensagem --------------------------------------------------
 
 function bitsDe(valor: number, n: number): number[] {
-  if (!Number.isInteger(valor) || valor < 0 || valor >= 2 ** n) {
-    throw new Error(`${valor} não cabe em ${n} bits`);
-  }
+  exigirInteiro(valor, 0, 2 ** n - 1, `${valor} não cabe em ${n} bits`);
   const bits: number[] = new Array(n);
   for (let i = 0; i < n; i++) {
     bits[i] = Math.floor(valor / 2 ** (n - 1 - i)) % 2;
@@ -114,22 +106,12 @@ function inteiroDe(bits: readonly number[]): number {
 }
 
 export function lerRazao(texto: string): Fracao {
-  const partes = texto.split('/');
-  if (partes.length !== 1 && partes.length !== 2) {
-    throw new Error(`razão inválida: ${texto}`);
-  }
-  const a = Number(partes[0]);
-  const b = partes.length === 2 ? Number(partes[1]) : 1;
-  if (!Number.isInteger(a) || !Number.isInteger(b) || a <= 0 || b <= 0) {
-    throw new Error(`razão inválida: ${texto}`);
-  }
-  return { a, b };
+  const partes = /^([1-9]\d*)(?:\/([1-9]\d*))?$/.exec(texto);
+  if (!partes) throw new Error(`razão inválida: ${texto}`);
+  return { a: Number(partes[1]), b: Number(partes[2] ?? 1) };
 }
 
 export function indiceDaRazao(razao: Fracao): number {
-  if (!Number.isInteger(razao.a) || !Number.isInteger(razao.b)) {
-    throw new Error(`endereço fora do H16: ${razao.a}/${razao.b}`);
-  }
   const indice = INDICE_DA_RAZAO.get(`${razao.a}/${razao.b}`);
   if (indice === undefined) {
     throw new Error(`endereço fora do H16: ${razao.a}/${razao.b}`);
@@ -138,12 +120,8 @@ export function indiceDaRazao(razao: Fracao): number {
 }
 
 export function codificar(m: Mensagem): number[] {
-  if (!Number.isInteger(m.passo) || m.passo < 0 || m.passo >= VALORES) {
-    throw new Error('valor fora da faixa do plano');
-  }
-  if (!Number.isInteger(m.minutoUnix) || m.minutoUnix < EPOCA || m.minutoUnix > MAX_MINUTO) {
-    throw new Error('minuto fora da faixa suportada');
-  }
+  exigirInteiro(m.passo, 0, VALORES - 1, 'valor fora da faixa do plano');
+  exigirInteiro(m.minutoUnix, EPOCA, MAX_MINUTO, 'minuto fora da faixa suportada');
   const indice = indiceDaRazao(m.razao);
   const codigo = indice * VALORES + m.passo;
   const corpo = [...bitsDe(codigo, 14), ...bitsDe(m.minutoUnix - EPOCA, BITS_MINUTO)];

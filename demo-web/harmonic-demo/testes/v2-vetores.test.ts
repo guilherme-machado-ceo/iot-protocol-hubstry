@@ -82,43 +82,36 @@ test('parâmetros e CRC-16 de referência conferem com spec/vetores/elo-v2.json'
   assert.equal(`0x${crc16(bitsCheck).toString(16).toUpperCase().padStart(4, '0')}`, vetores.parametros.crc16_check_123456789);
 });
 
-test('todos os casos de spec/vetores/elo-v2.json passam no codec TypeScript', () => {
-  for (const caso of vetores.casos) {
-    if (caso.operacao === 'ida_e_volta') {
-      const razao = lerRazao(caso.entrada.razao);
-      const msg = { razao, minutoUnix: caso.entrada.minuto_unix, passo: caso.entrada.passo };
-      const simbolos = codificar(msg);
-      assert.deepEqual(simbolos, caso.esperado.simbolos, `codificar falhou em ${caso.id}`);
-      const lida = decodificar(simbolos);
-      assert.deepEqual(lida, msg, `decodificar falhou em ${caso.id}`);
-    } else if (caso.operacao === 'codificar_recusado') {
-      const razao = lerRazao(caso.entrada.razao);
-      assert.throws(
-        () => codificar({ razao, minutoUnix: caso.entrada.minuto_unix, passo: caso.entrada.passo }),
-        Error,
-        `codificar deveria recusar ${caso.id}`,
-      );
-    } else if (caso.operacao === 'decodificar') {
-      if (caso.esperado.valido) {
-        const lida = decodificar(caso.entrada.simbolos);
-        assert.deepEqual(
-          lida,
-          {
-            razao: lerRazao(caso.esperado.razao),
-            minutoUnix: caso.esperado.minuto_unix,
-            passo: caso.esperado.passo,
-          },
-          `decodificar deveria corrigir ${caso.id}`,
-        );
-      } else {
-        assert.throws(
-          () => decodificar(caso.entrada.simbolos),
-          Error,
-          `decodificar deveria recusar ${caso.id}`,
-        );
-      }
-    }
+type Campos = { razao: string; minuto_unix: number; passo: number };
+const mensagem = (c: Campos) => ({ razao: lerRazao(c.razao), minutoUnix: c.minuto_unix, passo: c.passo });
+
+function conferirIdaEVolta(caso: CasoIdaEVolta) {
+  const msg = mensagem(caso.entrada);
+  const simbolos = codificar(msg);
+  assert.deepEqual(simbolos, caso.esperado.simbolos, caso.id);
+  assert.deepEqual(decodificar(simbolos), msg, caso.id);
+}
+
+function conferirDecodificar({ id, entrada, esperado }: CasoDecodificar) {
+  if (esperado.valido) assert.deepEqual(decodificar(entrada.simbolos), mensagem(esperado), id);
+  else assert.throws(() => decodificar(entrada.simbolos), Error, id);
+}
+
+function conferir(caso: ArquivoVetores['casos'][number]) {
+  switch (caso.operacao) {
+    case 'ida_e_volta':
+      return conferirIdaEVolta(caso);
+    case 'decodificar':
+      return conferirDecodificar(caso);
+    case 'codificar_recusado':
+      return assert.throws(() => codificar(mensagem(caso.entrada)), Error, caso.id);
+    default:
+      return assert.fail('operação desconhecida no arquivo de vetores');
   }
+}
+
+test('todos os casos de spec/vetores/elo-v2.json passam no codec TypeScript', () => {
+  vetores.casos.forEach(conferir);
 });
 
 test('corrige qualquer erro de 1 símbolo nas 15 posições e 15 máscaras', () => {
@@ -151,6 +144,7 @@ test('recusa entradas malformadas (comprimento != 15, símbolo fora de 0..15, en
   assert.throws(() => decodificar(foraFaixa));
 
   assert.throws(() => proteger(paridadeZero.slice(0, 12)));
+  for (const ruim of ['', '1/2/3', '0/1', '-1/2', '1.5/2', ' 1/2', '1/']) assert.throws(() => lerRazao(ruim), Error, ruim);
   assert.throws(() => codificar({ razao: { a: 17, b: 16 }, minutoUnix: EPOCA, passo: 0 }));
   assert.throws(() => codificar({ razao: { a: 2, b: 4 }, minutoUnix: EPOCA, passo: 0 }));
   assert.throws(() => codificar({ razao: { a: 1, b: 1 }, minutoUnix: MAX_MINUTO + 1, passo: 0 }));
