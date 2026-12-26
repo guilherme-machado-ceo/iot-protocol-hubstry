@@ -1,12 +1,11 @@
-"""HPG-Sec — Security layer for the Harmonic Protocol Grid.
+"""HPG-Sec: autenticação, derivação de chaves e verificação de fase do Nautam.
 
-Includes HSL authentication, intrusion detection, and key rotation.
-
-Reference: DOI 10.5281/zenodo.18901934 (CC BY 4.0)
+Experimental (TRL 3), sem análise de segurança independente.
 """
 
-from .hsl_auth import HSLAuth, HSLChallenge
+from .hsl_auth import Dispositivo, ErroAutenticacao, Hub, Sessao
 from .intrusion_detection import IntrusionDetector, IntrusionReport
-from .key_rotation import LFSRKeyRotation
+from .key_rotation import chave_da_epoca, chave_do_dispositivo, hkdf
 
-__all__ = ["HSLAuth", "HSLChallenge", "IntrusionDetector", "IntrusionReport", "LFSRKeyRotation"]
+__all__ = ["Dispositivo", "ErroAutenticacao", "Hub", "IntrusionDetector", "IntrusionReport", "Sessao",
+           "chave_da_epoca", "chave_do_dispositivo", "hkdf"]

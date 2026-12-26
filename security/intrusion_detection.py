@@ -1,9 +1,11 @@
-"""Intrusion detection via phase deviation analysis.
+"""Phase deviation check for harmonic channels.
 
-Monitors harmonic channels for unauthorized phase deviations
-that indicate intrusion or signal tampering.
+Flags channels whose phase departs from the expected value, or that are
+missing from the observation. It is a signal diagnostic: it does not
+authenticate a sender and does not replace the message authentication in
+hsl_auth.py.
 
-Detection rule: Δφ > ε triggers an alert.
+Detection rule: |Δφ| > ε, or a registered channel with no observation.
 
 Reference: DOI 10.5281/zenodo.18901934 (CC BY 4.0)
 """
@@ -11,8 +13,8 @@ Reference: DOI 10.5281/zenodo.18901934 (CC BY 4.0)
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from math import pi
-from typing import Dict, List, Optional, Tuple
+from math import isfinite, pi, remainder
+from typing import Dict, List
 
 
 @dataclass
@@ -39,9 +41,8 @@ class IntrusionReport:
 class IntrusionDetector:
     """Phase deviation intrusion detector.
 
-    Continuously monitors harmonic channels for unexpected
-    phase shifts that could indicate signal injection,
-    eavesdropping, or man-in-the-middle attacks.
+    Compares observed phases with the expected ones. A deviation shows
+    that the signal differs from the plan, not who caused it.
 
     Usage:
         detector = IntrusionDetector(threshold_rad=0.1)
@@ -97,12 +98,14 @@ class IntrusionDetector:
         )
 
         for channel_id, expected_phase in self._channels.items():
-            observed = observed_phases.get(channel_id, expected_phase)
-            deviation = abs(observed - expected_phase)
-
-            # Normalize to [-π, π]
-            while deviation > pi:
-                deviation -= 2 * pi
+            observed = observed_phases.get(channel_id)
+            if observed is None or not isfinite(observed):
+                report.alert_channels += 1
+                report.alerts.append({"channel_id": channel_id, "expected_phase": expected_phase,
+                                      "observed_phase": None, "reason": "missing"})
+                continue
+            # Smallest angle between the two phases, in [-π, π]
+            deviation = remainder(observed - expected_phase, 2 * pi)
 
             # Record in history
             self._history[channel_id].append(deviation)
