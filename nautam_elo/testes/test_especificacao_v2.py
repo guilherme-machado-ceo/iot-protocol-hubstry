@@ -162,15 +162,36 @@ class EntradaMalformada(unittest.TestCase):
         simbolos = fm.codificar(fm.Mensagem(Fraction(1, 16), 29934760, 0))
         self.assertEqual(simbolos[13:], [0, 0])
         for ruim in ([], simbolos[:13], simbolos[:14], simbolos + [0], simbolos * 2):
-            with self.assertRaisesRegex(ValueError, "15 símbolos"):
+            with self.assertRaisesRegex(ValueError, "15 símbolos inteiros"):
                 fm.decodificar(ruim)
 
     def test_simbolo_fora_da_faixa(self):
         simbolos = fm.codificar(fm.Mensagem(Fraction(9, 11), 29965560, 48))
         for posicao in range(fm.N_SIMBOLOS):
-            for ruim in (-1, 16, 1.5, None, "7"):
+            for ruim in (-1, 16, 1.5, 0.0, 7.0, True, False, None, "7"):
                 with self.assertRaisesRegex(ValueError, "0 a 15"):
                     fm.decodificar([*simbolos[:posicao], ruim, *simbolos[posicao + 1:]])
+
+
+    def test_mensagem_exige_inteiros_estritos_e_endereco_do_h16(self):
+        minuto = 29965560
+        for razao, quando, passo in ((Fraction(1), minuto, True), (Fraction(1), minuto, 1.0), (Fraction(1), minuto, None),
+                                     (Fraction(1), float(minuto), 1), (Fraction(1), True, 1), (True, minuto, 1),
+                                     (1.0, minuto, 1), ("1/1", minuto, 1), (Fraction(17, 16), minuto, 1)):
+            with self.assertRaises(ValueError, msg=(razao, quando, passo)):
+                fm.codificar(fm.Mensagem(razao, quando, passo))
+        for dados in ([0] * 12, [0] * 14, [True] * 13, [1.0] * 13):
+            with self.assertRaises(ValueError):
+                fm.proteger(dados)
+
+    def test_razao_do_tom_de_valor(self):
+        msg = fm.Mensagem(Fraction(9, 11), 29965560, 48)
+        for ruim in (None, 0, -1.0, 10, 11.0, float("inf"), float("nan"), True, "1"):
+            with self.assertRaisesRegex(ValueError, "tom de valor", msg=ruim):
+                modem.modular(msg, ruim, fm.Perfil(com_tom=True))
+            self.assertEqual(len(modem.modular(msg, ruim, fm.Perfil())), 57600)     # sem tom, é ignorada
+        for boa in (0.001, 9.999, Fraction(9, 11)):
+            self.assertEqual(len(modem.modular(msg, boa, fm.Perfil(com_tom=True))), 57600)
 
 
 if __name__ == "__main__":

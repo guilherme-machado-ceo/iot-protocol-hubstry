@@ -56,7 +56,8 @@ function validarSimbolos(simbolos: readonly number[], esperado: number): void {
   if (simbolos.length !== esperado) {
     throw new Error(`esperados exatamente ${esperado} símbolos, recebidos ${simbolos.length}`);
   }
-  simbolos.forEach((s, i) => exigirInteiro(s, 0, 15, `símbolo inválido na posição ${i}: ${s}`));
+  // Array.from inclui posições ausentes, que forEach pularia.
+  Array.from(simbolos).forEach((s, i) => exigirInteiro(s, 0, 15, `símbolo inválido na posição ${i}: ${s}`));
 }
 
 function sindromes(simbolos: readonly number[]): [number, number] {

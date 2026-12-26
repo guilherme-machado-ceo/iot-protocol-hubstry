@@ -135,6 +135,13 @@ test('recusa entradas malformadas (comprimento != 15, símbolo fora de 0..15, en
   assert.throws(() => decodificar([...paridadeZero, 0]));
   assert.throws(() => decodificar([]));
 
+  for (let i = 0; i < N_SIMBOLOS; i++) {
+    const comAusente = [...paridadeZero];
+    delete comAusente[i];
+    assert.throws(() => decodificar(comAusente), Error, `posição ${i} ausente`);
+  }
+  assert.throws(() => proteger(new Array(13)));
+
   const foraFaixa = [...paridadeZero];
   foraFaixa[0] = 16;
   assert.throws(() => decodificar(foraFaixa));

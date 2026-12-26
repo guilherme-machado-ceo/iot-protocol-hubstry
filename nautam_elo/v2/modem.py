@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from functools import lru_cache
-from typing import List, NamedTuple, Tuple
+from typing import List, NamedTuple, Optional, Tuple
 
 import numpy as np
 
@@ -22,10 +23,19 @@ class Achado(NamedTuple):
     escala: float
 
 
-def modular(m: fm.Mensagem, razao_valor: float, perfil: fm.Perfil) -> np.ndarray:
+def _exigir_razao(razao: object) -> None:
+    """O tom de valor precisa caber abaixo de metade da taxa de amostragem."""
+    numero = isinstance(razao, (int, float, Fraction)) and not isinstance(razao, bool)
+    if not numero or not 0 < razao < v1.TAXA / (2 * v1.F0):
+        raise ValueError("a razão do tom de valor precisa ser um número maior que 0 e menor que 10")
+
+
+def modular(m: fm.Mensagem, razao_valor: Optional[float], perfil: fm.Perfil) -> np.ndarray:
+    if perfil.com_tom:
+        _exigir_razao(razao_valor)
     partes = [fm.varredura(), np.zeros(round(fm.DUR_PAUSA * v1.TAXA)), tom(v1.F0, fm.DUR_PILOTO)]
     if perfil.com_tom:
-        partes.append(tom(v1.F0 * razao_valor, fm.DUR_TOM))
+        partes.append(tom(v1.F0 * float(razao_valor), fm.DUR_TOM))
     partes += [tom(v1.F0 * ALFABETO[s], perfil.dur_simbolo) for s in fm.codificar(m)]
     return AMPLITUDE * np.concatenate(partes)
 
