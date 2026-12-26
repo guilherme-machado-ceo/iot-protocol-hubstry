@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import { prisma } from '../db'
 
+// Commit gravado na imagem durante o build; permite conferir o que está no ar.
+const COMMIT = process.env.GIT_COMMIT || 'desconhecido'
+
 async function databaseIsReachable(): Promise<boolean> {
   try {
     await prisma.$queryRaw`SELECT 1`
@@ -69,6 +72,7 @@ export async function healthRoutes(app: FastifyInstance) {
             uptime: { type: 'number' },
             timestamp: { type: 'string' },
             database: { type: 'string' },
+            commit: { type: 'string' },
           },
         },
         503: {
@@ -78,6 +82,7 @@ export async function healthRoutes(app: FastifyInstance) {
             uptime: { type: 'number' },
             timestamp: { type: 'string' },
             database: { type: 'string' },
+            commit: { type: 'string' },
           },
         },
       },
@@ -89,6 +94,7 @@ export async function healthRoutes(app: FastifyInstance) {
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
       database: ok ? 'ok' : 'unavailable',
+      commit: COMMIT,
     })
   })
 

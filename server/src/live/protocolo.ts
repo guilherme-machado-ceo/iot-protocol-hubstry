@@ -235,7 +235,7 @@ export function executarProtocolo(obs: Observacao[], slotIso: string) {
     const o = c.observacao
     const valorRecuperado = rx[i].presente && o ? desnormalizar(rx[i].amplitude, o.parameter) : null
     return { canal: c.canal, razao: c.razao, chave: c.chave, parametro: o?.parameter ?? null, unidade: o?.unit ?? null,
-      valorOriginal: o?.value ?? null, amplitudeEnviada: c.amplitude, amplitudeRecebida: rx[i].amplitude, presente: rx[i].presente,
+      valorOriginal: o?.value ?? null, observadoEm: o?.observedAt.toISOString() ?? null, amplitudeEnviada: c.amplitude, amplitudeRecebida: rx[i].amplitude, presente: rx[i].presente,
       valorRecuperado, erroAbsoluto: valorRecuperado != null && o ? Math.abs(valorRecuperado - o.value) : null, clipped: c.clipped }
   })
   const comErro = recuperados.filter((r) => r.erroAbsoluto != null && r.amplitudeEnviada != null)

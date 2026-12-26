@@ -4,7 +4,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { executar, mobilidadeAtiva, type BancoLive } from '../../src/live/ingestao'
+import { executar, mobilidadeAtiva } from '../../src/live/ingestao'
+import { bancoFalso as banco } from './banco-live-falso'
 import type { Fetch } from '../../src/live/tipos'
 import { SMTR_TIMEOUT_MS } from '../../src/live/config'
 
@@ -30,31 +31,9 @@ function fetchCom(smtr: keyof typeof RESPOSTA_SMTR): Fetch {
   }) as unknown as Fetch
 }
 
-// Mesma chave única do banco: (provider, sensorRef, observedAt).
-const chaveUnica = (o: Record<string, any>) => `${o.provider}|${o.sensorRef}|${+o.observedAt}`
-const mesmaChave = (a: Record<string, any>, b: Record<string, any>) => chaveUnica(a) === chaveUnica(b)
-
-function banco() {
-  const runs: Record<string, any>[] = []
-  const obs: Record<string, any>[] = []
-  const db: BancoLive = {
-    liveRun: {
-      async create({ data }) { const r = { id: runs.length + 1, ...data }; runs.push(r); return r },
-      async update({ where, data }) { Object.assign(runs.find((r) => r.id === where.id)!, data); return {} },
-    },
-    liveObservation: {
-      async createMany({ data }) {
-        let count = 0
-        for (const o of data) if (!obs.some((x) => mesmaChave(x, o))) { obs.push(o); count++ }
-        return { count }
-      },
-    },
-  }
-  return { db, runs, obs }
-}
 // Compara o run sem a mobilidade e sem tempos medidos (tempoMs e completedAt variam entre execuções).
 const semMob = (r: Record<string, any>) => {
-  const { mobilityFrame, sources, completedAt, ...resto } = r; void mobilityFrame; void sources; void completedAt
+  const { mobilityFrame, sources, startedAt, completedAt, ...resto } = r; void mobilityFrame; void sources; void startedAt; void completedAt
   const c = JSON.parse(JSON.stringify(resto))
   if (c.metrics?.execucao) delete c.metrics.execucao.tempoMs
   return c
@@ -154,7 +133,7 @@ describe('mobilidade no job de ingestão', () => {
           for (let i = obs.length - 1; i >= 0; i--) if (obs[i].provider === where.provider && obs[i].observedAt < where.observedAt.lt) obs.splice(i, 1)
           return { count: antes - obs.length }
         } },
-        liveRun: { ...db.liveRun, async updateMany() { chamadas.push('updateMany'); return { count: 0 } } },
+        liveRun: { ...db.liveRun, async updateMany(a: Parameters<typeof db.liveRun.updateMany>[0]) { if (!('mobilityFrame' in a.where)) return db.liveRun.updateMany(a); chamadas.push('updateMany'); return { count: 0 } } },
       }
       const r = await executar(dbRet, { agora: new Date(slotCheio.getTime() + 20_000), f: fetchCom(caso.modo), mobilidade: caso.mob })
       expect(chamadas).toEqual(['deleteMany', 'updateMany'])
@@ -168,7 +147,7 @@ describe('mobilidade no job de ingestão', () => {
     const { db, runs } = banco()
     const dbRet = { ...db,
       liveObservation: { ...db.liveObservation, async deleteMany(): Promise<{ count: number }> { throw new Error('banco ocupado') } },
-      liveRun: { ...db.liveRun, async updateMany() { return { count: 0 } } } }
+      liveRun: { ...db.liveRun, async updateMany(a: Parameters<typeof db.liveRun.updateMany>[0]) { return 'mobilityFrame' in a.where ? { count: 0 } : db.liveRun.updateMany(a) } } }
     const r = await executar(dbRet, { agora: new Date('2026-12-13T15:00:20Z'), f: fetchCom('ok'), mobilidade: false })
     expect(r.status).not.toBe('failed')
     expect(r.retencaoMobilidade).toMatchObject({ erro: 'retenção: banco ocupado' })

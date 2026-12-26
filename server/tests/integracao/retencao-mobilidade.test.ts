@@ -12,7 +12,7 @@ const url = process.env.DATABASE_URL ?? ''
 // Trava de segurança: só bancos locais.
 const LOCAL = /@(localhost|127\.0\.0\.1|pg)(:\d+)?\//.test(url)
 
-describe.skipIf(!ATIVO)('retenção da mobilidade (PostgreSQL isolado)', () => {
+describe.skipIf(!ATIVO)('ingestão e retenção (PostgreSQL isolado)', () => {
   const prisma = new PrismaClient()
   const agora = new Date('2026-12-13T15:00:00Z')
   const dia = 86_400_000
@@ -76,5 +76,22 @@ describe.skipIf(!ATIVO)('retenção da mobilidade (PostgreSQL isolado)', () => {
     expect(run.errorCode).toBe('sem_dados')
     expect(run.errorDetail ?? '').not.toContain('smtr')
     expect(run.mobilityFrame).toMatchObject({ quadro: null, fonte: { ok: false, erro: 'SMTR: HTTP 503' } })
+  })
+
+  // Slot recuperável: as condições do UPDATE e a chave estrangeira valem no banco real.
+  it('slot que falhou é refeito; tentativas simultâneas não o levam juntas; referência órfã é recusada', async () => {
+    const f = (async () => new Response('indisponível', { status: 503 })) as unknown as Fetch
+    const a = await executar(prisma, { agora, f })
+    expect(a.status).toBe('failed')
+    const r = await Promise.all([1, 2, 3].map(() => executar(prisma, { agora, f })))
+    expect(r.filter((x) => x.status === 'failed').length).toBeGreaterThanOrEqual(1)
+    expect(await prisma.liveRun.count()).toBe(1)
+
+    await prisma.liveRun.updateMany({ data: { status: 'running', startedAt: new Date() } })
+    expect((await executar(prisma, { agora, f })).status).toBe('slot_ocupado')
+    await prisma.liveRun.updateMany({ data: { startedAt: new Date(Date.now() - 11 * 60_000) } })
+    expect((await executar(prisma, { agora, f })).status).toBe('failed')
+
+    await expect(prisma.liveObservation.create({ data: { ...base, provider: 'ons', sensorRef: 's', observedAt: agora, firstRunId: 99999999 } })).rejects.toThrow()
   })
 })

@@ -10,6 +10,9 @@ import { IDADE_MAXIMA_H, idadeHoras } from './config'
 import type { Fetch, Observacao, ResultadoFonte } from './tipos'
 
 export const MINUTOS_SLOT = 5
+// Uma execução leva segundos. Passado este prazo em "running", ela é dada como
+// interrompida e o slot pode ser retomado.
+export const PRAZO_EXECUCAO_MS = 10 * 60_000
 
 export function slotDe(d: Date): Date {
   const ms = MINUTOS_SLOT * 60_000
@@ -18,8 +21,9 @@ export function slotDe(d: Date): Date {
 
 export interface BancoLive {
   liveRun: {
-    create(a: { data: { slotUtc: Date; status: string; sources: string[] } }): Promise<{ id: number }>
-    update(a: { where: { id: number }; data: Record<string, unknown> }): Promise<unknown>
+    create(a: { data: { slotUtc: Date; status: string; sources: string[]; startedAt: Date } }): Promise<{ id: number }>
+    findUnique(a: { where: { slotUtc: Date } }): Promise<{ id: number; startedAt: Date } | null>
+    updateMany(a: { where: Record<string, unknown>; data: Record<string, unknown> }): Promise<{ count: number }>
   }
   liveObservation: {
     createMany(a: { data: (Observacao & { firstRunId: number })[]; skipDuplicates: boolean }): Promise<{ count: number }>
@@ -27,8 +31,9 @@ export interface BancoLive {
 }
 // Retenção da mobilidade: opcional, para o job funcionar com bancos que não a implementam.
 export type BancoLiveCompleto = {
-  liveRun: BancoLive['liveRun'] & Partial<BancoRetencao['liveRun']>
+  liveRun: BancoLive['liveRun']
   liveObservation: BancoLive['liveObservation'] & Partial<BancoRetencao['liveObservation']>
+  $transaction<T>(f: (tx: BancoLive) => Promise<T>): Promise<T>
 }
 
 export interface Resumo {
@@ -53,21 +58,48 @@ function slotOcupado(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002'
 }
 
+interface Reserva { id: number; startedAt: Date }
+
+// Reserva o slot. Se ele já existe, retoma só o que falhou ou ficou preso; a
+// condição vai no próprio UPDATE, então duas tentativas simultâneas não o levam juntas.
+async function reservarSlot(db: BancoLive, slot: Date, sources: string[]): Promise<Reserva | null> {
+  const startedAt = new Date()
+  try {
+    const { id } = await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources, startedAt } })
+    return { id, startedAt }
+  } catch (err) {
+    if (!slotOcupado(err)) throw err
+  }
+  const preso = new Date(startedAt.getTime() - PRAZO_EXECUCAO_MS)
+  const { count } = await db.liveRun.updateMany({
+    where: { slotUtc: slot, OR: [{ status: 'failed' }, { status: 'running', startedAt: { lt: preso } }] },
+    data: { status: 'running', sources, startedAt, completedAt: null, errorCode: null, errorDetail: null },
+  })
+  if (count === 0) return null
+  const run = await db.liveRun.findUnique({ where: { slotUtc: slot } })
+  return run && run.startedAt.getTime() === startedAt.getTime() ? { id: run.id, startedAt } : null
+}
+
+// Fecha a execução só se a reserva ainda for desta tentativa: uma execução lenta,
+// já retomada por outra, não sobrescreve o resultado da nova.
+async function fechar(db: BancoLive, r: Reserva, data: Record<string, unknown>): Promise<void> {
+  const { count } = await db.liveRun.updateMany({
+    where: { id: r.id, status: 'running', startedAt: r.startedAt }, data: { ...data, completedAt: new Date() },
+  })
+  if (count === 0) throw new Error('slot retomado por outra execução')
+}
+
 export async function executar(
   db: BancoLiveCompleto,
   opts: { agora?: Date; slot?: Date; chaveOpenAQ?: string; f?: Fetch; mobilidade?: boolean } = {},
 ): Promise<Resumo> {
-  const slot = opts.slot ?? slotDe(opts.agora ?? new Date())
+  const slot = slotDe(opts.slot ?? opts.agora ?? new Date())
   const base = { slot: slot.toISOString(), coletadas: 0, novas: 0, rejeitadas: [] as Resumo['rejeitadas'] }
 
   const mob = opts.mobilidade ?? mobilidadeAtiva()
-  let runId: number
-  try {
-    runId = (await db.liveRun.create({ data: { slotUtc: slot, status: 'running', sources: fontesDoRun(mob) } })).id
-  } catch (err) {
-    if (slotOcupado(err)) return { ...base, status: 'slot_ocupado' }
-    throw err
-  }
+  const reserva = await reservarSlot(db, slot, fontesDoRun(mob))
+  if (!reserva) return { ...base, status: 'slot_ocupado' }
+  const runId = reserva.id
 
   try {
     const f = opts.f ?? fetch
@@ -88,31 +120,31 @@ export async function executar(
       rejeitadas.push({ ref: chaveDe(o), motivo: `leitura antiga: ${Math.round(h)} h (limite ${IDADE_MAXIMA_H[o.provider]} h)` })
       return false
     })
-    const count = await gravarObservacoes(db, obs, runId)
-    const status = obs.length === 0 ? 'failed' : count === 0 ? 'no_new_data' : 'succeeded'
     const maisRecente = obs.reduce<Date | null>((m, o) => (!m || o.observedAt > m ? o.observedAt : m), null)
     // E2: as leituras do slot (novas ou repetidas) passam pelo protocolo Nautam.
     const protocolo = obs.length ? executarProtocolo(obs, slot.toISOString()) : null
     const mobilidade = await processarMobilidade({ db, smtr, runId, slot })
     const retencao = await pRetencao
 
-    await db.liveRun.update({
-      where: { id: runId },
-      data: {
-        status, newObservations: count, sourceObservedAt: maisRecente, completedAt: new Date(),
+    // Leituras e fechamento numa só transação: ou os dois ficam, ou nenhum.
+    // A mobilidade grava antes, à parte, para um erro dela não derrubar as fontes principais.
+    const { status, count } = await db.$transaction(async (tx) => {
+      const count = await gravarObservacoes(tx, obs, runId)
+      const status = obs.length === 0 ? 'failed' as const : count === 0 ? 'no_new_data' as const : 'succeeded' as const
+      await fechar(tx, reserva, {
+        status, newObservations: count, sourceObservedAt: maisRecente,
         ...(protocolo ?? {}),
         ...camposMobilidade(mobilidade),
         errorCode: obs.length === 0 ? 'sem_dados' : null,
         errorDetail: rejeitadas.length ? JSON.stringify(rejeitadas).slice(0, 2000) : null,
-      },
+      })
+      return { status, count }
     })
     return { ...base, status, runId, coletadas: obs.length, novas: count, rejeitadas,
       mobilidade: resumoMobilidade(mobilidade), retencaoMobilidade: retencao, protocolo: resumoProtocolo(protocolo) }
   } catch (err) {
-    await db.liveRun.update({
-      where: { id: runId },
-      data: { status: 'failed', completedAt: new Date(), errorCode: 'excecao', errorDetail: String(err).slice(0, 2000) },
-    })
+    // Se nem isto gravar, o slot fica em "running" e volta a valer após PRAZO_EXECUCAO_MS.
+    await fechar(db, reserva, { status: 'failed', errorCode: 'excecao', errorDetail: String(err).slice(0, 2000) }).catch(() => undefined)
     throw err
   }
 }
@@ -144,7 +176,7 @@ function resumoProtocolo(protocolo: ReturnType<typeof executarProtocolo> | null)
     snrMedidoDb: protocolo.measuredSnrDb }
 }
 
-async function gravarObservacoes(db: BancoLiveCompleto, obs: Observacao[], runId: number): Promise<number> {
+async function gravarObservacoes(db: BancoLive, obs: Observacao[], runId: number): Promise<number> {
   if (!obs.length) return 0
   return (await db.liveObservation.createMany({ data: obs.map((o) => ({ ...o, firstRunId: runId })), skipDuplicates: true })).count
 }
@@ -152,10 +184,10 @@ async function gravarObservacoes(db: BancoLiveCompleto, obs: Observacao[], runId
 // Retenção uma vez por hora (slot cheio), só se o banco a implementa. Roda com a
 // mobilidade ligada ou desligada e com a SMTR fora do ar; erro fica registrado aqui.
 async function retencaoHoraria(db: BancoLiveCompleto, slot: Date, agora: Date): Promise<Record<string, unknown> | null> {
-  const implementa = Boolean(db.liveObservation.deleteMany && db.liveRun.updateMany)
+  const implementa = Boolean(db.liveObservation.deleteMany)
   if (slot.getUTCMinutes() !== 0 || !implementa) return null
   try {
-    return await aplicarRetencaoMobilidade(db as BancoRetencao, agora)
+    return await aplicarRetencaoMobilidade(db as unknown as BancoRetencao, agora)
   } catch (err) {
     return { erro: `retenção: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200) }
   }
