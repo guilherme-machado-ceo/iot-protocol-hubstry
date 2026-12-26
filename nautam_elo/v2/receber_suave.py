@@ -25,7 +25,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 from itertools import combinations
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 
@@ -57,6 +57,20 @@ _LOG[_EXP] = np.arange(15)
 _VEZES = np.array([[fm._vezes(a, b) for b in range(16)] for a in range(16)], dtype=np.int64)
 _CRC4 = np.array([v1.crc16([0] * 16 + fm._bits(n, 4)) ^ v1.crc16([0] * 20) for n in range(16)], dtype=np.int64)
 _CRC_INICIAL = 0xFFFF
+
+
+class Opcoes(NamedTuple):
+    """Uma linha por quadro: as duas melhores opções de cada símbolo e a ordem de confiança."""
+    primeira: np.ndarray
+    segunda: np.ndarray
+    ordem: np.ndarray                                    # posições, da menos para a mais confiável
+
+
+class Escuta(NamedTuple):
+    """O que quem recebe sabe antes de ouvir."""
+    perfil: fm.Perfil
+    sensores: List[v1.Sensor]
+    agora: Optional[int]                                 # minuto Unix do relógio, se houver
 
 
 def corrigir(palavras: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -107,13 +121,9 @@ def enderecos_validos(sensores: List[v1.Sensor]) -> np.ndarray:
     return np.array([n // fm.VALORES in do_plano for n in range(1 << 14)])
 
 
-def decidir(primeira: np.ndarray, segunda: np.ndarray, ordem: np.ndarray, validos: np.ndarray,
-            agora: Optional[int]) -> Tuple[np.ndarray, np.ndarray]:
-    """Tentativas extras, linha a linha. Devolve as palavras e o número da tentativa aceita (0: nenhuma).
-
-    `primeira` e `segunda` são as duas melhores opções de cada símbolo; `ordem`
-    lista as posições do símbolo menos confiável para o mais confiável.
-    """
+def decidir(opcoes: Opcoes, validos: np.ndarray, agora: Optional[int]) -> Tuple[np.ndarray, np.ndarray]:
+    """Tentativas extras, linha a linha. Devolve as palavras e o número da tentativa aceita (0: nenhuma)."""
+    primeira, segunda, ordem = opcoes
     linhas = np.arange(len(primeira))
     aceita = np.zeros(len(primeira), dtype=np.int64)
     saida = primeira.copy()
@@ -160,8 +170,8 @@ def relogio(audio: np.ndarray, achado: modem.Achado, perfil: fm.Perfil) -> float
     return float(escalas[i] + (0.5 * (a - c) / curva if curva < 0 else 0.0) * PASSO_RELOGIO * achado.escala)
 
 
-def simbolos(en: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Primeira e segunda opção de cada símbolo e as posições, da menos para a mais confiável."""
+def simbolos(en: np.ndarray) -> Opcoes:
+    """As opções de um quadro (uma linha só), já com o eco descontado."""
     ruido = np.median(en)                                 # a maior parte dos tons está calada
     antes, agora = np.maximum(en[:-1] - ruido, 0), en[1:]
     j = np.arange(fm.N_SIMBOLOS)
@@ -175,47 +185,44 @@ def simbolos(en: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     ordenado = np.argsort(nota, axis=1)
     primeira, segunda = ordenado[:, -1], ordenado[:, -2]
     a, b = nota[j, primeira], nota[j, segunda]
-    return primeira, segunda, np.argsort((a - b) / np.maximum(a, 1e-30))
+    return Opcoes(primeira[None], segunda[None], np.argsort((a - b) / np.maximum(a, 1e-30))[None])
 
 
-def tentar_de_novo(audio: np.ndarray, achado: modem.Achado, perfil: fm.Perfil, sensores: List[v1.Sensor],
-                   agora: int) -> Tuple[List[int], int]:
+def tentar_de_novo(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[List[int], int]:
     """As tentativas extras em um quadro que o receptor atual recusou: os símbolos e o número da tentativa."""
-    en = energias(audio, achado.inicio, relogio(audio, achado, perfil), perfil)
-    primeira, segunda, ordem = simbolos(en)
-    palavras, aceita = decidir(primeira[None], segunda[None], ordem[None], enderecos_validos(sensores), agora)
+    en = energias(audio, achado.inicio, relogio(audio, achado, escuta.perfil), escuta.perfil)
+    palavras, aceita = decidir(simbolos(en), enderecos_validos(escuta.sensores), escuta.agora)
     if not aceita[0]:
         raise ValueError("nenhuma tentativa passou no CRC com endereço do plano e minuto plausível")
     return [int(s) for s in palavras[0]], int(aceita[0])
 
 
-def ler(audio: np.ndarray, achado: modem.Achado, perfil: fm.Perfil, sensores: List[v1.Sensor],
-        agora: Optional[int]) -> Tuple[dict, int]:
+def ler(audio: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[dict, int]:
     """A medida de um quadro e a tentativa que a achou (0: a leitura do receptor atual), ou ValueError.
 
-    `agora` é o minuto Unix do relógio de quem recebe. Sem ele não há como exigir
+    Sem a hora de quem recebe não há como exigir
     minuto plausível, e por isso não há tentativa extra.
     """
-    medida = None
+    medida, sensores = None, escuta.sensores
     try:
-        medida = modem.demodular(audio, achado, perfil, (sensores[0].faixa[0], sensores[-1].faixa[1]))
+        medida = modem.demodular(audio, achado, escuta.perfil, (sensores[0].faixa[0], sensores[-1].faixa[1]))
         interpretar(medida, sensores)
         return medida, 0
     except ValueError:
-        if agora is None:
+        if escuta.agora is None:
             raise
-    palavra, tentativa = tentar_de_novo(audio, achado, perfil, sensores, agora)
+    palavra, tentativa = tentar_de_novo(audio, achado, escuta)
     return {"simbolos": palavra, "razao_valor": medida["razao_valor"] if medida else None}, tentativa
 
 
 def receber(audio: np.ndarray, perfil: fm.Perfil = fm.Perfil(), agora: Optional[int] = None) -> Dict[str, list]:
     """Como v2.receber.receber, com as tentativas extras quando `agora` (minuto Unix) é dado."""
-    sensores = v1.carregar_plano()
+    escuta = Escuta(perfil, v1.carregar_plano(), agora)
     leituras, rejeitados = [], []
     for achado in modem.localizar(audio):
         try:
-            medida, tentativa = ler(audio, achado, perfil, sensores, agora)
-            leituras.append({**interpretar(medida, sensores), "tentativa": tentativa})
+            medida, tentativa = ler(audio, achado, escuta)
+            leituras.append({**interpretar(medida, escuta.sensores), "tentativa": tentativa})
         except ValueError as erro:
             rejeitados.append({"segundo": round(achado.inicio / v1.TAXA, 3), "motivo": str(erro)})
     return {"leituras": leituras, "rejeitados": rejeitados}

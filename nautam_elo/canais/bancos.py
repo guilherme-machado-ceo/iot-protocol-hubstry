@@ -112,24 +112,30 @@ def _guardar(caminho: str, dados: bytes, sha256: str) -> None:
     print("ok", caminho)
 
 
+def _baixar_do_zip(banco: dict, faltam: Dict[str, str]) -> None:
+    with zipfile.ZipFile(io.BufferedReader(_ZipRemoto(banco["pacote"], banco["bytes"]))) as z:
+        for a, h in faltam.items():
+            _guardar(a, z.read(a), h)
+
+
+def _baixar_do_tar(banco: dict, faltam: Dict[str, str]) -> None:
+    """Um .tar.gz só se lê em sequência, do começo: para quando não falta mais nada."""
+    pedido = urllib.request.Request(banco["pacote"], headers={"User-Agent": "nautam-elo"})
+    with urllib.request.urlopen(pedido) as r, tarfile.open(fileobj=r, mode="r|gz") as t:
+        procurados = (m for m in t if m.name in faltam)
+        while faltam:
+            membro = next(procurados, None)
+            if membro is None:
+                raise ValueError(f"fora do pacote: {sorted(faltam)}")
+            _guardar(membro.name, t.extractfile(membro).read(), faltam.pop(membro.name))
+
+
 def baixar() -> None:
     for banco in manifesto().values():
-        faltam = {a: h for c in CONJUNTOS for a, h in arquivos(banco["chave"], c).items()
-                  if not (PASTA / a).is_file()}
-        if not faltam:
-            continue
-        if banco["pacote"].endswith(".zip"):
-            with zipfile.ZipFile(io.BufferedReader(_ZipRemoto(banco["pacote"], banco["bytes"]))) as z:
-                for a, h in faltam.items():
-                    _guardar(a, z.read(a), h)
-        else:                                        # .tar.gz: só se lê em sequência, do começo
-            pedido = urllib.request.Request(banco["pacote"], headers={"User-Agent": "nautam-elo"})
-            with urllib.request.urlopen(pedido) as r, tarfile.open(fileobj=r, mode="r|gz") as t:
-                for membro in t:
-                    if membro.name in faltam:
-                        _guardar(membro.name, t.extractfile(membro).read(), faltam.pop(membro.name))
-                    if not faltam:
-                        break
+        registrados = {a: h for c in CONJUNTOS for a, h in arquivos(banco["chave"], c).items()}
+        faltam = {a: h for a, h in registrados.items() if not (PASTA / a).is_file()}
+        if faltam:
+            (_baixar_do_zip if banco["pacote"].endswith(".zip") else _baixar_do_tar)(banco, faltam)
 
 
 if __name__ == "__main__":

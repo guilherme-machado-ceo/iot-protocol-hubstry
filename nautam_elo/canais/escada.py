@@ -27,8 +27,9 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import product
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 
@@ -37,14 +38,16 @@ from nautam_elo.canais import bancos, canal
 from nautam_elo.energia import MARGEM
 from nautam_elo.experimentos import Alvo, alvos, wilson
 from nautam_elo.v2 import formato as fm
-from nautam_elo.v2 import modem, receber_suave
+from nautam_elo.v2 import modem
 from nautam_elo.v2.comparar import _receber_v1, quadro
 from nautam_elo.v2.receber import interpretar
+from nautam_elo.v2.receber_suave import Escuta, tentar_de_novo
 
 REPETICOES = 50                 # x 18 leituras = 900 quadros por célula
 FOLGA_INICIO = 48               # 1 ms, como nos números publicados
 FOLGA_SIMBOLO = 144             # 3 ms: a folga que cada símbolo tem de cada lado
 FOLGA_PILOTO = 1e-3             # 0,1% de erro na frequência do piloto
+ATRASO_MIN = 30                 # o receptor ouve o quadro meia hora depois da leitura
 ALVO_PCT = 90.0
 PERFIL = fm.Perfil()
 
@@ -115,71 +118,123 @@ def _gravacoes(banco: str, conjunto: str) -> list:
     return [bancos.ler(a, h) for a, h in bancos.arquivos(banco, conjunto).items()]
 
 
-def preparar(c: Canal, versao: str, alvo: Alvo, rep: int, conjunto: str) -> tuple:
-    """Sinal que chega ao receptor antes do ruído, o ruído, e onde e com que relógio o quadro começa."""
-    sinal, onde = _limpo(versao, alvo.indice), MARGEM
+class Quadro(NamedTuple):
+    """Qual leitura, em qual repetição, com as salas e os ruídos de qual conjunto."""
+    alvo: Alvo
+    rep: int
+    conjunto: str
+
+
+class Chegada(NamedTuple):
+    sinal: np.ndarray                                # depois da sala e do relógio, antes do ruído
+    ruido: np.ndarray                                # com potência nominal 1
+    potencia: float
+    onde: float                                      # amostra em que o quadro começa
+    relogio: float
+
+
+def _passar_pela_sala(c: Canal, q: Quadro, sinal: np.ndarray) -> Tuple[np.ndarray, int]:
+    """O sinal com eco e quantas amostras a primeira chegada demora."""
+    if c.sala:
+        salas = _gravacoes("slr28", q.conjunto)
+        h = canal.sala_medida(*salas[q.rep % len(salas)])
+    else:
+        h = canal.eco_sintetico(c.rt60, [c.numero, q.rep])
+    sinal = canal.passar(sinal, h)
+    return np.pad(sinal, (0, -len(sinal) % 4800)), canal.atraso(h)   # tamanho redondo: a troca de relógio fica rápida
+
+
+def _ruido(c: Canal, q: Quadro, n: int) -> np.ndarray:
+    if not c.ruido_gravado:
+        tamanho = max(n, len(_limpo("v1", q.alvo.indice)) + 960)
+        return np.random.default_rng([q.alvo.indice, q.rep]).standard_normal(tamanho)[:n]
+    ruidos = _gravacoes("musan", q.conjunto)
+    gravacao, taxa = ruidos[(q.alvo.indice + q.rep) % len(ruidos)]
+    ruido = canal.trecho_de_ruido(gravacao, taxa, n, [c.numero, q.alvo.indice, q.rep])
+    return ruido / np.sqrt(np.mean(ruido ** 2))
+
+
+def preparar(c: Canal, versao: str, q: Quadro) -> Chegada:
+    """Tudo o que não depende do nível de ruído."""
+    sinal, atraso = _limpo(versao, q.alvo.indice), 0
     if c.rt60 or c.sala:
-        if c.sala:
-            salas = _gravacoes("slr28", conjunto)
-            h = canal.sala_medida(*salas[rep % len(salas)])
-        else:
-            h = canal.eco_sintetico(c.rt60, [c.numero, rep])
-        sinal, onde = canal.passar(sinal, h), onde + canal.atraso(h)
-        sinal = np.pad(sinal, (0, -len(sinal) % 4800))    # tamanho redondo: a troca de relógio fica rápida
-    potencia = float(np.sum(sinal ** 2)) / len(_limpo("v1", alvo.indice))
-    relogio = c.relogios[rep % len(c.relogios)]
+        sinal, atraso = _passar_pela_sala(c, q, sinal)
+    potencia = float(np.sum(sinal ** 2)) / len(_limpo("v1", q.alvo.indice))
+    relogio = c.relogios[q.rep % len(c.relogios)]
     if relogio != 1.0:
         sinal = canal.esticar(sinal, relogio)
-    if c.ruido_gravado:
-        ruidos = _gravacoes("musan", conjunto)
-        gravacao, taxa = ruidos[(alvo.indice + rep) % len(ruidos)]
-        ruido = canal.trecho_de_ruido(gravacao, taxa, len(sinal), [c.numero, alvo.indice, rep])
-        ruido = ruido / np.sqrt(np.mean(ruido ** 2))
-    else:
-        tamanho = max(len(sinal), len(_limpo("v1", alvo.indice)) + 960)
-        ruido = np.random.default_rng([alvo.indice, rep]).standard_normal(tamanho)[:len(sinal)]
-    return sinal, ruido, potencia, onde * relogio, relogio
+    return Chegada(sinal, _ruido(c, q, len(sinal)), potencia, (MARGEM + atraso) * relogio, relogio)
 
 
-def chegar(c: Canal, sinal: np.ndarray, ruido: np.ndarray, potencia: float, db: Optional[float]) -> np.ndarray:
+def chegar(c: Canal, x: Chegada, db: Optional[float]) -> np.ndarray:
     """O áudio na entrada do receptor: soma o ruído no nível pedido e, se houver, passa pelo codec."""
-    recebido = sinal if db is None else sinal + ruido * np.sqrt(potencia / 10 ** (db / 10))
+    recebido = x.sinal if db is None else x.sinal + x.ruido * np.sqrt(x.potencia / 10 ** (db / 10))
     return canal.opus(recebido, c.kbps) if c.kbps else recebido
 
 
-def receber_v2(sinal: np.ndarray, alvo: Alvo, onde: float, relogio: float, agora: int) -> dict:
+def mensagem_de(alvo: Alvo) -> fm.Mensagem:
+    s = v1.carregar_plano()[alvo.indice]
+    return fm.Mensagem(s.razao, alvo.leitura["minuto_unix"], int(alvo.leitura[s.grandeza.nome] - s.grandeza.minimo))
+
+
+def _causa(medida: dict, esperada: fm.Mensagem, relogio: float) -> str:
+    """A primeira etapa que falhou em um quadro cujo início foi achado."""
+    erros = sum(x != y for x, y in zip(medida["simbolos"], fm.codificar(esperada)))
+    if erros <= 1:
+        return "nenhuma"
+    if abs(medida["piloto_hz"] * relogio / v1.F0 - 1) > FOLGA_PILOTO:
+        return "piloto"
+    return "correcao" if erros == 2 else "simbolos"
+
+
+def _lida(simbolos: List[int], sensores: List[v1.Sensor]) -> Optional[fm.Mensagem]:
+    """O que o receptor atual aceita desses símbolos, ou None."""
+    try:
+        interpretar({"simbolos": simbolos, "razao_valor": None}, sensores)
+        return fm.decodificar(simbolos)
+    except ValueError:
+        return None
+
+
+def _tentar(sinal: np.ndarray, achado: modem.Achado, escuta: Escuta) -> Tuple[Optional[fm.Mensagem], int]:
+    try:
+        palavra, tentativa = tentar_de_novo(sinal, achado, escuta)
+        return fm.decodificar(palavra), tentativa
+    except ValueError:
+        return None, 0
+
+
+def receber_v2(audio: np.ndarray, alvo: Alvo, x: Chegada) -> dict:
     """Receptor atual e receptor suave no mesmo quadro, com o diagnóstico de cada etapa do atual."""
-    sensores = v1.carregar_plano()
-    s = sensores[alvo.indice]
-    esperada = fm.Mensagem(s.razao, alvo.leitura["minuto_unix"], int(alvo.leitura[s.grandeza.nome] - s.grandeza.minimo))
-    nota = {"sensor_id": alvo.indice, "inicio": False, "mensagem": False, "errada": False,
-            "suave": False, "suave_errada": False, "tentativa": 0, "causa": "inicio"}
-    achados = modem.localizar(sinal)
-    perto = min(achados, key=lambda a: abs(a.inicio - onde), default=None)
+    sensores, esperada = v1.carregar_plano(), mensagem_de(alvo)
+    escuta = Escuta(PERFIL, sensores, esperada.minuto_unix + ATRASO_MIN)
+    causa, tentativa, atuais, suaves = "inicio", 0, [], []
+    achados = modem.localizar(audio)
+    perto = min(achados, key=lambda a: abs(a.inicio - x.onde), default=None)
     for a in achados:                                     # como o produto: todo início achado é lido
-        lida = None
         try:
-            medida = modem.demodular(sinal, a, PERFIL, (sensores[0].faixa[0], sensores[-1].faixa[1]))
+            medida = modem.demodular(audio, a, PERFIL, (sensores[0].faixa[0], sensores[-1].faixa[1]))
         except ValueError:
             continue                                      # quadro cortado
-        if a is perto and abs(a.inicio - onde) <= FOLGA_SIMBOLO:
-            erros = sum(x != y for x, y in zip(medida["simbolos"], fm.codificar(esperada)))
-            fora = abs(medida["piloto_hz"] * relogio / v1.F0 - 1) > FOLGA_PILOTO
-            nota["causa"] = ("nenhuma" if erros <= 1 else "piloto" if fora else
-                             "correcao" if erros == 2 else "simbolos")
-        try:
-            interpretar(medida, sensores)
-            lida = fm.decodificar(medida["simbolos"])
-            nota["mensagem"], nota["errada"] = nota["mensagem"] or lida == esperada, nota["errada"] or lida != esperada
-        except ValueError:
-            try:
-                palavra, nota["tentativa"] = receber_suave.tentar_de_novo(sinal, a, PERFIL, sensores, agora)
-                lida = fm.decodificar(palavra)
-            except ValueError:
-                continue
-        nota["suave"], nota["suave_errada"] = nota["suave"] or lida == esperada, nota["suave_errada"] or lida != esperada
-    nota["inicio"] = perto is not None and bool(abs(perto.inicio - onde) <= FOLGA_INICIO)
-    return nota
+        if a is perto and abs(a.inicio - x.onde) <= FOLGA_SIMBOLO:
+            causa = _causa(medida, esperada, x.relogio)
+        atual = suave = _lida(medida["simbolos"], sensores)
+        if atual is None:
+            suave, tentativa = _tentar(audio, a, escuta)
+        atuais.append(atual)
+        suaves.append(suave)
+    return {"sensor_id": alvo.indice, "causa": causa, "tentativa": tentativa,
+            "inicio": perto is not None and bool(abs(perto.inicio - x.onde) <= FOLGA_INICIO),
+            "mensagem": esperada in atuais, "errada": any(m not in (None, esperada) for m in atuais),
+            "suave": esperada in suaves, "suave_errada": any(m not in (None, esperada) for m in suaves)}
+
+
+def _receber(versao: str, audio: np.ndarray, alvo: Alvo, x: Chegada) -> dict:
+    if versao == "v2":
+        return receber_v2(audio, alvo, x)
+    achado, certa, errada = _receber_v1(audio, alvo)
+    return {"sensor_id": alvo.indice, "mensagem": bool(certa), "errada": bool(errada),
+            "inicio": achado is not None and abs(achado - x.onde) <= FOLGA_INICIO}
 
 
 def rodar(tarefa: tuple) -> tuple:
@@ -187,19 +242,10 @@ def rodar(tarefa: tuple) -> tuple:
     c, versao, repeticoes, conjunto, snrs = tarefa
     notas: Dict[Optional[float], List[dict]] = {db: [] for db in snrs}
     inicio = time.time()
-    for alvo in alvos():
-        agora = alvo.leitura["minuto_unix"] + 30          # o receptor ouve o quadro meia hora depois da leitura
-        for rep in repeticoes:
-            sinal, ruido, potencia, onde, relogio = preparar(c, versao, alvo, rep, conjunto)
-            for db in snrs:
-                recebido = chegar(c, sinal, ruido, potencia, db)
-                if versao == "v1":
-                    achado, certa, errada = _receber_v1(recebido, alvo)
-                    nota = {"sensor_id": alvo.indice, "mensagem": bool(certa), "errada": bool(errada),
-                            "inicio": achado is not None and abs(achado - onde) <= FOLGA_INICIO}
-                else:
-                    nota = receber_v2(recebido, alvo, onde, relogio, agora)
-                notas[db].append({**nota, "rep": rep})
+    for alvo, rep in product(alvos(), repeticoes):
+        x = preparar(c, versao, Quadro(alvo, rep, conjunto))
+        for db in snrs:
+            notas[db].append({**_receber(versao, chegar(c, x, db), alvo, x), "rep": rep})
     return (c.nome, versao), notas, time.time() - inicio
 
 
@@ -258,32 +304,35 @@ def _nome(db: Optional[float]) -> str:
     return "sem ruido" if db is None else f"{db:g}"
 
 
-def medir(canais: List[Canal], repeticoes: range, conjunto: str, processos: Optional[int] = None) -> dict:
+def _celula(versao: str, notas: List[dict]) -> dict:
+    if versao == "v1":
+        return {"atual": resumir(notas), "inicio_no_lugar": wilson(sum(x["inicio"] for x in notas), len(notas))}
+    return {"atual": resumir(notas), "suave": resumir(notas, "suave", "suave_errada"),
+            "diagnostico_do_atual": diagnostico(notas),
+            "suave_ganha": sum(x["suave"] and not x["mensagem"] for x in notas),
+            "suave_perde": sum(x["mensagem"] and not x["suave"] for x in notas)}
+
+
+def _niveis_de_90(versoes: Dict[str, dict]) -> dict:
+    v2 = versoes.get("v2", {})
+    return {"v1": nivel_de_90(versoes.get("v1", {}), "atual"), "v2": nivel_de_90(v2, "atual"),
+            "v2_suave": nivel_de_90(v2, "suave"), **_ganho(v2)}
+
+
+def medir(canais: List[Canal], repeticoes: range, conjunto: str) -> dict:
     tarefas = [(c, versao, repeticoes, conjunto, snrs) for c in canais for versao, snrs in c.snrs.items()]
     saida: dict = {"canal": "emulado em software", "leituras": "reais (NOAA, METAR)", "conjunto": conjunto,
                    "quadros_por_celula": len(repeticoes) * len(alvos()), "repeticoes": [repeticoes.start, repeticoes.stop],
                    "snr": "na banda de 0 a 24 kHz, medida na entrada do receptor, antes do codec (ver canal.py)",
-                   "canais": {}, "segundos_de_maquina": {}}
-    with ProcessPoolExecutor(processos) as fila:
+                   "canais": {c.nome: {} for c in canais}, "segundos_de_maquina": {}}
+    with ProcessPoolExecutor() as fila:
         for (c, *_), ((nome, versao), notas, segundos) in zip(tarefas, fila.map(rodar, tarefas)):
+            salas = {db: {"por_sala": por_sala(ns, conjunto)} if c.sala else {} for db, ns in notas.items()}
+            saida["canais"][nome][versao] = {_nome(db): {**_celula(versao, ns), **salas[db]} for db, ns in notas.items()}
             saida["segundos_de_maquina"][f"{nome}, {versao}"] = round(segundos)
-            celulas = saida["canais"].setdefault(nome, {}).setdefault(versao, {})
-            for db, ns in notas.items():
-                if versao == "v1":
-                    celulas[_nome(db)] = {"atual": resumir(ns),
-                                          "inicio_no_lugar": wilson(sum(x["inicio"] for x in ns), len(ns))}
-                else:
-                    celulas[_nome(db)] = {"atual": resumir(ns), "suave": resumir(ns, "suave", "suave_errada"),
-                                          "diagnostico_do_atual": diagnostico(ns),
-                                          "suave_ganha": sum(x["suave"] and not x["mensagem"] for x in ns),
-                                          "suave_perde": sum(x["mensagem"] and not x["suave"] for x in ns)}
-                if c.sala:
-                    celulas[_nome(db)]["por_sala"] = por_sala(ns, conjunto)
             print(f"{nome}, {versao}: {segundos:.0f} s", file=sys.stderr, flush=True)
-    for nome, versoes in saida["canais"].items():
-        saida["canais"][nome]["snr_de_90_pct"] = {
-            "v1": nivel_de_90(versoes.get("v1", {}), "atual"), "v2": nivel_de_90(versoes.get("v2", {}), "atual"),
-            "v2_suave": nivel_de_90(versoes.get("v2", {}), "suave"), **_ganho(versoes.get("v2", {}))}
+    for versoes in saida["canais"].values():
+        versoes["snr_de_90_pct"] = _niveis_de_90(versoes)
     return saida
 
 

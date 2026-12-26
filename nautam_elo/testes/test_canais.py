@@ -1,13 +1,18 @@
 """Escada de canais e receptor suave da versão 2. Canal emulado; sem rede e sem os bancos de áudio."""
 
 import ctypes.util
+import hashlib
+import io
 import json
 import random
 import subprocess
 import sys
+import tarfile
+import tempfile
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -75,13 +80,13 @@ class Decisao(unittest.TestCase):
             primeira[i] ^= 3
             segunda[i] = certo[i] if segunda_certa else certo[i] ^ 6
         ordem = np.array(list(onde) + [i for i in range(15) if i not in onde])
-        return certo, primeira[None], segunda[None], ordem[None]
+        return certo, rs.Opcoes(primeira[None], segunda[None], ordem[None])
 
     def test_dois_erros_voltam_pela_segunda_opcao_ou_pelo_apagamento(self):
         for segunda_certa in (True, False):
-            certo, primeira, segunda, ordem = self._dois_erros(segunda_certa=segunda_certa)
-            self.assertFalse(_no_plano([int(x) for x in primeira[0]]))
-            palavras, tentativa = rs.decidir(primeira, segunda, ordem, VALIDOS, AGORA)
+            certo, opcoes = self._dois_erros(segunda_certa=segunda_certa)
+            self.assertFalse(_no_plano([int(x) for x in opcoes.primeira[0]]))
+            palavras, tentativa = rs.decidir(opcoes, VALIDOS, AGORA)
             self.assertTrue((palavras[0] == certo).all())
             self.assertEqual(tentativa[0] > len(rs._TROCAS), not segunda_certa)   # sem segunda certa: só apagando
 
@@ -89,18 +94,18 @@ class Decisao(unittest.TestCase):
         self.assertEqual(rs.TENTATIVAS, 19)
         self.assertEqual(len(set(rs._TROCAS)), 16)
         self.assertEqual(rs._TROCAS[0], ())
-        _, primeira, segunda, ordem = self._dois_erros(onde=(0, 5, 9, 13, 14), segunda_certa=False)   # erros demais
-        self.assertEqual(rs.decidir(primeira, segunda, ordem, VALIDOS, AGORA)[1][0], 0)
+        _, opcoes = self._dois_erros(onde=(0, 5, 9, 13, 14), segunda_certa=False)   # erros demais
+        self.assertEqual(rs.decidir(opcoes, VALIDOS, AGORA)[1][0], 0)
 
     def test_tentativa_extra_exige_minuto_plausivel(self):
-        _, primeira, segunda, ordem = self._dois_erros()
+        _, opcoes = self._dois_erros()
         for minutos, vale in ((0, True), (10, True), (180, True), (-11, False), (181, False), (60 * 24 * 365, False)):
-            aceita = rs.decidir(primeira, segunda, ordem, VALIDOS, MSG.minuto_unix + minutos)[1][0]
+            aceita = rs.decidir(opcoes, VALIDOS, MSG.minuto_unix + minutos)[1][0]
             self.assertEqual(bool(aceita), vale, minutos)
 
     def test_tentativa_extra_exige_endereco_do_plano(self):
-        _, primeira, segunda, ordem = self._dois_erros()
-        self.assertFalse(rs.decidir(primeira, segunda, ordem, np.zeros(1 << 14, dtype=bool), AGORA)[1][0])
+        _, opcoes = self._dois_erros()
+        self.assertFalse(rs.decidir(opcoes, np.zeros(1 << 14, dtype=bool), AGORA)[1][0])
 
 
 class Receptor(unittest.TestCase):
@@ -143,8 +148,8 @@ class Receptor(unittest.TestCase):
         eco = escada.Canal(4, "eco", {}, rt60=0.6)
         atual = suave = 0
         for alvo in ALVOS:
-            sinal, _, _, onde, relogio = escada.preparar(eco, "v2", alvo, 1000, "ajuste")
-            nota = escada.receber_v2(sinal, alvo, onde, relogio, alvo.leitura["minuto_unix"] + 30)
+            chegada = escada.preparar(eco, "v2", escada.Quadro(alvo, 1000, "ajuste"))
+            nota = escada.receber_v2(chegada.sinal, alvo, chegada)
             self.assertFalse(nota["errada"] or nota["suave_errada"])
             atual, suave = atual + nota["mensagem"], suave + nota["suave"]
         self.assertLess(atual, 17)                                                 # nesta máquina: 15 e 18
@@ -167,7 +172,8 @@ class Canais(unittest.TestCase):
         ref = comparar.quadro("v1", alvo)
         self.assertEqual(len(ref), 59520)
         for versao in ("v1", "v2"):
-            sinal, ruido, potencia, onde, relogio = escada.preparar(escada.CANAIS[0], versao, alvo, 7, "avaliacao")
+            sinal, ruido, potencia, onde, relogio = escada.preparar(
+                escada.CANAIS[0], versao, escada.Quadro(alvo, 7, "avaliacao"))
             self.assertAlmostEqual(potencia, float(np.mean(ref ** 2)), places=12)   # mesma energia, mesmo N
             publicado = np.random.default_rng([alvo.indice, 7]).standard_normal(len(ref) + 960)[:len(sinal)]
             self.assertTrue(np.array_equal(ruido, publicado))
@@ -259,27 +265,35 @@ class Medicao(unittest.TestCase):
         self.assertEqual((r["certas"]["certos"], r["erradas_aceitas"], r["perdidas"]), (7, 1, 2))
         self.assertEqual(r["certas"]["ic95"], [39.7, 89.2])                        # Wilson, 7 em 10
 
+    def _conferir_contagem(self, x):
+        self.assertEqual(x["certas"]["n"], 900)
+        self.assertLessEqual(x["certas"]["certos"] + x["erradas_aceitas"] + x["perdidas"] - 900, x["erradas_aceitas"])
+
+    def _conferir_v2(self, cel):
+        self._conferir_contagem(cel["suave"])
+        self.assertEqual(cel["suave"]["certas"]["certos"] - cel["atual"]["certas"]["certos"],
+                         cel["suave_ganha"] - cel["suave_perde"])
+
+    def _conferir_salas(self, cel):
+        self.assertEqual(len(cel["por_sala"]), 8)
+        self.assertEqual([sum(s[i] for s in cel["por_sala"].values()) for i in (0, 1)],
+                         [900, cel["atual"]["certas"]["certos"]])
+
     def test_resultados_versionados_fecham(self):
         r = json.loads((PASTA / "resultado-canais.json").read_text(encoding="utf-8"))
         self.assertEqual((r["quadros_por_celula"], r["conjunto"]), (900, "avaliacao"))
         self.assertEqual(list(r["canais"]), [c.nome for c in escada.CANAIS])
-        for c in escada.CANAIS:
-            for versao, snrs in c.snrs.items():
-                celulas = r["canais"][c.nome][versao]
-                self.assertEqual(list(celulas), [escada._nome(db) for db in snrs])
-                for cel in celulas.values():
-                    for qual in ("atual", "suave") if versao == "v2" else ("atual",):
-                        x = cel[qual]
-                        self.assertEqual(x["certas"]["n"], 900)
-                        self.assertLessEqual(x["certas"]["certos"] + x["erradas_aceitas"] + x["perdidas"] - 900,
-                                             x["erradas_aceitas"])
-                    if versao == "v2":
-                        self.assertEqual(cel["suave"]["certas"]["certos"] - cel["atual"]["certas"]["certos"],
-                                         cel["suave_ganha"] - cel["suave_perde"])
-                    if c.sala:
-                        self.assertEqual(len(cel["por_sala"]), 8)
-                        self.assertEqual([sum(s[i] for s in cel["por_sala"].values()) for i in (0, 1)],
-                                         [900, cel["atual"]["certas"]["certos"]])
+        medidos = [(c, versao, r["canais"][c.nome][versao]) for c in escada.CANAIS for versao in c.snrs]
+        for c, versao, celulas in medidos:
+            self.assertEqual(list(celulas), [escada._nome(db) for db in c.snrs[versao]])
+        celulas = [(c, versao, cel) for c, versao, cs in medidos for cel in cs.values()]
+        self.assertEqual(len(celulas), 119)
+        for c, versao, cel in celulas:
+            self._conferir_contagem(cel["atual"])
+            if versao == "v2":
+                self._conferir_v2(cel)
+            if c.sala:
+                self._conferir_salas(cel)
 
     def test_readme_repete_os_niveis_de_90_por_cento_do_json(self):
         r = json.loads((PASTA / "resultado-canais.json").read_text(encoding="utf-8"))
@@ -337,6 +351,25 @@ class Bancos(unittest.TestCase):
                 self.assertTrue(all(len(a["sha256"]) == 64 for a in b[c]))
         self.assertEqual([len(m["slr28"][c]) for c in bancos.CONJUNTOS], [8, 8])
         self.assertEqual([len(m["musan"][c]) for c in bancos.CONJUNTOS], [12, 12])
+
+    def test_pacote_tar_guarda_so_o_registrado_e_recusa_o_alterado(self):
+        dados = {"a/um.wav": b"um", "a/outro.wav": b"outro", "a/dois.wav": b"dois"}
+        with tempfile.TemporaryDirectory() as pasta:
+            pacote = Path(pasta) / "banco.tar.gz"
+            with tarfile.open(pacote, "w:gz") as t:
+                for nome, conteudo in dados.items():
+                    membro = tarfile.TarInfo(nome)
+                    membro.size = len(conteudo)
+                    t.addfile(membro, io.BytesIO(conteudo))
+            banco = {"pacote": pacote.as_uri()}
+            certos = {n: hashlib.sha256(dados[n]).hexdigest() for n in ("a/um.wav", "a/dois.wav")}
+            with mock.patch.object(bancos, "PASTA", Path(pasta) / "destino"), mock.patch("builtins.print"):
+                bancos._baixar_do_tar(banco, dict(certos))
+                self.assertEqual(sorted(p.name for p in bancos.PASTA.rglob("*.wav")), ["dois.wav", "um.wav"])
+                with self.assertRaisesRegex(ValueError, "difere do registrado"):
+                    bancos._baixar_do_tar(banco, {"a/um.wav": "0" * 64})
+                with self.assertRaisesRegex(ValueError, "fora do pacote"):
+                    bancos._baixar_do_tar(banco, {"a/nenhum.wav": "0" * 64})
 
     def test_bancos_nao_estao_no_repositorio(self):
         raiz = Path(v1.__file__).parent

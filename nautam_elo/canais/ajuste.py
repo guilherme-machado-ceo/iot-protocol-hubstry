@@ -14,9 +14,11 @@ from __future__ import annotations
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from itertools import combinations
+from itertools import combinations, product
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
 
 from nautam_elo import formato as v1
 from nautam_elo.canais import escada
@@ -25,7 +27,6 @@ from nautam_elo.experimentos import alvos
 from nautam_elo.v2 import formato as fm
 from nautam_elo.v2 import modem
 from nautam_elo.v2 import receber_suave as rs
-from nautam_elo.v2.receber import interpretar
 
 REPETICOES = range(1000, 1005)                        # 5 x 18 leituras = 90 quadros por célula
 CONDICOES = [
@@ -60,16 +61,16 @@ def _tentativas(trocas: int, apagaveis: int) -> int:
     return 2 ** trocas + len(list(combinations(range(apagaveis), 2)))
 
 
-def _recupera(recusados: List[list], variante: tuple, esperada: fm.Mensagem, agora: int) -> tuple:
+def _recupera(recusados: List[list], variante: tuple, esperada: fm.Mensagem) -> tuple:
     """(leu certo, leu errado) com as constantes da variante, nos inícios que o receptor atual recusou."""
     trocas, apagaveis, eco, quadro_inteiro = variante
+    agora = esperada.minuto_unix + escada.ATRASO_MIN
     guardado = rs._TROCAS, rs._APAGADOS, rs.ECO_MAXIMO
     rs._TROCAS = [c for n in range(trocas + 1) for c in combinations(range(trocas), n)]
     rs._APAGADOS, rs.ECO_MAXIMO = list(combinations(range(apagaveis), 2)), eco
     try:
         for energias in recusados:
-            primeira, segunda, ordem = rs.simbolos(energias[0 if quadro_inteiro else 1])
-            palavras, aceita = rs.decidir(primeira[None], segunda[None], ordem[None], VALIDOS, agora)
+            palavras, aceita = rs.decidir(rs.simbolos(energias[0 if quadro_inteiro else 1]), VALIDOS, agora)
             if aceita[0]:
                 certa = fm.decodificar([int(s) for s in palavras[0]]) == esperada
                 return certa, not certa
@@ -82,39 +83,41 @@ SENSORES = v1.carregar_plano()
 VALIDOS = rs.enderecos_validos(SENSORES)
 
 
+def _energias(audio: np.ndarray, achado: modem.Achado) -> Optional[Tuple[list, List[np.ndarray]]]:
+    """Os símbolos do receptor atual e as energias com o relógio do quadro inteiro e com o do piloto."""
+    try:
+        medida = modem.demodular(audio, achado, escada.PERFIL, (SENSORES[0].faixa[0], SENSORES[-1].faixa[1]))
+        relogios = rs.relogio(audio, achado, escada.PERFIL), v1.F0 / medida["piloto_hz"]
+        return medida["simbolos"], [rs.energias(audio, achado.inicio, r, escada.PERFIL) for r in relogios]
+    except ValueError:
+        return None                                   # quadro cortado
+
+
+def _escutar(audio: np.ndarray, esperada: fm.Mensagem) -> Tuple[bool, List[list]]:
+    """Se o receptor atual lê a mensagem, e as energias de cada início que ele recusou."""
+    medidas = [m for m in (_energias(audio, a) for a in modem.localizar(audio)) if m]
+    lidas = [escada._lida(simbolos, SENSORES) for simbolos, _ in medidas]
+    return esperada in lidas, [energias for (_, energias), lida in zip(medidas, lidas) if lida is None]
+
+
+def _contar(conta: dict, audio: np.ndarray, esperada: fm.Mensagem) -> None:
+    lida, recusados = _escutar(audio, esperada)
+    conta["quadros"] += 1
+    conta["atual"] += lida
+    for nome, variante in VARIANTES.items():
+        certa, errada = (True, False) if lida else _recupera(recusados, variante, esperada)
+        conta[nome][0] += certa
+        conta[nome][1] += errada
+
+
 def rodar(tarefa: tuple) -> tuple:
     c, repeticoes = tarefa
     contas: Dict[str, dict] = {escada._nome(db): {"quadros": 0, "atual": 0, **{v: [0, 0] for v in VARIANTES}}
                                for db in c.snrs["v2"]}
-    for alvo in alvos():
-        s = SENSORES[alvo.indice]
-        esperada = fm.Mensagem(s.razao, alvo.leitura["minuto_unix"], int(alvo.leitura[s.grandeza.nome] - s.grandeza.minimo))
-        agora = alvo.leitura["minuto_unix"] + 30
-        for rep in repeticoes:
-            sinal, ruido, potencia, _, _ = escada.preparar(c, "v2", alvo, rep, "ajuste")
-            for db in c.snrs["v2"]:
-                audio, conta = escada.chegar(c, sinal, ruido, potencia, db), contas[escada._nome(db)]
-                conta["quadros"] += 1
-                lida, recusados = False, []
-                for a in modem.localizar(audio):
-                    try:
-                        medida = modem.demodular(audio, a, escada.PERFIL, (SENSORES[0].faixa[0], SENSORES[-1].faixa[1]))
-                    except ValueError:
-                        continue
-                    try:
-                        interpretar(medida, SENSORES)
-                        lida = lida or fm.decodificar(medida["simbolos"]) == esperada
-                    except ValueError:
-                        try:
-                            relogios = rs.relogio(audio, a, escada.PERFIL), v1.F0 / medida["piloto_hz"]
-                            recusados.append([rs.energias(audio, a.inicio, r, escada.PERFIL) for r in relogios])
-                        except ValueError:
-                            pass                          # quadro cortado em um dos relógios
-                conta["atual"] += lida
-                for nome, variante in VARIANTES.items():
-                    certa, errada = (True, False) if lida else _recupera(recusados, variante, esperada, agora)
-                    conta[nome][0] += certa
-                    conta[nome][1] += errada
+    for alvo, rep in product(alvos(), repeticoes):
+        x = escada.preparar(c, "v2", escada.Quadro(alvo, rep, "ajuste"))
+        for db in c.snrs["v2"]:
+            _contar(contas[escada._nome(db)], escada.chegar(c, x, db), escada.mensagem_de(alvo))
     return c.nome, contas
 
 

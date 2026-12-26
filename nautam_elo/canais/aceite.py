@@ -83,7 +83,7 @@ def medir(lotes: int = 20) -> dict:
             resto = ~aceitas                                                # só o que ele recusou vai às extras
             for a in np.unique(agora):                                      # uma hora de relógio por vez
                 sel = resto & (agora == a)
-                novas, tentativa = rs.decidir(primeira[sel], segunda[sel], ordem[sel], validos, int(a))
+                novas, tentativa = rs.decidir(rs.Opcoes(primeira[sel], segunda[sel], ordem[sel]), validos, int(a))
                 igual = (novas == certa[sel]).all(axis=1)
                 extra += int(np.sum((tentativa > 0) & ~igual))
                 recuperadas += int(np.sum((tentativa > 0) & igual))
