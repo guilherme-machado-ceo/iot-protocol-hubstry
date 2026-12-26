@@ -31,7 +31,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
     - name: Recusar referência mutável (etiqueta ou ramo)
       run: |
-        SOLTAS=$(grep -rnE '^[^#]*uses:' .github/workflows | grep -vE 'uses: +(\./|[^ ]+@[0-9a-f]{40}( |$))' || true)
+        SOLTAS=$(grep -rnE '^ *(- +)?uses:' .github/workflows | grep -vE 'uses: +(\./|[^ ]+@[0-9a-f]{40}( |$))' || true)
         [ -z "$SOLTAS" ] || { echo "::error::ação sem hash completo:"; echo "$SOLTAS"; exit 1; }
 
   documentation-check:
